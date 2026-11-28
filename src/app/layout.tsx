@@ -38,10 +38,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           signInFallbackRedirectUrl="/dashboard"
           signUpFallbackRedirectUrl="/dashboard"
         >
+          {/* Light only for now: dark mode is switched off (forcedTheme
+              also overrides a "dark" choice saved earlier). To bring it
+              back, restore defaultTheme="system" + enableSystem, drop
+              forcedTheme and uncomment the ModeToggle / ThemeSubmenu. */}
           <ThemeProvider
             attribute="class"
-            defaultTheme="system"
-            enableSystem
+            defaultTheme="light"
+            forcedTheme="light"
+            // defaultTheme="system"
+            // enableSystem
             disableTransitionOnChange
           >
             <TRPCReactProvider>

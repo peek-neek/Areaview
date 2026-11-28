@@ -1,6 +1,14 @@
 "use client";
 
-import { GraduationCapIcon, LoaderCircleIcon, MapIcon } from "lucide-react";
+import {
+  BusIcon,
+  GraduationCapIcon,
+  LayersIcon,
+  LoaderCircleIcon,
+  type LucideIcon,
+  MapIcon,
+  StoreIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { useTravelMode } from "@/components/globals/travel-mode";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -21,11 +29,11 @@ import { TRANSIT_ICONS } from "./transit-icons";
 
 type Layer = "all" | "amenities" | "schools" | "transit";
 
-const LAYERS: { id: Layer; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "amenities", label: "Amenities" },
-  { id: "schools", label: "Schools" },
-  { id: "transit", label: "Transit" },
+const LAYERS: { id: Layer; label: string; icon: LucideIcon }[] = [
+  { id: "all", label: "All", icon: LayersIcon },
+  { id: "amenities", label: "Amenities", icon: StoreIcon },
+  { id: "schools", label: "Schools", icon: GraduationCapIcon },
+  { id: "transit", label: "Transit", icon: BusIcon },
 ];
 
 /** Nearest few of each kind: enough to read the area, not a wall of pins. */
@@ -167,11 +175,15 @@ export function NeighbourhoodMap({
             <ToggleGroupItem
               key={l.id}
               value={l.id}
+              aria-label={l.label}
+              title={l.label}
               className="px-2.5 data-pressed:bg-foreground data-pressed:text-background"
             >
-              {l.label}
+              <l.icon aria-hidden />
+              {/* Phones: the icon alone. */}
+              <span className="hidden sm:inline">{l.label}</span>
               {l.id !== "all" && (
-                <span className="text-xs tabular-nums opacity-60">
+                <span className="hidden text-xs tabular-nums opacity-60 sm:inline">
                   {byLayer[l.id].length}
                 </span>
               )}

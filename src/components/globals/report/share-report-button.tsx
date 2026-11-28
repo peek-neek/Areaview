@@ -53,10 +53,12 @@ export function ShareReportButton({ reportId }: { reportId: string }) {
       <Button
         variant="outline"
         onClick={() => setOpen(true)}
-        className="h-10 bg-card px-3 sm:px-4"
+        title="Share"
+        // Phones: a square icon button; the label stays for screen readers.
+        className="size-10 bg-card px-0 sm:w-auto sm:pr-4 sm:pl-3"
       >
-        <Share2Icon data-icon="inline-start" />
-        Share
+        <Share2Icon aria-hidden />
+        <span className="max-sm:sr-only">Share</span>
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="grid-cols-1 sm:max-w-lg">

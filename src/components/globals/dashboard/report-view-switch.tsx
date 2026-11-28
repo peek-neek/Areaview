@@ -1,22 +1,16 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import {
   FileTextIcon,
   GitCompareArrowsIcon,
-  type LucideIcon,
   SparklesIcon,
 } from "lucide-react";
 import { cn } from "cn";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
-import { FadeImg } from "@/components/globals/report/fade-img";
 import { startNavigationProgress } from "@/components/globals/top-progress";
-import { useHydrated } from "@/components/globals/travel-mode";
-import { useTRPC } from "@/trpc/client";
 
 type View = "report" | "chat";
 
@@ -26,73 +20,22 @@ const VIEWS = [
 ] as const;
 
 /**
- * The property's satellite photo in the Report button, fading in over the
- * icon (same fixed-size slot, so nothing moves). Client-only, after
- * hydration: the server can't know the photo's version. Reads the history
- * the sidebar already loaded; never fetches. No photo: the icon stays.
- */
-function ReportPhoto({
-  reportId,
-  icon: Icon,
-}: {
-  reportId: string | null;
-  icon: LucideIcon;
-}) {
-  const hydrated = useHydrated();
-  return (
-    <span className="relative grid size-5 shrink-0 place-items-center">
-      <Icon aria-hidden className="size-4" />
-      {/* After hydration only: a query in the header during the server
-          render would block the page's prefetched data from hydrating. */}
-      {hydrated && reportId ? (
-        <Photo key={reportId} reportId={reportId} />
-      ) : null}
-    </span>
-  );
-}
-
-function Photo({ reportId }: { reportId: string }) {
-  const [failed, setFailed] = useState(false);
-  const trpc = useTRPC();
-  // Subscribes to the sidebar's history (enabled: false: never fetches), so
-  // the photo appears as soon as that list is in.
-  const { data } = useQuery({
-    ...trpc.report.list.queryOptions(),
-    enabled: false,
-  });
-  const p = data?.find((r) => r.id === reportId)?.property;
-  if (failed || p?.latitude == null || p.longitude == null) return null;
-  return (
-    <FadeImg
-      src={`/api/reports/${reportId}/satellite?size=thumb&v=${encodeURIComponent(String(p.updatedAt ?? ""))}`}
-      alt=""
-      decoding="async"
-      onError={() => setFailed(true)}
-      className="absolute inset-0 size-full object-cover"
-    />
-  );
-}
-
-/**
  * Report | Chat switch in the app header, on reports and comparisons.
  * `base` (e.g. `/reports/<id>`) is null in the prerendered shell: it renders
  * identically, just without links yet, so nothing moves or changes when the
- * real one takes over. `photoReportId` puts that report's satellite photo
- * in the Report button (reports only). `kind` picks the Report button's
- * icon (a plain string: server components render this too).
+ * real one takes over. `kind` picks the Report button's icon (a plain
+ * string: server components render this too).
  */
 export function ReportViewSwitch({
   active,
   base,
-  photoReportId = null,
   kind = "report",
 }: {
   active: View;
   base: string | null;
-  photoReportId?: string | null;
   kind?: "report" | "comparison";
 }) {
-  const icon = kind === "comparison" ? GitCompareArrowsIcon : FileTextIcon;
+  const ReportIcon = kind === "comparison" ? GitCompareArrowsIcon : FileTextIcon;
   return (
     <ButtonGroup aria-label="Report view">
       {VIEWS.map((v) => {
@@ -110,7 +53,7 @@ export function ReportViewSwitch({
         const body = (
           <>
             {v.id === "report" ? (
-              <ReportPhoto reportId={photoReportId} icon={icon} />
+              <ReportIcon aria-hidden />
             ) : (
               <v.icon aria-hidden />
             )}
@@ -174,7 +117,6 @@ export function ReportViewSwitchLive({
     <ReportViewSwitch
       active={active}
       base={reportId ? `/reports/${reportId}` : null}
-      photoReportId={reportId ?? null}
     />
   ) : (
     <ReportViewSwitch

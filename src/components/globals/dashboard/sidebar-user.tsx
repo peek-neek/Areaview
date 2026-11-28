@@ -135,9 +135,9 @@ export function SidebarUser() {
               <CreditCardIcon />
               Billing
             </DropdownMenuItem>
-            {/* Light / dark / system: here too, as the header hides its
-                toggle on phones. */}
+            {/* Light / dark / system: hidden while the app is light only.
             <ThemeSubmenu />
+            */}
             <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"
@@ -154,6 +154,8 @@ export function SidebarUser() {
 }
 
 /** "Theme ›" with Light / Dark / System (the menu only opens after hydration). */
+// Unused while the app is light only (see ThemeProvider in app/layout.tsx).
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function ThemeSubmenu() {
   const { theme, setTheme } = useTheme();
   return (

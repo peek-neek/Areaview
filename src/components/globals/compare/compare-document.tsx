@@ -5,6 +5,7 @@ import {
   AlertCircleIcon,
   GitCompareArrowsIcon,
   LoaderCircleIcon,
+  TimerIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "cn";
@@ -60,7 +61,8 @@ import { HomeFacts } from "@/components/globals/report/home-facts";
 import { StickyNote } from "@/components/globals/report/sticky-note";
 import { ReportDashboard } from "@/components/globals/report/report-dashboard";
 import {
-  formatDate,
+  formatDuration,
+  formatNumericDate,
   type ReportData,
 } from "@/components/globals/report/report-format";
 import { getJob, isJobActive } from "@/components/globals/report/report-hooks";
@@ -162,7 +164,7 @@ export function CompareDocument({ comparisonId }: { comparisonId: string }) {
           <p className="flex items-center gap-1.5 text-xs font-medium text-foreground/55">
             <GitCompareArrowsIcon aria-hidden className="size-3.5" />
             {comparison.name ?? "Comparison"} ·{" "}
-            {formatDate(comparison.createdAt)}
+            {formatNumericDate(comparison.createdAt)}
           </p>
           {/* Each property is a block: chip + street + its checkbox, the
               place under the street, then its home details. Ticked
@@ -262,6 +264,19 @@ export function CompareDocument({ comparisonId }: { comparisonId: string }) {
                       )}
                     >
                       {props[side].place}
+                      {props[side].report.buildSeconds != null && (
+                        <span title="How long this report took to build">
+                          {" · "}
+                          <TimerIcon
+                            aria-hidden
+                            className="inline size-3.5 -translate-y-px"
+                          />{" "}
+                          <span className="sr-only">Built in </span>
+                          <span className="tabular-nums">
+                            {formatDuration(props[side].report.buildSeconds)}
+                          </span>
+                        </span>
+                      )}
                     </span>
                     {/* The property's details (type, price, beds…), editable. */}
                     <div

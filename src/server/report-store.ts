@@ -51,6 +51,36 @@ export type ReportWithDetails = Prisma.ReportGetPayload<{
   include: typeof reportInclude;
 }>;
 
+/**
+ * Records how long the report took to build, the first time every step has
+ * finished (completed or failed). Reruns later don't change it.
+ */
+async function recordBuildTime(reportId: string) {
+  const report = await db.report.findUnique({
+    where: { id: reportId },
+    select: { createdAt: true, buildSeconds: true },
+  });
+  if (!report || report.buildSeconds != null) return;
+  const unfinished = await db.reportJob.count({
+    where: { reportId, status: { in: ["queued", "running"] } },
+  });
+  if (unfinished > 0) return;
+  const last = await db.reportJob.aggregate({
+    where: { reportId },
+    _max: { finishedAt: true },
+  });
+  const end = last._max.finishedAt ?? new Date();
+  await db.report.updateMany({
+    where: { id: reportId, buildSeconds: null },
+    data: {
+      buildSeconds: Math.max(
+        0,
+        Math.ceil((end.getTime() - report.createdAt.getTime()) / 1000),
+      ),
+    },
+  });
+}
+
 export const reportStore = {
   async create(input: {
     userId: string;
@@ -250,10 +280,12 @@ export const reportStore = {
 
   /** Marks every step that hasn't finished as failed, with one message. */
   async failUnfinishedJobs(reportId: string, error: string) {
-    return db.reportJob.updateMany({
+    const result = await db.reportJob.updateMany({
       where: { reportId, status: { in: ["queued", "running"] } },
       data: { status: "failed", finishedAt: new Date(), error },
     });
+    await recordBuildTime(reportId);
+    return result;
   },
 
   /** Creates the job row when missing (reports made before a step existed). */
@@ -265,11 +297,15 @@ export const reportStore = {
       "id" | "reportId" | "kind"
     >,
   ) {
-    return db.reportJob.upsert({
+    const job = await db.reportJob.upsert({
       where: { reportId_kind: { reportId, kind } },
       create: { reportId, kind, ...data },
       update: data,
     });
+    if (data.status === "completed" || data.status === "failed") {
+      await recordBuildTime(reportId);
+    }
+    return job;
   },
 
   /** Writes identity fields and merges their provenance into `sources`. */

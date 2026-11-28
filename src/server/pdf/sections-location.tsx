@@ -12,6 +12,7 @@ import {
   TrophyIcon,
 } from "lucide-react";
 import { AMENITY_ICONS } from "@/components/globals/report/amenity-icons";
+import { formatDuration } from "@/components/globals/report/report-format";
 import { TRANSIT_ICONS } from "@/components/globals/report/transit-icons";
 import { levelFor, MARKET_LEVELS, type MarketFactor } from "@/lib/market-score";
 import {
@@ -25,7 +26,7 @@ import {
 } from "@/lib/report-sections";
 import { eqaoMean } from "@/lib/section-scores";
 import { destinationTime, type TravelMode } from "@/lib/travel";
-import type { PdfData, PdfImage, PdfImages } from "./data";
+import type { PdfData, PdfImage, PdfImages, PdfMap } from "./data";
 import {
   Card,
   Chip,
@@ -89,20 +90,98 @@ function Picture({ image, height }: { image?: PdfImage; height: number }) {
   );
 }
 
+/** Pin sizes (pt), like the web map's pins scaled to the page. */
+const PIN = 13;
+const HOME_PIN = 17;
+
+/**
+ * A map frame: the plain base map with the pins drawn on top, styled like
+ * the web page's map (a square in the category colour with a white border
+ * and icon, a small label badge; the home a dark square with a house).
+ */
+export function MapFrame({
+  map,
+  height,
+  homeSize = HOME_PIN,
+}: {
+  map: PdfMap;
+  height: number;
+  /** The house marker's size (pt): larger on the cover. */
+  homeSize?: number;
+}) {
+  const square = (x: number, y: number, size: number) => ({
+    position: "absolute" as const,
+    left: `${(x * 100).toFixed(3)}%`,
+    top: `${(y * 100).toFixed(3)}%`,
+    marginLeft: -size / 2,
+    marginTop: -size / 2,
+    width: size,
+    height: size,
+    borderWidth: 1.5,
+    borderColor: "#ffffff",
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
+  });
+  return (
+    <View style={{ position: "relative", height, overflow: "hidden" }}>
+      {/* eslint-disable-next-line jsx-a11y/alt-text -- PDF image, no alt prop */}
+      <Image
+        src={map.image}
+        style={{ position: "absolute", top: 0, left: 0, width: "100%", height, objectFit: "cover" }}
+      />
+      {map.pins.map((p, i) => (
+        <View key={i} style={[square(p.x, p.y, PIN), { backgroundColor: p.color }]}>
+          <Icon icon={p.icon} size={7.5} color="#ffffff" strokeWidth={2.25} />
+          {p.label && (
+            <View
+              style={{
+                position: "absolute",
+                top: -5,
+                right: -5.5,
+                minWidth: 7.5,
+                height: 7.5,
+                paddingHorizontal: 1,
+                backgroundColor: "#ffffff",
+                borderWidth: 0.5,
+                borderColor: "#d4d4d4",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Text style={{ fontSize: 5, fontWeight: 700, color: C.ink, lineHeight: 1 }}>
+                {p.label}
+              </Text>
+            </View>
+          )}
+        </View>
+      ))}
+      {/* The home last, on top. */}
+      <View
+        style={[
+          square(map.home.x, map.home.y, homeSize),
+          { backgroundColor: C.ink, borderWidth: homeSize > HOME_PIN ? 2 : 1.5 },
+        ]}
+      >
+        <Icon icon={HouseIcon} size={homeSize * 0.56} color="#ffffff" strokeWidth={2.25} />
+      </View>
+    </View>
+  );
+}
+
 export function MapImage({
-  image,
+  map,
   caption,
 }: {
-  image?: PdfImage;
+  map?: PdfMap;
   caption: string;
 }) {
-  if (!image) return null;
+  if (!map) return null;
   return (
     <View
       style={{ marginBottom: 14, borderWidth: 0.75, borderColor: C.line }}
       wrap={false}
     >
-      <Picture image={image} height={200} />
+      <MapFrame map={map} height={200} />
       <View
         style={[
           s.row,
@@ -206,10 +285,7 @@ export function CoverPage({ d, images }: { d: PdfData; images: PdfImages }) {
     p?.pin && { label: "Land Registry PIN", value: p.pin },
     p?.rollNumber && { label: "MPAC roll number", value: p.rollNumber },
   ].filter(Boolean) as { label: string; value: string }[];
-  const angles = (["street", "block", "area"] as const).filter(
-    (a) => images.aerial[a],
-  );
-  const hero = images.aerial.home ?? images.maps.overview;
+  const cover = images.maps.cover;
 
   return (
     <ReportPage section="Property report" address={d.address} brand={d.brand}>
@@ -220,24 +296,21 @@ export function CoverPage({ d, images }: { d: PdfData; images: PdfImages }) {
       <Text style={[s.h1, { fontSize: 28, marginTop: 6 }]}>{d.street}</Text>
       <Text style={s.lede}>
         {d.place || "Canada"} · Prepared {date(d.report.createdAt)}
+        {d.report.buildSeconds != null &&
+          ` · Built in ${formatDuration(d.report.buildSeconds)}`}
       </Text>
 
-      <View style={{ marginTop: 14 }}>
-        <Picture image={hero} height={angles.length ? 300 : 400} />
+      {/* The home on a street map (no satellite photo). */}
+      <View style={{ marginTop: 14, borderWidth: 0.75, borderColor: C.line }}>
+        {cover ? (
+          <MapFrame map={cover} height={400} homeSize={26} />
+        ) : (
+          <Picture height={400} />
+        )}
       </View>
-      {angles.length > 0 && (
-        <View style={[s.row, { gap: 6, marginTop: 6 }]}>
-          {angles.map((a) => (
-            <View key={a} style={{ flex: 1 }}>
-              <Picture image={images.aerial[a]} height={112} />
-            </View>
-          ))}
-        </View>
-      )}
-      {hero ? (
+      {cover ? (
         <Text style={[s.small, { marginTop: 4 }]}>
-          Satellite imagery: Google Maps, centred on the home. Imagery dates
-          vary, so recent changes to the property may not show.
+          Map: Google Maps. The house marks the home.
         </Text>
       ) : null}
 
@@ -1032,8 +1105,8 @@ export function AmenitiesPage({
         ]}
       />
       <MapImage
-        image={images.maps.overview}
-        caption="Everyday amenities around the home (H)."
+        map={images.maps.overview}
+        caption="Everyday amenities around the home (house icon)."
       />
       <TimesLegend />
       {found.map((cat) => {
@@ -1160,7 +1233,7 @@ export function CommutePage({
         ]}
       />
       <MapImage
-        image={images.maps.transit}
+        map={images.maps.transit}
         caption="Numbers match the stops listed below."
       />
 
@@ -1413,7 +1486,7 @@ export function SchoolsPage({
         ]}
       />
       <MapImage
-        image={images.maps.schools}
+        map={images.maps.schools}
         caption="Map labels match the badge on each school."
       />
       <TimesLegend />

@@ -86,11 +86,14 @@ export function DownloadPdfButton({
   disabled,
   label = "PDF",
   className,
+  iconOnlyOnPhones = false,
 }: {
   reportId: string;
   disabled?: boolean;
   label?: string;
   className?: string;
+  /** Below the sm breakpoint: the icon alone (the label stays for screen readers). */
+  iconOnlyOnPhones?: boolean;
 }) {
   const { mode } = useTravelMode();
   const [open, setOpen] = useState(false);
@@ -207,7 +210,12 @@ export function DownloadPdfButton({
             "p-0 sm:p-0",
           )}
         >
-          <ProgressLabel className="absolute inset-0 z-10 flex items-center justify-center text-sm font-medium tabular-nums">
+          <ProgressLabel
+            className={cn(
+              "absolute inset-0 z-10 flex items-center justify-center text-sm font-medium tabular-nums",
+              iconOnlyOnPhones && "max-sm:text-xs",
+            )}
+          >
             {Math.round(progress)}%
           </ProgressLabel>
         </Progress>
@@ -217,13 +225,17 @@ export function DownloadPdfButton({
           disabled={disabled}
           variant={state === "error" ? "destructive" : "default"}
           className={className}
+          title={iconOnlyOnPhones ? (state === "error" ? "Try again" : label) : undefined}
         >
+          {/* Icon-only on phones: no inline-start padding, so it's centred. */}
           {state === "error" ? (
-            <AlertCircleIcon data-icon="inline-start" />
+            <AlertCircleIcon data-icon={iconOnlyOnPhones ? undefined : "inline-start"} />
           ) : (
-            <DownloadIcon data-icon="inline-start" />
+            <DownloadIcon data-icon={iconOnlyOnPhones ? undefined : "inline-start"} />
           )}
-          {state === "error" ? "Try again" : label}
+          <span className={cn(iconOnlyOnPhones && "max-sm:sr-only")}>
+            {state === "error" ? "Try again" : label}
+          </span>
         </Button>
       )}
 

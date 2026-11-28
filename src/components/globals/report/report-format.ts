@@ -17,10 +17,20 @@ export type ReportJob = ReportData["jobs"][number];
 // Dates arrive as Date (server render) or ISO strings (client refetch).
 type DateLike = Date | string;
 
-export const formatDate = (value: DateLike) =>
-  new Intl.DateTimeFormat("en-CA", { dateStyle: "long" }).format(
-    new Date(value),
-  );
+/** MM-DD-YY, e.g. 11-19-26. */
+export const formatNumericDate = (value: DateLike) => {
+  const d = new Date(value);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${two(d.getMonth() + 1)}-${two(d.getDate())}-${two(d.getFullYear() % 100)}`;
+};
+
+/** A short duration: 42s, 1m 2s, 1h 5m. */
+export const formatDuration = (totalSeconds: number) => {
+  const s = Math.max(0, Math.round(totalSeconds));
+  if (s < 60) return `${s}s`;
+  if (s < 3600) return `${Math.floor(s / 60)}m ${s % 60}s`;
+  return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
+};
 
 export const formatShortDate = (value: DateLike) =>
   new Intl.DateTimeFormat("en-CA", { dateStyle: "medium" }).format(

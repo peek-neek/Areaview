@@ -21,7 +21,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, Suspense, use, useRef, useState } from "react";
 import { Logo } from "@/components/globals/homepage/logo";
-import { FadeImg } from "@/components/globals/report/fade-img";
 import { startNavigationProgress } from "@/components/globals/top-progress";
 import {
   DropdownMenu,
@@ -179,78 +178,11 @@ function describe(item: HistoryItem) {
 const DAY = 86_400_000;
 
 /** Today / Previous 7 days / Previous 30 days / Older. */
-/**
- * The property's satellite photo, small and square; the document icon
- * when there's no location yet.
- */
-function ReportThumb({ report }: { report: HistoryItem }) {
-  const [failed, setFailed] = useState(false);
-  const p = report.property;
-  if (!p || p.latitude == null || p.longitude == null || failed) {
-    return (
-      <span className="grid size-9 shrink-0 place-items-center bg-sidebar-accent">
-        <FileTextIcon aria-hidden className="text-foreground/50" />
-      </span>
-    );
-  }
+/** A report's icon, in a small square (comparisons: the compare icon). */
+function EntryIcon({ icon: Icon }: { icon: typeof FileTextIcon }) {
   return (
-    <span className="relative size-9 shrink-0 overflow-hidden bg-sidebar-accent">
-      <StreetViewImg report={report} onError={() => setFailed(true)} />
-    </span>
-  );
-}
-
-function StreetViewImg({
-  report,
-  onError,
-}: {
-  report: HistoryItem;
-  onError: () => void;
-}) {
-  const version = encodeURIComponent(String(report.property?.updatedAt ?? ""));
-  return (
-    <FadeImg
-      src={`/api/reports/${report.id}/satellite?size=thumb&v=${version}`}
-      alt=""
-      loading="lazy"
-      decoding="async"
-      onError={onError}
-      className="absolute inset-0 size-full object-cover"
-    />
-  );
-}
-
-/**
- * A comparison's thumbnail: both satellite photos, A on the left and B
- * on the right; the compare icon when neither has one.
- */
-function CompareThumb({ comparison }: { comparison: ComparisonItem }) {
-  const [failed, setFailed] = useState({ a: false, b: false });
-  const sides = (["a", "b"] as const).map((side) => {
-    const report = side === "a" ? comparison.reportA : comparison.reportB;
-    const p = report.property;
-    const ok = p?.latitude != null && p.longitude != null && !failed[side];
-    return { side, report, ok };
-  });
-  if (!sides.some((s) => s.ok)) {
-    return (
-      <span className="grid size-9 shrink-0 place-items-center bg-sidebar-accent">
-        <GitCompareArrowsIcon aria-hidden className="text-foreground/50" />
-      </span>
-    );
-  }
-  return (
-    <span className="grid size-9 shrink-0 grid-cols-2 gap-px overflow-hidden bg-sidebar-accent">
-      {sides.map(({ side, report, ok }) => (
-        <span key={side} className="relative overflow-hidden bg-sidebar-accent">
-          {ok && (
-            <StreetViewImg
-              report={report}
-              onError={() => setFailed((f) => ({ ...f, [side]: true }))}
-            />
-          )}
-        </span>
-      ))}
+    <span className="grid size-9 shrink-0 place-items-center bg-sidebar-accent">
+      <Icon aria-hidden className="text-foreground/50" />
     </span>
   );
 }
@@ -415,11 +347,13 @@ export function ReportHistory() {
                         }
                         className="h-auto py-2"
                       >
-                        {entry.kind === "report" ? (
-                          <ReportThumb report={entry.report} />
-                        ) : (
-                          <CompareThumb comparison={entry.comparison} />
-                        )}
+                        <EntryIcon
+                          icon={
+                            entry.kind === "report"
+                              ? FileTextIcon
+                              : GitCompareArrowsIcon
+                          }
+                        />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium">
                             {title}

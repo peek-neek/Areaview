@@ -44,7 +44,8 @@ import { MarketingSection } from "./marketing-section";
 import { PlaybookSection } from "./playbook-section";
 import { PropertySection } from "./property-section";
 import {
-  formatDate,
+  formatDuration,
+  formatNumericDate,
   formatShortDate,
   type ReportData,
   shortId,
@@ -228,9 +229,17 @@ export function ReportView({ report }: { report: ReportData }) {
             <div>
               <dt className="text-foreground/55">Report date</dt>
               <dd className="mt-0.5 font-medium">
-                {formatDate(report.createdAt)}
+                {formatNumericDate(report.createdAt)}
               </dd>
             </div>
+            {report.buildSeconds != null && (
+              <div>
+                <dt className="text-foreground/55">Built in</dt>
+                <dd className="mt-0.5 font-medium tabular-nums">
+                  {formatDuration(report.buildSeconds)}
+                </dd>
+              </div>
+            )}
             <div>
               <dt className="text-foreground/55">Report ID</dt>
               <dd className="mt-0.5 font-medium tabular-nums">

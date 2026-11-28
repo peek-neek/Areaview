@@ -27,7 +27,7 @@ const pointText = (lat: number, lng: number) =>
   `${lat.toFixed(6)},${lng.toFixed(6)}`;
 
 // Muted base map with other points of interest hidden, so our markers stand out.
-const STYLES = [
+export const STYLES = [
   "feature:poi|visibility:off",
   "feature:poi.park|visibility:simplified",
   "feature:transit|visibility:simplified",
@@ -166,5 +166,30 @@ export function staticMapUrl(
   for (const s of STYLES) url.searchParams.append("style", s);
   url.searchParams.set("key", key);
 
+  return url;
+}
+
+/**
+ * A plain base map (no markers) at an exact centre and zoom, so callers can
+ * draw their own pins on top (the PDF). Null when Maps isn't configured.
+ */
+export function baseMapUrl(opts: {
+  center: { lat: number; lng: number };
+  zoom: number;
+  /** Logical size before the 2× scale. */
+  width: number;
+  height: number;
+}): URL | null {
+  const key = process.env.GOOGLE_MAPS_API_KEY;
+  if (!key) return null;
+  const url = new URL("https://maps.googleapis.com/maps/api/staticmap");
+  url.searchParams.set("center", pointText(opts.center.lat, opts.center.lng));
+  url.searchParams.set("zoom", String(opts.zoom));
+  url.searchParams.set("size", `${opts.width}x${opts.height}`);
+  url.searchParams.set("scale", "2");
+  url.searchParams.set("maptype", "roadmap");
+  url.searchParams.set("language", "en");
+  for (const st of STYLES) url.searchParams.append("style", st);
+  url.searchParams.set("key", key);
   return url;
 }

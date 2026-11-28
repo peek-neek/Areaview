@@ -34,6 +34,9 @@ model Report {
   placeId      String?
   /// Agent's own label for the report (sidebar); null shows the address.
   name         String?
+  /// Seconds from creating the report to its last step finishing, recorded
+  /// once, the first time every step is done (reruns don't change it).
+  buildSeconds Int?
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 

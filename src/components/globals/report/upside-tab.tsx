@@ -1,22 +1,17 @@
 "use client";
 
 import {
-  BabyIcon,
   Building2Icon,
   CalendarClockIcon,
   ConstructionIcon,
   ExternalLinkIcon,
   SearchIcon,
   FileTextIcon,
-  GraduationCapIcon,
   HardHatIcon,
-  HospitalIcon,
   InfoIcon,
   LandmarkIcon,
   LayersIcon,
-  type LucideIcon,
   TrainFrontIcon,
-  TreesIcon,
 } from "lucide-react";
 import { cn } from "cn";
 import { motion } from "motion/react";
@@ -33,6 +28,7 @@ import {
   type UpsideData,
 } from "@/lib/report-sections";
 import { MapsLink } from "./amenities-tab";
+import { PROJECT_ICONS } from "./upside-icons";
 import {
   DashCard,
   ProximityMeter as ProximityBar,
@@ -52,15 +48,7 @@ export const projectCategory = (id: string) =>
   };
 
 /** Pin icon per project category. Shared with comparisons. */
-export const PROJECT_ICONS: Record<string, LucideIcon> = {
-  Transit: TrainFrontIcon,
-  Education: GraduationCapIcon,
-  "Health care": HospitalIcon,
-  "Child care": BabyIcon,
-  Recreation: TreesIcon,
-  Communities: LandmarkIcon,
-  "Roads and bridges": ConstructionIcon,
-};
+export { PROJECT_ICONS };
 
 const budgetLabel = (budget: number) =>
   budget >= 1e9

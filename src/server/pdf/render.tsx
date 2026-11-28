@@ -18,9 +18,8 @@ import {
 import { cloneElement, type ReactElement } from "react";
 import type { PdfSectionId } from "@/lib/pdf-sections";
 import type { TravelMode } from "@/lib/travel";
-import { staticMapUrl } from "../static-maps";
-import { satelliteImage } from "../satellite";
 import { streetViewImage } from "../street-view";
+import { type PdfMapName, pdfMapLayout } from "./map-layout";
 import {
   type PdfData,
   type PdfImage,
@@ -100,7 +99,7 @@ function placePhoto(name: string) {
 }
 
 /**
- * Satellite views of the property, section maps, a photo for the nearest amenity in each
+ * The cover and section maps (drawn pins on a plain base map), a photo for the nearest amenity in each
  * category and the nearest transit stops (Google Places), and a Street View
  * photo per school. Fetched in parallel with a cap; anything missing falls
  * back to an icon tile.
@@ -112,16 +111,17 @@ async function loadImages(
   const { report } = d;
   const lat = report.property?.latitude;
   const lng = report.property?.longitude;
-  const empty: PdfImages = { aerial: {}, maps: {}, places: {}, schools: {} };
+  const empty: PdfImages = { maps: {}, places: {}, schools: {} };
   if (lat == null || lng == null) return empty;
 
-  const views = ["home", "street", "block", "area"] as const;
-  // The overview map also backs the cover; the others belong to one section
-  // each, so a left-out section's map isn't fetched.
-  const maps = (["overview", "transit", "schools", "upside"] as const).filter(
+  // The cover's map (the home alone) and one per section; a left-out
+  // section's map isn't fetched.
+  const maps = (
+    ["cover", "overview", "transit", "schools", "upside"] as const satisfies readonly PdfMapName[]
+  ).filter(
     (m) =>
-      m === "overview" ||
-      include(m === "transit" ? "commute" : m),
+      m === "cover" ||
+      include(m === "overview" ? "amenities" : m === "transit" ? "commute" : m),
   );
   // Google bills every place photo, so only the nearest place in each
   // amenity category and the nearest few transit stops get one; the other
@@ -154,23 +154,17 @@ async function loadImages(
     ).values(),
   );
 
-  const [aerial, mapImages, placeImages, schoolImages] = await Promise.all([
+  const [mapImages, placeImages, schoolImages] = await Promise.all([
     Promise.all(
-      views.map((v) =>
-        satelliteImage({ lat, lng }, v)
+      maps.map(async (m) => {
+        // Same shape as the PDF frame; the pins are drawn in the PDF.
+        const layout = pdfMapLayout(report, m);
+        if (!layout) return undefined;
+        const { url, ...rest } = layout;
+        const image = await fetch(url, { cache: "no-store" })
           .then(toImage)
-          .catch(() => undefined),
-      ),
-    ),
-    Promise.all(
-      maps.map((m) => {
-        // Same shape as the PDF frame (524 × 200 pt), padded so no pin is cut.
-        const url = staticMapUrl(report, m, { size: "640x244", pad: true });
-        return url
-          ? fetch(url, { cache: "no-store" })
-              .then(toImage)
-              .catch(() => undefined)
-          : undefined;
+          .catch(() => undefined);
+        return image ? { ...rest, image } : undefined;
       }),
     ),
     pool(places, 16, (p) => placePhoto(p.photo!.name)),
@@ -190,7 +184,6 @@ async function loadImages(
     ) as Record<string, PdfImage>;
 
   return {
-    aerial: Object.fromEntries(views.map((v, i) => [v, aerial[i]])),
     maps: Object.fromEntries(maps.map((m, i) => [m, mapImages[i]])),
     places: byId(places, placeImages),
     schools: byId(schools, schoolImages),

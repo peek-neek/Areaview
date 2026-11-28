@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { PdfMapLayout, PdfMapName } from "./map-layout";
 import type { PdfBrand } from "./primitives";
 import { marketScore } from "@/lib/market-score";
 import {
@@ -34,12 +35,11 @@ export type PdfReport = NonNullable<
 
 export type PdfImage = { data: Buffer; format: "png" | "jpg" };
 
+/** A map: the plain base image and the pins to draw on it (map-layout.ts). */
+export type PdfMap = Omit<PdfMapLayout, "url"> & { image: PdfImage };
+
 export type PdfImages = {
-  /** Satellite photos of the property, by zoom level (server/satellite.ts). */
-  aerial: Partial<Record<"home" | "street" | "block" | "area", PdfImage>>;
-  maps: Partial<
-    Record<"overview" | "transit" | "schools" | "upside", PdfImage>
-  >;
+  maps: Partial<Record<PdfMapName, PdfMap>>;
   /** Google Places photo per amenity / transit stop id. */
   places: Record<string, PdfImage>;
   /** Street View photo per school id. */

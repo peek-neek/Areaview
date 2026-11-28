@@ -22,6 +22,7 @@ import {
   TrainFrontIcon,
 } from "lucide-react";
 import type { Style } from "@react-pdf/stylesheet";
+import { formatNumericDate } from "@/components/globals/report/report-format";
 import { cloneElement, isValidElement, type ReactNode } from "react";
 import {
   type AgentBrandingInput,
@@ -1288,10 +1289,8 @@ export const km = (meters: number) =>
     ? `${Math.round(meters / 10) * 10} m`
     : `${(meters / 1000).toFixed(meters < 10_000 ? 1 : 0)} km`;
 
-export const date = (value: Date | string) =>
-  new Intl.DateTimeFormat("en-CA", { dateStyle: "long" }).format(
-    new Date(value),
-  );
+/** MM-DD-YY, e.g. 11-19-26 (as in the app). */
+export const date = formatNumericDate;
 
 /** "Nov 19, 2026", for table columns. */
 export const shortDate = (value: Date | string) =>

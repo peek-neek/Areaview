@@ -4,7 +4,8 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { MarketScoreBadge } from "@/components/globals/report/market-score-badge";
 import { TravelModeToggle } from "@/components/globals/travel-mode";
 import { TopProgressBar } from "@/components/globals/top-progress";
-import { ModeToggle } from "@/components/globals/mode-toggle";
+// Light only for now (see ThemeProvider in app/layout.tsx).
+// import { ModeToggle } from "@/components/globals/mode-toggle";
 
 export function DashboardHeader({ nav }: { nav: React.ReactNode }) {
   return (
@@ -32,9 +33,10 @@ export function DashboardHeader({ nav }: { nav: React.ReactNode }) {
         />
         {/* Walk / car: switches every travel time in the app. */}
         <TravelModeToggle />
-        {/* Light / dark / system. Phones: in the account menu instead (the
-            header is full there). */}
+        {/* Light / dark / system: hidden while the app is light only.
+            Phones: in the account menu instead (the header is full there).
         <ModeToggle className="hidden size-8 bg-card sm:inline-flex dark:border-muted dark:bg-muted dark:hover:bg-accent dark:aria-expanded:bg-accent" />
+        */}
       </div>
       {/* Loading bar along the bottom edge (pages, reports, chat). */}
       <Suspense fallback={null}>

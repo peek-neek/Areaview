@@ -644,7 +644,7 @@ export function UpsidePage({
         ]}
       />
       <MapImage
-        image={images.maps.upside}
+        map={images.maps.upside}
         caption="Numbers are development applications; letters are public projects."
       />
 

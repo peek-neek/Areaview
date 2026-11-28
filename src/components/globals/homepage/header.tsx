@@ -10,7 +10,8 @@ import * as motion from "motion/react-client";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ModeToggle } from "@/components/globals/mode-toggle";
+// Light only for now (see ThemeProvider in app/layout.tsx).
+// import { ModeToggle } from "@/components/globals/mode-toggle";
 import { navLinks } from "./content";
 import { Logo } from "./logo";
 import { MobileNav } from "./mobile-nav";
@@ -46,7 +47,9 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-2">
+          {/* Theme switch: hidden while the app is light only.
           <ModeToggle className="size-10 bg-card dark:border-muted dark:bg-muted dark:hover:bg-accent dark:aria-expanded:bg-accent" />
+          */}
           <Suspense fallback={<div className="h-10 w-10 sm:w-40" />}>
             <Show when="signed-out">
               <SignInButton>

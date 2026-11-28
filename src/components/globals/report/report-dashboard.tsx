@@ -15,6 +15,7 @@ import {
   SparklesIcon,
   StarIcon,
   StoreIcon,
+  TimerIcon,
   TrendingUpIcon,
   UsersIcon,
 } from "lucide-react";
@@ -57,7 +58,12 @@ import { OverviewTab } from "./overview-tab";
 import { MarketingPanel, PlaybookPanel } from "./copy-panels";
 import { DownloadPdfButton } from "./download-pdf-button";
 import { ShareReportButton } from "./share-report-button";
-import { formatDate, formatDistance, type ReportData } from "./report-format";
+import {
+  formatDistance,
+  formatDuration,
+  formatNumericDate,
+  type ReportData,
+} from "./report-format";
 import {
   getJob,
   getReportSections,
@@ -367,9 +373,22 @@ export function ReportDashboard({
                   <MapPinIcon aria-hidden className="size-3.5 shrink-0" />
                   <span className="truncate">{place || "Canada"}</span>
                   <span aria-hidden>·</span>
-                  <span className="shrink-0">
-                    {formatDate(report.createdAt)}
+                  <span className="shrink-0 tabular-nums">
+                    {formatNumericDate(report.createdAt)}
                   </span>
+                  {report.buildSeconds != null && (
+                    <>
+                      <span aria-hidden>·</span>
+                      <span
+                        className="flex shrink-0 items-center gap-1 tabular-nums"
+                        title="How long this report took to build"
+                      >
+                        <TimerIcon aria-hidden className="size-3.5" />
+                        <span className="sr-only">Built in </span>
+                        {formatDuration(report.buildSeconds)}
+                      </span>
+                    </>
+                  )}
                 </p>
               </div>
             )}
@@ -415,11 +434,12 @@ export function ReportDashboard({
               {!readOnly && (
                 <>
                   <ShareReportButton reportId={report.id} />
-                  {/* Fixed width: "PDF" / "Preparing…" / "Try again" don't shift the row. */}
+                  {/* Fixed width: "PDF" / progress / "Try again" don't shift the row; icon-only on phones. */}
                   <DownloadPdfButton
                     reportId={report.id}
                     disabled={working}
-                    className="h-10 w-28 px-3 sm:w-32 sm:px-4"
+                    iconOnlyOnPhones
+                    className="size-10 px-0 sm:w-32 sm:px-4"
                   />
                 </>
               )}

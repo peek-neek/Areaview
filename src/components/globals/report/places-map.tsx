@@ -441,7 +441,7 @@ export function PlacesMap({
                 <Button
                   type="button"
                   size="icon"
-                  aria-label={`${pin.badge}. ${pin.title}`}
+                  aria-label={pin.badge ? `${pin.badge}. ${pin.title}` : pin.title}
                   onMouseEnter={() => hoverIn(pin.id)}
                   onMouseLeave={hoverOut}
                   onFocus={() => hoverIn(pin.id)}
@@ -456,9 +456,13 @@ export function PlacesMap({
                   }}
                 >
                   <Icon aria-hidden className={active ? "size-5" : "size-4"} />
-                  <span className="absolute -top-2 -right-2 grid h-4 min-w-4 place-items-center border border-foreground/15 bg-card px-0.5 text-[10px] leading-none font-semibold text-foreground tabular-nums">
-                    {pin.badge}
-                  </span>
+                  {/* The number or letter matching a list; none on maps
+                      without one (e.g. the Overview's neighbourhood map). */}
+                  {pin.badge && (
+                    <span className="absolute -top-2 -right-2 grid h-4 min-w-4 place-items-center border border-foreground/15 bg-card px-0.5 text-[10px] leading-none font-semibold text-foreground tabular-nums">
+                      {pin.badge}
+                    </span>
+                  )}
                 </Button>
               </Marker>
             );
