@@ -57,9 +57,9 @@ export const importOntarioSchoolsTask = schedules.task({
 });
 
 /**
- * Public schools outside Ontario (Statistics Canada). The source is an
- * archived snapshot, but schools without coordinates are placed with Google
- * Geocoding, whose results may only be kept 30 days: so this runs monthly.
+ * Public schools outside Ontario (Statistics Canada), with the coordinates
+ * the source gives (no geocoding: schools without them are skipped). The
+ * source is an archived snapshot, so a monthly check is plenty.
  */
 export const importCanadaSchoolsTask = schedules.task({
   id: "import-canada-schools",

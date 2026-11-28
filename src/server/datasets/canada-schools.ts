@@ -6,9 +6,8 @@
 // file instead (datasets/ontario-schools.ts, with EQAO).
 //
 // About 2,400 public schools (mostly AB, BC, MB, SK, NL) come without
-// coordinates. When the Google Geocoding API is enabled they're placed from
-// their address; otherwise they're skipped. Google allows caching geocodes
-// for 30 days, so the import is scheduled monthly and re-geocodes each run.
+// coordinates. They're skipped: geocoding their addresses would use the
+// paid Google Geocoding API, which this app no longer calls.
 //
 // Shared by `npm run data:canada-schools` and the Trigger.dev task (no
 // "server-only" import).
@@ -114,50 +113,6 @@ const schoolType = (r: Row): "Public" | "Catholic" =>
     ? "Catholic"
     : "Public";
 
-// --- geocoding ------------------------------------------------------------------
-
-type Located = { lat: number; lng: number; approximate: boolean };
-
-/** Null when the Geocoding API isn't enabled or finds nothing in Canada. */
-async function geocode(address: string, key: string): Promise<Located | null> {
-  const url = new URL("https://maps.googleapis.com/maps/api/geocode/json");
-  url.searchParams.set("address", address);
-  url.searchParams.set("region", "ca");
-  url.searchParams.set("components", "country:CA");
-  url.searchParams.set("key", key);
-  const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
-  const json = (await res.json()) as {
-    status: string;
-    results?: {
-      geometry: { location: { lat: number; lng: number }; location_type: string };
-    }[];
-  };
-  if (json.status === "REQUEST_DENIED") throw new GeocodingUnavailable();
-  const hit = json.results?.[0];
-  if (!hit) return null;
-  return {
-    ...hit.geometry.location,
-    // A town or postal area, not the building (rural box addresses).
-    approximate: hit.geometry.location_type === "APPROXIMATE",
-  };
-}
-class GeocodingUnavailable extends Error {}
-
-/** Runs `fn` over `items`, `limit` at a time. */
-async function pool<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>) {
-  const out: R[] = new Array(items.length);
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, async () => {
-      while (next < items.length) {
-        const i = next++;
-        out[i] = await fn(items[i]);
-      }
-    }),
-  );
-  return out;
-}
-
 // --- import ----------------------------------------------------------------------
 
 async function downloadCsv() {
@@ -176,8 +131,6 @@ async function downloadCsv() {
  */
 export async function importCanadaSchools(csvText?: string) {
   const rows = parseCsvRecords(csvText ?? (await downloadCsv()));
-  const key = process.env.GOOGLE_MAPS_API_KEY;
-  let geocoding = Boolean(key);
 
   const seen = new Set<string>();
   const skipped = { notSchool: 0, notLocated: 0, duplicate: 0 };
@@ -197,28 +150,10 @@ export async function importCanadaSchools(csvText?: string) {
     candidates.push({ row, lat: coordinate(row.Latitude), lng: coordinate(row.Longitude) });
   }
 
-  // Place the ones without coordinates from their address.
-  const missing = candidates.filter((c) => c.lat == null || c.lng == null);
-  const located = new Map<Row, Located | null>();
-  if (geocoding && missing.length) {
-    await pool(missing, 8, async ({ row }) => {
-      if (!geocoding) return;
-      const address = value(row.Full_Addr);
-      if (!address) return;
-      try {
-        located.set(row, await geocode(address, key!));
-      } catch (error) {
-        if (error instanceof GeocodingUnavailable) geocoding = false;
-        else located.set(row, null);
-      }
-    });
-  }
-
   const schools: Prisma.CanadaSchoolCreateManyInput[] = [];
-  for (const { row, lat, lng } of candidates) {
-    const place = lat != null && lng != null ? null : located.get(row);
-    const latitude = lat ?? place?.lat;
-    const longitude = lng ?? place?.lng;
+  // Only schools the source places itself: addresses aren't geocoded (a
+  // paid Google API), so rows without coordinates are skipped.
+  for (const { row, lat: latitude, lng: longitude } of candidates) {
     if (latitude == null || longitude == null) {
       skipped.notLocated++;
       continue;
@@ -246,8 +181,8 @@ export async function importCanadaSchools(csvText?: string) {
       postalCode: value(row.Postal_Code),
       latitude,
       longitude,
-      geocoded: place != null,
-      approximate: place?.approximate ?? false,
+      geocoded: false,
+      approximate: false,
       dataYear: DATA_YEAR,
     });
   }
@@ -267,8 +202,6 @@ export async function importCanadaSchools(csvText?: string) {
   );
   return {
     imported: schools.length,
-    geocoded: schools.filter((s) => s.geocoded).length,
-    geocodingAvailable: geocoding,
     skipped,
     dataYear: DATA_YEAR,
   };

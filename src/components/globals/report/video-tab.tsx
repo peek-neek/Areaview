@@ -49,6 +49,7 @@ import type { Branding } from "@/lib/branding";
 import { videoStats } from "@/lib/video-stats";
 import { buildVideoProps } from "@/video/props";
 import { VideoDownload } from "./video-download";
+import { useReportAccess } from "./report-access";
 import { ComplianceBadge, FlaggedText } from "./copy-block";
 import { DashCard } from "./dash-card";
 import type { ReportData } from "./report-format";
@@ -87,6 +88,8 @@ export function VideoTab({
   data: ReportSectionsData;
 }) {
   const trpc = useTRPC();
+  const access = useReportAccess();
+  const { readOnly } = access;
   const queryClient = useQueryClient();
   const travel = useTravelMode();
   const parsed = getSection(report, VIDEO_SECTION_KEY, videoSectionSchema);
@@ -102,7 +105,8 @@ export function VideoTab({
   useQuery({
     ...trpc.report.byId.queryOptions({ id: report.id }),
     refetchInterval: working || rendering ? 2500 : false,
-    enabled: working || rendering,
+    // A shared link can't refetch the owner's report (and doesn't need to).
+    enabled: (working || rendering) && !readOnly,
   });
 
   const generate = useMutation(
@@ -118,18 +122,30 @@ export function VideoTab({
   const busy = working || generate.isPending;
 
   const located = report.property?.latitude != null;
-  const dataPending = [JOB_KINDS.amenities, JOB_KINDS.commute, JOB_KINDS.schools]
-    .some((kind) => isJobActive(getJob(report, kind)));
+  const dataPending = [
+    JOB_KINDS.amenities,
+    JOB_KINDS.commute,
+    JOB_KINDS.schools,
+  ].some((kind) => isJobActive(getJob(report, kind)));
   const mode = video?.travelMode ?? travel.mode;
 
   // The closing card previews what an export would show (Pro: the agent's).
-  const { data: brandingData } = useQuery(trpc.branding.get.queryOptions());
-  const branding = brandingData?.applied ?? AREAVIEW_BRANDING;
+  // A shared link gets the agent's branding from the page (it can't query it).
+  const { data: brandingData } = useQuery({
+    ...trpc.branding.get.queryOptions(),
+    enabled: !readOnly,
+  });
+  const branding =
+    access.branding ?? brandingData?.applied ?? AREAVIEW_BRANDING;
 
   const places = useMemo(
     () =>
       videoPlaces(
-        { amenities: data.amenities, commute: data.commute, schools: data.schools },
+        {
+          amenities: data.amenities,
+          commute: data.commute,
+          schools: data.schools,
+        },
         mode,
       ),
     [data.amenities, data.commute, data.schools, mode],
@@ -167,7 +183,17 @@ export function VideoTab({
         branding,
         stats,
       }),
-    [report.property, report.inputAddress, report.id, data.listing, places, video, version, branding, stats],
+    [
+      report.property,
+      report.inputAddress,
+      report.id,
+      data.listing,
+      places,
+      video,
+      version,
+      branding,
+      stats,
+    ],
   );
 
   if (!located) {
@@ -204,7 +230,8 @@ export function VideoTab({
         className={script ? "lg:col-span-5" : "lg:col-span-12"}
         bodyClassName="p-4"
         action={
-          script && (
+          script &&
+          !readOnly && (
             <Button
               variant="ghost"
               size="sm"
@@ -250,26 +277,34 @@ export function VideoTab({
                   Made for Reels, TikTok and Stories.
                 </EmptyDescription>
               </EmptyHeader>
-              <EmptyContent>
-                <Button onClick={create} disabled={busy || dataPending}>
-                  {busy ? <Spinner data-icon="inline-start" /> : null}
-                  Create video
-                </Button>
-                {dataPending && (
-                  <p className="text-xs text-muted-foreground">
-                    Waiting for nearby places to finish loading…
+              {readOnly ? (
+                <EmptyContent>
+                  <p className="text-sm text-muted-foreground">
+                    No video has been made for this report yet.
                   </p>
-                )}
-              </EmptyContent>
+                </EmptyContent>
+              ) : (
+                <EmptyContent>
+                  <Button onClick={create} disabled={busy || dataPending}>
+                    {busy ? <Spinner data-icon="inline-start" /> : null}
+                    Create video
+                  </Button>
+                  {dataPending && (
+                    <p className="text-xs text-muted-foreground">
+                      Waiting for nearby places to finish loading…
+                    </p>
+                  )}
+                </EmptyContent>
+              )}
             </Empty>
           )}
         </div>
-        {props && !working && parsed && (
+        {props && !working && parsed && !readOnly && (
           <VideoDownload reportId={report.id} video={parsed} />
         )}
       </DashCard>
 
-      {(generate.error || video?.status === "failed") && (
+      {!readOnly && (generate.error || video?.status === "failed") && (
         <Alert variant="destructive" className="lg:col-span-12 lg:order-first">
           <AlertCircleIcon />
           <AlertTitle>The video couldn&rsquo;t be made</AlertTitle>
@@ -277,7 +312,12 @@ export function VideoTab({
             {generate.error?.message ?? video?.error ?? "Try again shortly."}
           </AlertDescription>
           <AlertAction>
-            <Button size="sm" variant="outline" onClick={create} disabled={busy}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={create}
+              disabled={busy}
+            >
               Try again
             </Button>
           </AlertAction>
@@ -304,10 +344,17 @@ export function VideoTab({
               {script.scenes.map((scene, i) => {
                 const stops = sceneStops(places, scene.kind, scene.placeIds);
                 return (
-                  <li key={`${scene.kind}-${i}`} className="flex flex-col gap-1.5 py-3">
+                  <li
+                    key={`${scene.kind}-${i}`}
+                    className="flex flex-col gap-1.5 py-3"
+                  >
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline">{SCENE_LABELS[scene.kind]}</Badge>
-                      <span className="text-sm font-semibold">{scene.title}</span>
+                      <Badge variant="outline">
+                        {SCENE_LABELS[scene.kind]}
+                      </Badge>
+                      <span className="text-sm font-semibold">
+                        {scene.title}
+                      </span>
                       {video?.audio?.[i] && (
                         <span className="ml-auto text-xs text-muted-foreground tabular-nums">
                           {video.audio[i]!.durationSec.toFixed(1)} s
@@ -337,9 +384,10 @@ export function VideoTab({
 
           <p className="text-xs leading-relaxed text-foreground/50">
             Times are for {MODE_WORDS[mode]}
-            {otherMode && (
+            {otherMode && !readOnly && (
               <>
-                {" "}(you&rsquo;re viewing {MODE_WORDS[travel.mode]} times:{" "}
+                {" "}
+                (you&rsquo;re viewing {MODE_WORDS[travel.mode]} times:{" "}
                 <Button
                   variant="link"
                   size="xs"

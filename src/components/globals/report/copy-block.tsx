@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
+import { useReportAccess } from "./report-access";
 import {
   CheckCircle2Icon,
   LanguagesIcon,
@@ -233,6 +234,7 @@ export function CopyBlock({
 }) {
   const trpc = useTRPC();
   const rewrite = useMutation(trpc.report.rewriteCopy.mutationOptions());
+  const { readOnly } = useReportAccess();
   const [label, setLabel] = useState<string | null>(null);
   const findings = checkCompliance(text);
   const result = rewrite.data?.text;
@@ -254,7 +256,7 @@ export function CopyBlock({
         <Counter text={text} limit={limit} />
         <ComplianceBadge findings={findings} />
         <span className="ml-auto flex items-center gap-1">
-          {rewritable && text.length <= REWRITE_MAX_CHARS && (
+          {rewritable && !readOnly && text.length <= REWRITE_MAX_CHARS && (
             <RewriteMenu disabled={rewrite.isPending} onPick={pick} />
           )}
           <CopyButton text={text} />

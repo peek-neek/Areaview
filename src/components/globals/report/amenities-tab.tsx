@@ -2,6 +2,7 @@
 
 import { FadeImg } from "./fade-img";
 import {
+  ChevronRightIcon,
   ExternalLinkIcon,
   LayoutGridIcon,
   MapPinIcon,
@@ -11,6 +12,7 @@ import {
 import { cn } from "cn";
 import { motion } from "motion/react";
 import { useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   AMENITY_CATEGORIES,
@@ -71,11 +73,14 @@ export function Thumb({
   label,
   color,
   icon: Icon,
+  priority = false,
 }: {
   src: string | null;
   label?: string;
   color: string;
   icon: typeof MapPinIcon;
+  /** One of the first photos on screen: load now, ahead of the rest. */
+  priority?: boolean;
 }) {
   return (
     <span className="relative block aspect-[4/3] w-28 shrink-0 overflow-hidden bg-muted sm:w-32">
@@ -86,7 +91,8 @@ export function Thumb({
         <FadeImg
           src={src}
           alt=""
-          loading="lazy"
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : "auto"}
           className="absolute inset-0 size-full object-cover"
           onError={(e) => (e.currentTarget.style.display = "none")}
         />
@@ -110,6 +116,7 @@ function PlaceCard({
   categoryId,
   selected,
   onSelect,
+  priority = false,
 }: {
   reportId: string;
   place: NearbyPlace;
@@ -117,6 +124,8 @@ function PlaceCard({
   categoryId: AmenityCategoryId;
   selected: boolean;
   onSelect: () => void;
+  /** One of the first cards on screen: its photo loads first. */
+  priority?: boolean;
 }) {
   const category = AMENITY_CATEGORIES.find((c) => c.id === categoryId)!;
   const travel = useTravelMode();
@@ -138,6 +147,7 @@ function PlaceCard({
             ? `/api/reports/${reportId}/place-photo/${encodeURIComponent(place.id)}`
             : null
         }
+        priority={priority}
         label={String(index + 1)}
         color={category.color}
         icon={AMENITY_ICONS[categoryId]}
@@ -262,6 +272,11 @@ export function AmenitiesTab({
     setSelectedId(null);
     onFilterChange(next);
   };
+  /** A card was clicked: highlight its pin (scrolling to the map on phones). */
+  const selectPlace = (id: string) => {
+    setSelectedId(id);
+    mapRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
 
   return (
     <div className="space-y-4">
@@ -295,50 +310,99 @@ export function AmenitiesTab({
         })}
       </ToggleGroup>
 
-      <div ref={mapRef} className={cn(WIDGET, "scroll-mt-32 overflow-hidden")}>
-        <InteractiveMap
-          home={home}
-          pins={pins}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
-        />
-        <p className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2.5 text-xs text-foreground/55">
-          <span>
-            {selected
-              ? `${pins.length} ${selected.label.toLowerCase()} nearby, numbered nearest first.`
-              : `The ${ALL_PER_CATEGORY} nearest of each category. Pick one above to see them all.`}
-          </span>
-          <span>Click a pin for details · ctrl/⌘ + scroll to zoom</span>
-        </p>
-      </div>
-
-      {selected &&
-        (places(selected.id).length === 0 ? (
-          <p className={cn(WIDGET, "p-6 text-sm text-foreground/60")}>
-            No {selected.label.toLowerCase()} within{" "}
-            {formatDistance(selected.radius)}.
-          </p>
-        ) : (
-          <ol key={selected.id} className="grid gap-2 md:grid-cols-2">
-            {places(selected.id).map((place, i) => (
-              <PlaceCard
-                key={place.id}
-                reportId={reportId}
-                place={place}
-                index={i}
-                categoryId={selected.id}
-                selected={selectedId === place.id}
-                onSelect={() => {
-                  setSelectedId(place.id);
-                  mapRef.current?.scrollIntoView({
-                    behavior: "smooth",
-                    block: "nearest",
-                  });
-                }}
+      {/* Map on the left (kept in view while the list scrolls), list on the
+          right, like Commute and Schools; stacked on phones. */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-5">
+          <div className="lg:sticky lg:top-32">
+            <div ref={mapRef} className={cn(WIDGET, "scroll-mt-32 overflow-hidden")}>
+              <InteractiveMap
+                home={home}
+                pins={pins}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+                className="h-[24rem] lg:h-[30rem]"
               />
-            ))}
-          </ol>
-        ))}
+              <p className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2.5 text-xs text-foreground/55">
+                <span>
+                  {selected
+                    ? `${pins.length} ${selected.label.toLowerCase()} nearby, numbered nearest first.`
+                    : `The ${ALL_PER_CATEGORY} nearest of each category.`}
+                </span>
+                <span>ctrl/⌘ + scroll to zoom</span>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="min-w-0 lg:col-span-7">
+          {selected ? (
+            places(selected.id).length === 0 ? (
+              <p className={cn(WIDGET, "p-6 text-sm text-foreground/60")}>
+                No {selected.label.toLowerCase()} within{" "}
+                {formatDistance(selected.radius)}.
+              </p>
+            ) : (
+              <ol key={selected.id} className="space-y-2">
+                {places(selected.id).map((place, i) => (
+                  <PlaceCard
+                    key={place.id}
+                    reportId={reportId}
+                    place={place}
+                    index={i}
+                    categoryId={selected.id}
+                    selected={selectedId === place.id}
+                    onSelect={() => selectPlace(place.id)}
+                    priority={i < 4}
+                  />
+                ))}
+              </ol>
+            )
+          ) : (
+            // "All": the same nearest few per category as the map's pins,
+            // grouped, each with a way into the full category.
+            <div className="space-y-5">
+              {AMENITY_CATEGORIES.filter((c) => places(c.id).length > 0).map((c, group) => {
+                const Icon = AMENITY_ICONS[c.id];
+                const list = places(c.id);
+                return (
+                  <section key={c.id} className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <Icon aria-hidden className="size-4" style={{ color: c.color }} />
+                      <h3 className="text-sm font-semibold">{c.label}</h3>
+                      {list.length > ALL_PER_CATEGORY && (
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          onClick={() => choose(c.id)}
+                          className="ml-auto text-foreground/65"
+                        >
+                          See all {list.length}
+                          <ChevronRightIcon data-icon="inline-end" />
+                        </Button>
+                      )}
+                    </div>
+                    <ol className="space-y-2">
+                      {list.slice(0, ALL_PER_CATEGORY).map((place, i) => (
+                        <PlaceCard
+                          key={place.id}
+                          reportId={reportId}
+                          place={place}
+                          index={i}
+                          categoryId={c.id}
+                          selected={selectedId === place.id}
+                          onSelect={() => selectPlace(place.id)}
+                          priority={group === 0}
+                        />
+                      ))}
+                    </ol>
+                  </section>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
 
       <p className={cn("text-xs text-foreground/50", !estimated && "hidden")}>
         ~ {TRAVEL_MODES[travel.mode].label} times are estimated from distance.

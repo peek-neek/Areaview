@@ -385,6 +385,7 @@ export function CommuteTab({
                   >
                     <Thumb
                       src={photoUrl(s)}
+                      priority={i < 4}
                       label={String(i + 1)}
                       color={kind.color}
                       icon={TRANSIT_ICONS[s.kind]}

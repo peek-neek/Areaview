@@ -1,0 +1,157 @@
+import { LockIcon, Link2OffIcon } from "lucide-react";
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { Logo } from "@/components/globals/homepage/logo";
+import { SharedReportView } from "@/components/globals/report/shared-report-view";
+import { TravelModeToggle } from "@/components/globals/travel-mode";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
+import { sharePath } from "@/lib/report-share";
+import { parseTravelMode, TRAVEL_MODE_COOKIE } from "@/lib/travel";
+import { brandingFor } from "@/server/branding";
+import { checkShare, sharedReport } from "@/server/report-share";
+import { SwitchAccountButton } from "./switch-account-button";
+
+export const metadata: Metadata = {
+  title: "Shared property report",
+  // Private links: never indexed, even if one is posted somewhere public.
+  robots: { index: false, follow: false },
+};
+
+/** A report someone shared: every tab, read-only. */
+export default function SharedReportPage({ params }: PageProps<"/share/[token]">) {
+  return (
+    <div className="flex min-h-svh flex-col bg-muted/50">
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur-md sm:px-8">
+        <Logo />
+        <Badge variant="outline" className="text-foreground/65">
+          View only
+        </Badge>
+        <div className="ml-auto">
+          <TravelModeToggle />
+        </div>
+      </header>
+      <main className="flex-1 px-4 py-6 sm:px-8 sm:py-10">
+        <Suspense fallback={<SharedSkeleton />}>
+          <SharedReportLoader params={params} />
+        </Suspense>
+      </main>
+    </div>
+  );
+}
+
+async function SharedReportLoader({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  await connection();
+  const access = await checkShare(token);
+
+  if (access.status === "not-found") {
+    return (
+      <Notice
+        icon={<Link2OffIcon />}
+        title="This link isn't active"
+        description="The agent may have stopped sharing this report, or the link was copied incompletely. Ask them for a new one."
+      />
+    );
+  }
+  if (access.status === "sign-in") {
+    return (
+      <Notice
+        icon={<LockIcon />}
+        title="Sign in to view this report"
+        description="It's shared with specific people. Sign in with Google, or with the email it was shared with."
+        action={
+          <Button
+            nativeButton={false}
+            render={<a href={`/sign-in?redirect_url=${encodeURIComponent(sharePath(token))}`} />}
+          >
+            Sign in
+          </Button>
+        }
+      />
+    );
+  }
+  if (access.status === "forbidden") {
+    return (
+      <Notice
+        icon={<LockIcon />}
+        title="You don't have access"
+        description={`This report isn't shared with ${access.email ?? "this account"}. Sign in with the email it was shared with, or ask the agent to add you.`}
+        action={<SwitchAccountButton redirectUrl={sharePath(token)} />}
+      />
+    );
+  }
+
+  const [report, branding] = await Promise.all([
+    sharedReport(access.reportId, access.tabs),
+    // The agent's branding for the video's closing card (Pro: their own).
+    brandingFor(
+      access.ownerId,
+      (_pathname, updatedAt) =>
+        `/api/branding/logo?report=${access.reportId}&v=${updatedAt.getTime()}`,
+    ),
+  ]);
+  if (!report) {
+    return (
+      <Notice
+        icon={<Link2OffIcon />}
+        title="This report no longer exists"
+        description="The agent deleted it."
+      />
+    );
+  }
+  const travelMode = parseTravelMode((await cookies()).get(TRAVEL_MODE_COOKIE)?.value);
+  return (
+    <SharedReportView
+      report={report}
+      branding={branding}
+      travelMode={travelMode}
+      tabs={access.tabs}
+    />
+  );
+}
+
+function Notice({
+  icon,
+  title,
+  description,
+  action,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <Empty className="mx-auto max-w-lg border bg-card">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">{icon}</EmptyMedia>
+        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyDescription>{description}</EmptyDescription>
+      </EmptyHeader>
+      {action && <EmptyContent>{action}</EmptyContent>}
+    </Empty>
+  );
+}
+
+function SharedSkeleton() {
+  return (
+    <div className="mx-auto w-full max-w-[90rem] space-y-4">
+      <Skeleton className="h-9 w-80" />
+      <Skeleton className="h-4 w-52" />
+      <Skeleton className="h-10 w-full" />
+      <Skeleton className="h-96 w-full" />
+    </div>
+  );
+}

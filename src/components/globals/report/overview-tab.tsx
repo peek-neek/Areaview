@@ -61,7 +61,9 @@ import {
   type UpsideData,
 } from "@/lib/report-sections";
 import { DashCard, GlanceRow, KpiTile } from "./dash-card";
-import { LocationMedia } from "./location-media";
+import { NeighbourhoodMap } from "./neighbourhood-map";
+import { useReportAccess, useTabVisible } from "./report-access";
+import { FastFactsCard, NeighbourhoodTourCard } from "./shared-overview-cards";
 import { formatDistance, formatPrice, type ReportData } from "./report-format";
 import { getJob, isJobActive } from "./report-hooks";
 import {
@@ -114,7 +116,8 @@ const Muted = ({ children }: { children: React.ReactNode }) => (
 );
 
 export type SectionTile = {
-  id: "amenities" | "commute" | "schools" | "safety" | "neighbourhood" | "upside";
+  id:
+    "amenities" | "commute" | "schools" | "safety" | "neighbourhood" | "upside";
   label: string;
   icon: LucideIcon;
   accent: string;
@@ -149,10 +152,9 @@ export function sectionTiles(
     : [];
   // Faster of transit and the selected mode, per destination.
   const tripTimes = (commute?.destinations ?? []).flatMap((d) => {
-    const options = [
-      d.transitMinutes,
-      destinationTime(d, mode).minutes,
-    ].filter((m): m is number => m != null);
+    const options = [d.transitMinutes, destinationTime(d, mode).minutes].filter(
+      (m): m is number => m != null,
+    );
     return options.length ? [Math.min(...options)] : [];
   });
   const schoolEqaos = nearbySchools
@@ -257,7 +259,15 @@ export function OverviewTab({
   data: ReportSectionsData;
   onNavigate: (tab: TabId, focus?: string) => void;
 }) {
-  const { amenities, schools, demographics, safety, insights, upside } = data;
+  const {
+    amenities,
+    commute,
+    schools,
+    demographics,
+    safety,
+    insights,
+    upside,
+  } = data;
   const busy = (kind: JobKind) => isJobActive(getJob(report, kind));
   const travel = useTravelMode();
   const mins = (p: TravelTimes) => travel.time(p).minutes;
@@ -272,7 +282,12 @@ export function OverviewTab({
   const area = demographics?.area.values;
   const city = demographics?.city?.values;
 
-  const tiles = sectionTiles(data, travel.mode);
+  // A shared link: only its tabs, and buyer-facing cards (no agent scripts).
+  const { readOnly } = useReportAccess();
+  const tabVisible = useTabVisible();
+  const tiles = sectionTiles(data, travel.mode).filter((t) =>
+    tabVisible(t.tab),
+  );
 
   return (
     <div className="space-y-4">
@@ -300,339 +315,373 @@ export function OverviewTab({
       </motion.div>
 
       <div className="grid gap-4 lg:grid-cols-12">
-        {/* The visual anchor: buyers look at photos first. */}
-        <LocationMedia
+        {/* The visual anchor: the home among what's around it (OpenFreeMap). */}
+        <NeighbourhoodMap
           report={report}
           amenities={amenities}
-          amenitiesBusy={busy(JOB_KINDS.amenities)}
-          onOpenAmenities={() => onNavigate("amenities")}
+          commute={commute}
+          schools={schools}
+          busy={
+            busy(JOB_KINDS.amenities) ||
+            busy(JOB_KINDS.commute) ||
+            busy(JOB_KINDS.schools)
+          }
+          onOpen={
+            tabVisible("amenities") ? () => onNavigate("amenities") : undefined
+          }
         />
 
-        {/* Selling points: titles first; detail is one muted line. */}
-        <DashCard
-          title="Selling points"
-          icon={CircleCheckIcon}
-          onOpen={() => onNavigate("marketing")}
-          className="lg:col-span-7"
-        >
-          {insights ? (
-            <>
-              <p className="text-base leading-snug font-semibold text-balance">
-                {insights.headline}
-              </p>
-              <ul className="mt-3 divide-y">
-                {insights.highlights.slice(0, 5).map((h) => (
-                  <li key={h.title} className="flex gap-3 py-2.5">
-                    <CircleCheckIcon
-                      aria-hidden
-                      className="mt-0.5 size-4 shrink-0 text-emerald-600"
-                    />
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium">
-                        {h.title}
-                      </span>
-                      <span
-                        className="block truncate text-xs text-foreground/55"
-                        title={h.detail}
-                      >
-                        {h.detail}
-                      </span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : busy(JOB_KINDS.ai) ? (
-            <>
-              <ParagraphSkeleton lines={2} />
-              <div className="mt-3">
-                <ListSkeleton rows={5} />
-              </div>
-            </>
-          ) : (
-            <Muted>Selling points appear once the AI copy is written.</Muted>
-          )}
-        </DashCard>
-
-        <DashCard
-          title="Buyers may ask"
-          icon={TriangleAlertIcon}
-          onOpen={() => onNavigate("playbook")}
-          className="lg:col-span-5"
-        >
-          {insights ? (
-            <ul className="divide-y">
-              {insights.watchOuts.slice(0, 3).map((w) => (
-                <li key={w.title} className="py-2.5">
-                  <span className="flex items-start gap-3">
-                    <TriangleAlertIcon
-                      aria-hidden
-                      className="mt-0.5 size-4 shrink-0 text-amber-600"
-                    />
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium">
-                        {w.title}
-                      </span>
-                      <span className="mt-0.5 line-clamp-2 block text-xs text-foreground/60">
-                        <span className="font-medium text-foreground/75">
-                          Say:{" "}
+        {readOnly ? (
+          <>
+            <FastFactsCard data={data} className="lg:col-span-7" />
+            <NeighbourhoodTourCard
+              insights={insights}
+              className="lg:col-span-5"
+            />
+          </>
+        ) : (
+          <>
+            {/* Selling points: titles first; detail is one muted line. */}
+            <DashCard
+              title="Selling points"
+              icon={CircleCheckIcon}
+              onOpen={() => onNavigate("marketing")}
+              className="lg:col-span-7"
+            >
+              {insights ? (
+                <>
+                  <p className="text-base leading-snug font-semibold text-balance">
+                    {insights.headline}
+                  </p>
+                  <ul className="mt-3 divide-y">
+                    {insights.highlights.slice(0, 5).map((h) => (
+                      <li key={h.title} className="flex gap-3 py-2.5">
+                        <CircleCheckIcon
+                          aria-hidden
+                          className="mt-0.5 size-4 shrink-0 text-emerald-600"
+                        />
+                        <span className="min-w-0">
+                          <span className="block text-sm font-medium">
+                            {h.title}
+                          </span>
+                          <span
+                            className="block truncate text-xs text-foreground/55"
+                            title={h.detail}
+                          >
+                            {h.detail}
+                          </span>
                         </span>
-                        {w.reframe}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : busy(JOB_KINDS.ai) ? (
+                <>
+                  <ParagraphSkeleton lines={2} />
+                  <div className="mt-3">
+                    <ListSkeleton rows={5} />
+                  </div>
+                </>
+              ) : (
+                <Muted>
+                  Selling points appear once the AI copy is written.
+                </Muted>
+              )}
+            </DashCard>
+
+            <DashCard
+              title="Buyers may ask"
+              icon={TriangleAlertIcon}
+              onOpen={() => onNavigate("playbook")}
+              className="lg:col-span-5"
+            >
+              {insights ? (
+                <ul className="divide-y">
+                  {insights.watchOuts.slice(0, 3).map((w) => (
+                    <li key={w.title} className="py-2.5">
+                      <span className="flex items-start gap-3">
+                        <TriangleAlertIcon
+                          aria-hidden
+                          className="mt-0.5 size-4 shrink-0 text-amber-600"
+                        />
+                        <span className="min-w-0">
+                          <span className="block text-sm font-medium">
+                            {w.title}
+                          </span>
+                          <span className="mt-0.5 line-clamp-2 block text-xs text-foreground/60">
+                            <span className="font-medium text-foreground/75">
+                              Say:{" "}
+                            </span>
+                            {w.reframe}
+                          </span>
+                        </span>
                       </span>
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : busy(JOB_KINDS.ai) ? (
-            <ListSkeleton rows={3} />
-          ) : (
-            <Muted>Likely questions appear once the AI copy is written.</Muted>
-          )}
-        </DashCard>
+                    </li>
+                  ))}
+                </ul>
+              ) : busy(JOB_KINDS.ai) ? (
+                <ListSkeleton rows={3} />
+              ) : (
+                <Muted>
+                  Likely questions appear once the AI copy is written.
+                </Muted>
+              )}
+            </DashCard>
+          </>
+        )}
 
         {/* Quick looks: one card per section, each opens the full tab. */}
-        <DashCard
-          title="Neighbourhood"
-          icon={UsersIcon}
-          onOpen={() => onNavigate("neighbourhood")}
-          className="lg:col-span-6 xl:col-span-3"
-          bodyClassName="py-1"
-        >
-          {demographics && area ? (
-            <div className="divide-y">
-              <GlanceRow
-                icon={WalletIcon}
-                label="Household income"
-                hint="Median, before tax"
-                value={
-                  area.medianIncome != null
-                    ? formatPrice(area.medianIncome)
-                    : "—"
-                }
-                delta={versus(area.medianIncome, city?.medianIncome)}
-              />
-              <GlanceRow
-                icon={KeyRoundIcon}
-                label="Owners"
-                value={
-                  area.owners != null ? `${Math.round(area.owners)}%` : "—"
-                }
-                delta={versus(area.owners, city?.owners)}
-              />
-              <GlanceRow
-                icon={UserIcon}
-                label="Median age"
-                value={area.medianAge != null ? area.medianAge.toFixed(0) : "—"}
-                delta={versus(area.medianAge, city?.medianAge)}
-              />
-              {homeType && (
+        {tabVisible("neighbourhood") && (
+          <DashCard
+            title="Neighbourhood"
+            icon={UsersIcon}
+            onOpen={() => onNavigate("neighbourhood")}
+            className="lg:col-span-6 xl:col-span-3"
+            bodyClassName="py-1"
+          >
+            {demographics && area ? (
+              <div className="divide-y">
                 <GlanceRow
-                  icon={BuildingIcon}
-                  label="Most common home"
-                  hint={homeType.label}
-                  value={`${Math.round(homeType.share)}%`}
-                />
-              )}
-            </div>
-          ) : busy(JOB_KINDS.demographics) ? (
-            <ListSkeleton rows={4} trailing />
-          ) : (
-            <div className="py-3">
-              <Muted>Census figures unavailable.</Muted>
-            </div>
-          )}
-        </DashCard>
-
-        <DashCard
-          title="Schools"
-          icon={GraduationCapIcon}
-          onOpen={() => onNavigate("schools")}
-          className="lg:col-span-6 xl:col-span-3"
-          bodyClassName="py-1"
-        >
-          {nearbySchools.length > 0 ? (
-            <ul className="divide-y">
-              {nearbySchools.map((s) => {
-                const eqao = eqaoAverage(s.results);
-                const dist = timeOrDistance(s);
-                return (
-                  <li key={s.id} className="flex items-center gap-3 py-2.5">
-                    <span
-                      aria-hidden
-                      className="size-2.5 shrink-0"
-                      style={{ backgroundColor: s.color }}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm">{s.name}</span>
-                      <span className="block truncate text-xs text-foreground/55">
-                        {s.systemLabel} · {s.gradeRange?.replace("-", "–")}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-right">
-                      <span className="block text-sm font-semibold tabular-nums">
-                        {dist.value} {dist.unit === "km" ? "km" : "min"}
-                      </span>
-                      {eqao != null && (
-                        <span className="block text-[11px] text-foreground/55 tabular-nums">
-                          EQAO {eqao}%
-                        </span>
-                      )}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : busy(JOB_KINDS.schools) ? (
-            <ListSkeleton rows={4} trailing />
-          ) : (
-            <div className="py-3">
-              <Muted>No school data yet.</Muted>
-            </div>
-          )}
-        </DashCard>
-
-        <DashCard
-          title="Environment"
-          icon={WavesIcon}
-          onOpen={() => onNavigate("safety")}
-          className="lg:col-span-6 xl:col-span-3"
-          bodyClassName="py-1"
-        >
-          {safety ? (
-            <div className="divide-y">
-              <GlanceRow
-                icon={WavesIcon}
-                label="Flood & erosion"
-                hint={safety.flood.authority ?? undefined}
-                value={
-                  <Badge
-                    variant="outline"
-                    className={
-                      safety.flood.status === "inside" ||
-                      safety.flood.status === "nearby"
-                        ? "border-amber-500/40 bg-amber-500/10 text-amber-800"
-                        : "text-foreground/70"
-                    }
-                  >
-                    {
-                      {
-                        inside: "Regulated",
-                        nearby: "Nearby",
-                        clear: "Clear",
-                        unknown: "Not checked",
-                      }[safety.flood.status]
-                    }
-                  </Badge>
-                }
-              />
-              <GlanceRow
-                icon={CarIcon}
-                label="Highway"
-                value={
-                  safety.noise.highway
-                    ? formatDistance(safety.noise.highway.meters)
-                    : safety.noise.roadsCovered
-                      ? "500 m +"
-                      : "—"
-                }
-              />
-              <GlanceRow
-                icon={TrainTrackIcon}
-                label="Rail line"
-                value={
-                  safety.noise.railway
-                    ? formatDistance(safety.noise.railway.meters)
-                    : safety.noise.roadsCovered
-                      ? "500 m +"
-                      : "—"
-                }
-              />
-              {safety.noise.airport ? (
-                <GlanceRow
-                  icon={PlaneIcon}
-                  label="Airport"
-                  hint={safety.noise.airport.name}
-                  value={`${safety.noise.airport.km} km`}
-                />
-              ) : (
-                <GlanceRow
-                  icon={WindIcon}
-                  label="Air quality"
+                  icon={WalletIcon}
+                  label="Household income"
+                  hint="Median, before tax"
                   value={
-                    safety.airQuality
-                      ? `${safety.airQuality.aqi} · ${safety.airQuality.category}`
+                    area.medianIncome != null
+                      ? formatPrice(area.medianIncome)
                       : "—"
                   }
+                  delta={versus(area.medianIncome, city?.medianIncome)}
                 />
-              )}
-            </div>
-          ) : busy(JOB_KINDS.safety) ? (
-            <ListSkeleton rows={4} trailing />
-          ) : (
-            <div className="py-3">
-              <Muted>Environment checks unavailable.</Muted>
-            </div>
-          )}
-        </DashCard>
-
-        <DashCard
-          title="Coming soon"
-          icon={TrendingUpIcon}
-          onOpen={() => onNavigate("upside")}
-          className="lg:col-span-6 xl:col-span-3"
-          bodyClassName="py-1"
-        >
-          {upside ? (
-            upside.projects.length === 0 &&
-            !upside.development?.applications.length ? (
-              <div className="py-3">
-                <Muted>
-                  {upside.federal?.projects.length
-                    ? `${upside.federal.projects.length} federally funded project${upside.federal.projects.length === 1 ? "" : "s"} in ${upside.federal.municipality}: see Future upside.`
-                    : upside.projectsNote
-                      ? "Located projects are published for Ontario, Alberta and BC so far."
-                      : "Nothing major planned close by."}
-                </Muted>
-              </div>
-            ) : (
-              <div className="divide-y">
-                {upside.projects.slice(0, 3).map((p) => (
+                <GlanceRow
+                  icon={KeyRoundIcon}
+                  label="Owners"
+                  value={
+                    area.owners != null ? `${Math.round(area.owners)}%` : "—"
+                  }
+                  delta={versus(area.owners, city?.owners)}
+                />
+                <GlanceRow
+                  icon={UserIcon}
+                  label="Median age"
+                  value={
+                    area.medianAge != null ? area.medianAge.toFixed(0) : "—"
+                  }
+                  delta={versus(area.medianAge, city?.medianAge)}
+                />
+                {homeType && (
                   <GlanceRow
-                    key={p.id}
-                    icon={
-                      p.category === "Transit"
-                        ? TrainFrontIcon
-                        : ConstructionIcon
-                    }
-                    label={p.name}
-                    hint={`${p.status}${p.targetCompletion ? ` · ${p.targetCompletion}` : ""}`}
-                    value={formatDistance(p.distanceMeters)}
+                    icon={BuildingIcon}
+                    label="Most common home"
+                    hint={homeType.label}
+                    value={`${Math.round(homeType.share)}%`}
                   />
-                ))}
-                {upside.development &&
-                  upside.development.applications.length > 0 && (
-                    <GlanceRow
-                      icon={HardHatIcon}
-                      label={`${upside.development.applications.length} development applications`}
-                      hint={
-                        upside.development.totalUnits
-                          ? `${upside.development.totalUnits.toLocaleString("en-CA")} homes proposed`
-                          : "Within 500 m"
-                      }
-                      value="500 m"
-                    />
-                  )}
+                )}
               </div>
-            )
-          ) : busy(JOB_KINDS.upside) ? (
-            <ListSkeleton rows={4} trailing />
-          ) : (
-            <div className="py-3">
-              <Muted>Nearby projects unavailable.</Muted>
-            </div>
-          )}
-        </DashCard>
+            ) : busy(JOB_KINDS.demographics) ? (
+              <ListSkeleton rows={4} trailing />
+            ) : (
+              <div className="py-3">
+                <Muted>Census figures unavailable.</Muted>
+              </div>
+            )}
+          </DashCard>
+        )}
+
+        {tabVisible("schools") && (
+          <DashCard
+            title="Schools"
+            icon={GraduationCapIcon}
+            onOpen={() => onNavigate("schools")}
+            className="lg:col-span-6 xl:col-span-3"
+            bodyClassName="py-1"
+          >
+            {nearbySchools.length > 0 ? (
+              <ul className="divide-y">
+                {nearbySchools.map((s) => {
+                  const eqao = eqaoAverage(s.results);
+                  const dist = timeOrDistance(s);
+                  return (
+                    <li key={s.id} className="flex items-center gap-3 py-2.5">
+                      <span
+                        aria-hidden
+                        className="size-2.5 shrink-0"
+                        style={{ backgroundColor: s.color }}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm">{s.name}</span>
+                        <span className="block truncate text-xs text-foreground/55">
+                          {s.systemLabel} · {s.gradeRange?.replace("-", "–")}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-right">
+                        <span className="block text-sm font-semibold tabular-nums">
+                          {dist.value} {dist.unit === "km" ? "km" : "min"}
+                        </span>
+                        {eqao != null && (
+                          <span className="block text-[11px] text-foreground/55 tabular-nums">
+                            EQAO {eqao}%
+                          </span>
+                        )}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : busy(JOB_KINDS.schools) ? (
+              <ListSkeleton rows={4} trailing />
+            ) : (
+              <div className="py-3">
+                <Muted>No school data yet.</Muted>
+              </div>
+            )}
+          </DashCard>
+        )}
+
+        {tabVisible("safety") && (
+          <DashCard
+            title="Environment"
+            icon={WavesIcon}
+            onOpen={() => onNavigate("safety")}
+            className="lg:col-span-6 xl:col-span-3"
+            bodyClassName="py-1"
+          >
+            {safety ? (
+              <div className="divide-y">
+                <GlanceRow
+                  icon={WavesIcon}
+                  label="Flood & erosion"
+                  hint={safety.flood.authority ?? undefined}
+                  value={
+                    <Badge
+                      variant="outline"
+                      className={
+                        safety.flood.status === "inside" ||
+                        safety.flood.status === "nearby"
+                          ? "border-amber-500/40 bg-amber-500/10 text-amber-800"
+                          : "text-foreground/70"
+                      }
+                    >
+                      {
+                        {
+                          inside: "Regulated",
+                          nearby: "Nearby",
+                          clear: "Clear",
+                          unknown: "Not checked",
+                        }[safety.flood.status]
+                      }
+                    </Badge>
+                  }
+                />
+                <GlanceRow
+                  icon={CarIcon}
+                  label="Highway"
+                  value={
+                    safety.noise.highway
+                      ? formatDistance(safety.noise.highway.meters)
+                      : safety.noise.roadsCovered
+                        ? "500 m +"
+                        : "—"
+                  }
+                />
+                <GlanceRow
+                  icon={TrainTrackIcon}
+                  label="Rail line"
+                  value={
+                    safety.noise.railway
+                      ? formatDistance(safety.noise.railway.meters)
+                      : safety.noise.roadsCovered
+                        ? "500 m +"
+                        : "—"
+                  }
+                />
+                {safety.noise.airport ? (
+                  <GlanceRow
+                    icon={PlaneIcon}
+                    label="Airport"
+                    hint={safety.noise.airport.name}
+                    value={`${safety.noise.airport.km} km`}
+                  />
+                ) : (
+                  <GlanceRow
+                    icon={WindIcon}
+                    label="Air quality"
+                    value={
+                      safety.airQuality
+                        ? `${safety.airQuality.aqi} · ${safety.airQuality.category}`
+                        : "—"
+                    }
+                  />
+                )}
+              </div>
+            ) : busy(JOB_KINDS.safety) ? (
+              <ListSkeleton rows={4} trailing />
+            ) : (
+              <div className="py-3">
+                <Muted>Environment checks unavailable.</Muted>
+              </div>
+            )}
+          </DashCard>
+        )}
+
+        {tabVisible("upside") && (
+          <DashCard
+            title="Coming soon"
+            icon={TrendingUpIcon}
+            onOpen={() => onNavigate("upside")}
+            className="lg:col-span-6 xl:col-span-3"
+            bodyClassName="py-1"
+          >
+            {upside ? (
+              upside.projects.length === 0 &&
+              !upside.development?.applications.length ? (
+                <div className="py-3">
+                  <Muted>
+                    {upside.federal?.projects.length
+                      ? `${upside.federal.projects.length} federally funded project${upside.federal.projects.length === 1 ? "" : "s"} in ${upside.federal.municipality}: see Future upside.`
+                      : upside.projectsNote
+                        ? "Located projects are published for Ontario, Alberta and BC so far."
+                        : "Nothing major planned close by."}
+                  </Muted>
+                </div>
+              ) : (
+                <div className="divide-y">
+                  {upside.projects.slice(0, 3).map((p) => (
+                    <GlanceRow
+                      key={p.id}
+                      icon={
+                        p.category === "Transit"
+                          ? TrainFrontIcon
+                          : ConstructionIcon
+                      }
+                      label={p.name}
+                      hint={`${p.status}${p.targetCompletion ? ` · ${p.targetCompletion}` : ""}`}
+                      value={formatDistance(p.distanceMeters)}
+                    />
+                  ))}
+                  {upside.development &&
+                    upside.development.applications.length > 0 && (
+                      <GlanceRow
+                        icon={HardHatIcon}
+                        label={`${upside.development.applications.length} development applications`}
+                        hint={
+                          upside.development.totalUnits
+                            ? `${upside.development.totalUnits.toLocaleString("en-CA")} homes proposed`
+                            : "Within 500 m"
+                        }
+                        value="500 m"
+                      />
+                    )}
+                </div>
+              )
+            ) : busy(JOB_KINDS.upside) ? (
+              <ListSkeleton rows={4} trailing />
+            ) : (
+              <div className="py-3">
+                <Muted>Nearby projects unavailable.</Muted>
+              </div>
+            )}
+          </DashCard>
+        )}
       </div>
     </div>
   );

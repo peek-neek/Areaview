@@ -1,5 +1,6 @@
 "use client";
 
+import { useReportAccess } from "./report-access";
 import {
   BadgeCheckIcon,
   CalendarCheckIcon,
@@ -154,6 +155,7 @@ function ShowingMissing({
   pending: boolean;
   onGenerate: () => void;
 }) {
+  const { readOnly } = useReportAccess();
   return (
     <DashCard
       title="Showing-day kit"
@@ -172,10 +174,13 @@ function ShowingMissing({
             answered with numbers, an open house plan and follow-up messages,
             written from this report&apos;s data.
           </p>
-          <Button onClick={onGenerate}>
-            <SparklesIcon data-icon="inline-start" />
-            Generate showing kit
-          </Button>
+          {/* Owner only: a shared link can't generate on the agent's account. */}
+          {!readOnly && (
+            <Button onClick={onGenerate}>
+              <SparklesIcon data-icon="inline-start" />
+              Generate showing kit
+            </Button>
+          )}
         </div>
       )}
     </DashCard>

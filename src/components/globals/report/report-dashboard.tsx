@@ -56,6 +56,7 @@ import { HomeFacts } from "./home-facts";
 import { OverviewTab } from "./overview-tab";
 import { MarketingPanel, PlaybookPanel } from "./copy-panels";
 import { DownloadPdfButton } from "./download-pdf-button";
+import { ShareReportButton } from "./share-report-button";
 import { formatDate, formatDistance, type ReportData } from "./report-format";
 import {
   getJob,
@@ -73,6 +74,7 @@ import { SafetyTab } from "./safety-tab";
 import { UpsideTab } from "./upside-tab";
 import { CalculatorsTab } from "./calculators/calculators-tab";
 import { StickyNote } from "./sticky-note";
+import { useReportAccess, useTabVisible } from "./report-access";
 import { savedCalculatorsSchema } from "@/lib/finance/scenario";
 import { SchoolsTab } from "./schools-tab";
 import { VideoTab } from "./video-tab";
@@ -154,7 +156,7 @@ export function ReportDashboard({
   embedded?: boolean;
 }) {
   const searchParams = useSearchParams();
-  const tab = parseTab(searchParams.get("tab"));
+  const requestedTab = parseTab(searchParams.get("tab"));
   const [amenityFilter, setAmenityFilter] = useState<AmenityFilter>("all");
   const [stopFilter, setStopFilter] = useState<StopFilter>("all");
   const travel = useTravelMode();
@@ -162,10 +164,19 @@ export function ReportDashboard({
   const [detailsChanged, setDetailsChanged] = useState(false);
   const tabsTopRef = useRef<HTMLDivElement>(null);
   const rerun = useRerunJob(report.id);
+  // A shared link: view only (no edits, refreshes, exports or private notes),
+  // and only the tabs the agent chose to share.
+  const { readOnly } = useReportAccess();
+  const tabVisible = useTabVisible();
+  const tabs = REPORT_TABS.filter((t) => tabVisible(t.id));
+  const tab = tabs.some((t) => t.id === requestedTab)
+    ? requestedTab
+    : (tabs[0]?.id ?? "overview");
 
   // Native history API: Next keeps useSearchParams in sync, with no
   // server round trip (the report data is already on the client).
   const goTo = (next: TabId, focus?: string) => {
+    if (!tabVisible(next)) return;
     const url = new URL(window.location.href);
     if (next === "overview") url.searchParams.delete("tab");
     else url.searchParams.set("tab", next);
@@ -217,10 +228,16 @@ export function ReportDashboard({
     (data.amenities != null &&
       AMENITY_CATEGORIES.some((c) => !(c.id in data.amenities!.categories)));
   useEffect(() => {
-    if (!needsPhotos || backfilled.current || isJobActive(amenitiesJob)) return;
+    if (
+      readOnly ||
+      !needsPhotos ||
+      backfilled.current ||
+      isJobActive(amenitiesJob)
+    )
+      return;
     backfilled.current = true;
     rerun.mutate({ id: report.id, kind: JOB_KINDS.amenities });
-  }, [needsPhotos, amenitiesJob, rerun, report.id]);
+  }, [readOnly, needsPhotos, amenitiesJob, rerun, report.id]);
 
   // Reports from before Ontario-wide crime and noise data: refresh safety once.
   const safetyJob = getJob(report, JOB_KINDS.safety);
@@ -231,11 +248,16 @@ export function ReportDashboard({
     data.safety != null &&
     (data.safety.areaCrime === undefined || !data.safety.noise.roadsCovered);
   useEffect(() => {
-    if (!needsAreaCrime || safetyBackfilled.current || isJobActive(safetyJob))
+    if (
+      readOnly ||
+      !needsAreaCrime ||
+      safetyBackfilled.current ||
+      isJobActive(safetyJob)
+    )
       return;
     safetyBackfilled.current = true;
     rerun.mutate({ id: report.id, kind: JOB_KINDS.safety });
-  }, [needsAreaCrime, safetyJob, rerun, report.id]);
+  }, [readOnly, needsAreaCrime, safetyJob, rerun, report.id]);
 
   // Reports from when development applications were Toronto-only: refresh
   // upside once so connected municipalities fill in.
@@ -246,11 +268,16 @@ export function ReportDashboard({
     data.upside.development == null &&
     /Toronto only/i.test(data.upside.developmentNote ?? "");
   useEffect(() => {
-    if (!needsDevelopment || upsideBackfilled.current || isJobActive(upsideJob))
+    if (
+      readOnly ||
+      !needsDevelopment ||
+      upsideBackfilled.current ||
+      isJobActive(upsideJob)
+    )
       return;
     upsideBackfilled.current = true;
     rerun.mutate({ id: report.id, kind: JOB_KINDS.upside });
-  }, [needsDevelopment, upsideJob, rerun, report.id]);
+  }, [readOnly, needsDevelopment, upsideJob, rerun, report.id]);
 
   const regenerate = () => {
     setDetailsChanged(false);
@@ -281,13 +308,15 @@ export function ReportDashboard({
   /** How many of these places are within REACH_MINUTES (for the tooltip). */
   const countInReach = (places: TravelTimes[]) =>
     places.filter((p) => travel.time(p).minutes <= REACH_MINUTES).length;
-  const amenityShortcuts = AMENITY_CATEGORIES.flatMap((category) => {
+  const amenityShortcuts = (
+    tabVisible("amenities") ? AMENITY_CATEGORIES : []
+  ).flatMap((category) => {
     const places = data.amenities?.categories[category.id] ?? [];
     const nearest = reachable(places);
     return nearest ? [{ category, nearest, count: countInReach(places) }] : [];
   });
   const transitShortcuts = (
-    Object.keys(TRANSIT_KINDS) as TransitKind[]
+    tabVisible("commute") ? (Object.keys(TRANSIT_KINDS) as TransitKind[]) : []
   ).flatMap((kind) => {
     const places = data.commute?.stations.filter((s) => s.kind === kind) ?? [];
     const nearest = reachable(places);
@@ -325,7 +354,14 @@ export function ReportDashboard({
                   <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">
                     {street}
                   </h1>
-                  <StickyNote key={report.id} report={report} street={street} />
+                  {/* The agent's private note: never on a shared link. */}
+                  {!readOnly && (
+                    <StickyNote
+                      key={report.id}
+                      report={report}
+                      street={street}
+                    />
+                  )}
                 </div>
                 <p className="mt-0.5 flex items-center gap-1.5 text-sm text-foreground/60">
                   <MapPinIcon aria-hidden className="size-3.5 shrink-0" />
@@ -375,12 +411,18 @@ export function ReportDashboard({
                 </Tooltip>
               )}
               */}
-              {/* Fixed width: "PDF" / "Preparing…" / "Try again" don't shift the row. */}
-              <DownloadPdfButton
-                reportId={report.id}
-                disabled={working}
-                className="h-10 w-28 px-3 sm:w-32 sm:px-4"
-              />
+              {/* Owner only: share the report, or download it as a PDF. */}
+              {!readOnly && (
+                <>
+                  <ShareReportButton reportId={report.id} />
+                  {/* Fixed width: "PDF" / "Preparing…" / "Try again" don't shift the row. */}
+                  <DownloadPdfButton
+                    reportId={report.id}
+                    disabled={working}
+                    className="h-10 w-28 px-3 sm:w-32 sm:px-4"
+                  />
+                </>
+              )}
             </div>
           </div>
 
@@ -395,133 +437,139 @@ export function ReportDashboard({
 
         {/* "Within 15 min walk" on its own line, the tiles underneath.
             Instant tooltips; moving along the row switches them at once. */}
-        <TooltipProvider delay={0} closeDelay={0}>
-          <div className="space-y-2">
-            <p
-              id="reach-heading"
-              className="text-xs font-medium text-foreground/55"
-            >
-              {!shortcutsLoading &&
-              amenityShortcuts.length + transitShortcuts.length === 0
-                ? `Nothing within ${REACH_MINUTES} min ${REACH_PHRASE[travel.mode]}`
-                : `Within ${REACH_MINUTES} min ${REACH_PHRASE[travel.mode]}`}
-            </p>
-            <ul
-              aria-labelledby="reach-heading"
-              className="flex min-h-9 flex-wrap items-center gap-1.5"
-            >
-              <AnimatePresence initial={false} mode="popLayout">
-                {amenityShortcuts.map(({ category, nearest, count }) => {
-                  const Icon = AMENITY_ICONS[category.id];
-                  const tip = `${category.label} · ${travel.minutes(nearest)} ${travel.verb} · ${nearest.name}`;
-                  return (
-                    <motion.li key={category.id} {...SHORTCUT_MOTION}>
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <Button
-                              variant="outline"
-                              size="icon"
-                              aria-label={tip}
-                              onClick={() => goTo("amenities", category.id)}
-                              className={SHORTCUT_TILE}
+        {(tabVisible("amenities") || tabVisible("commute")) && (
+          <TooltipProvider delay={0} closeDelay={0}>
+            <div className="space-y-2">
+              <p
+                id="reach-heading"
+                className="text-xs font-medium text-foreground/55"
+              >
+                {!shortcutsLoading &&
+                amenityShortcuts.length + transitShortcuts.length === 0
+                  ? `Nothing within ${REACH_MINUTES} min ${REACH_PHRASE[travel.mode]}`
+                  : `Within ${REACH_MINUTES} min ${REACH_PHRASE[travel.mode]}`}
+              </p>
+              <ul
+                aria-labelledby="reach-heading"
+                className="flex min-h-9 flex-wrap items-center gap-1.5"
+              >
+                <AnimatePresence initial={false} mode="popLayout">
+                  {amenityShortcuts.map(({ category, nearest, count }) => {
+                    const Icon = AMENITY_ICONS[category.id];
+                    const tip = `${category.label} · ${travel.minutes(nearest)} ${travel.verb} · ${nearest.name}`;
+                    return (
+                      <motion.li key={category.id} {...SHORTCUT_MOTION}>
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <Button
+                                variant="outline"
+                                size="icon"
+                                aria-label={tip}
+                                onClick={() => goTo("amenities", category.id)}
+                                className={SHORTCUT_TILE}
+                              />
+                            }
+                          >
+                            <Icon
+                              aria-hidden
+                              style={{ color: category.color }}
                             />
-                          }
-                        >
-                          <Icon aria-hidden style={{ color: category.color }} />
-                          <ShortcutTime
-                            icon={travel.icon}
-                            minutes={travel.time(nearest).minutes}
-                          />
-                        </TooltipTrigger>
-                        <TooltipContent className="p-0">
-                          <ShortcutTip
-                            icon={Icon}
-                            color={category.color}
-                            label={category.label}
-                            place={nearest}
-                            time={`${travel.minutes(nearest)} ${travel.verb}`}
-                            count={count}
-                            reach={`${REACH_MINUTES} min ${REACH_PHRASE[travel.mode]}`}
-                            rating={nearest.rating}
-                            action="See all on the Amenities tab"
-                          />
-                        </TooltipContent>
-                      </Tooltip>
-                    </motion.li>
-                  );
-                })}
-
-                {/* Transit overview; the Commute tab has the detail. */}
-                {amenityShortcuts.length > 0 && transitShortcuts.length > 0 && (
-                  <motion.li
-                    key="divider"
-                    aria-hidden
-                    className="flex h-9 px-1"
-                    {...SHORTCUT_MOTION}
-                  >
-                    <Separator orientation="vertical" />
-                  </motion.li>
-                )}
-                {transitShortcuts.map(({ kind, nearest, count }) => {
-                  const meta = TRANSIT_KINDS[kind];
-                  const Icon = TRANSIT_ICONS[kind];
-                  const tip = `${meta.label} · ${travel.minutes(nearest)} ${travel.verb} · ${nearest.name}`;
-                  return (
-                    <motion.li key={kind} {...SHORTCUT_MOTION}>
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <Button
-                              variant="outline"
-                              size="icon"
-                              aria-label={tip}
-                              onClick={() => goTo("commute", kind)}
-                              className={SHORTCUT_TILE}
+                            <ShortcutTime
+                              icon={travel.icon}
+                              minutes={travel.time(nearest).minutes}
                             />
-                          }
-                        >
-                          <Icon aria-hidden style={{ color: meta.color }} />
-                          <ShortcutTime
-                            icon={travel.icon}
-                            minutes={travel.time(nearest).minutes}
-                          />
-                        </TooltipTrigger>
-                        <TooltipContent className="p-0">
-                          <ShortcutTip
-                            icon={Icon}
-                            color={meta.color}
-                            label={meta.label}
-                            place={nearest}
-                            time={`${travel.minutes(nearest)} ${travel.verb}`}
-                            count={count}
-                            reach={`${REACH_MINUTES} min ${REACH_PHRASE[travel.mode]}`}
-                            action="See all on the Commute tab"
-                          />
-                        </TooltipContent>
-                      </Tooltip>
-                    </motion.li>
-                  );
-                })}
+                          </TooltipTrigger>
+                          <TooltipContent className="p-0">
+                            <ShortcutTip
+                              icon={Icon}
+                              color={category.color}
+                              label={category.label}
+                              place={nearest}
+                              time={`${travel.minutes(nearest)} ${travel.verb}`}
+                              count={count}
+                              reach={`${REACH_MINUTES} min ${REACH_PHRASE[travel.mode]}`}
+                              rating={nearest.rating}
+                              action="See all on the Amenities tab"
+                            />
+                          </TooltipContent>
+                        </Tooltip>
+                      </motion.li>
+                    );
+                  })}
 
-                {/* Placeholder tiles while the places load. */}
-                {shortcutsLoading &&
-                  amenityShortcuts.length + transitShortcuts.length === 0 && (
-                    <motion.li
-                      key="loading"
-                      className="flex gap-1.5"
-                      aria-label="Finding places nearby"
-                      {...SHORTCUT_MOTION}
-                    >
-                      {Array.from({ length: 8 }, (_, i) => (
-                        <Skeleton key={i} className="size-9" />
-                      ))}
-                    </motion.li>
-                  )}
-              </AnimatePresence>
-            </ul>
-          </div>
-        </TooltipProvider>
+                  {/* Transit overview; the Commute tab has the detail. */}
+                  {amenityShortcuts.length > 0 &&
+                    transitShortcuts.length > 0 && (
+                      <motion.li
+                        key="divider"
+                        aria-hidden
+                        className="flex h-9 px-1"
+                        {...SHORTCUT_MOTION}
+                      >
+                        <Separator orientation="vertical" />
+                      </motion.li>
+                    )}
+                  {transitShortcuts.map(({ kind, nearest, count }) => {
+                    const meta = TRANSIT_KINDS[kind];
+                    const Icon = TRANSIT_ICONS[kind];
+                    const tip = `${meta.label} · ${travel.minutes(nearest)} ${travel.verb} · ${nearest.name}`;
+                    return (
+                      <motion.li key={kind} {...SHORTCUT_MOTION}>
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <Button
+                                variant="outline"
+                                size="icon"
+                                aria-label={tip}
+                                onClick={() => goTo("commute", kind)}
+                                className={SHORTCUT_TILE}
+                              />
+                            }
+                          >
+                            <Icon aria-hidden style={{ color: meta.color }} />
+                            <ShortcutTime
+                              icon={travel.icon}
+                              minutes={travel.time(nearest).minutes}
+                            />
+                          </TooltipTrigger>
+                          <TooltipContent className="p-0">
+                            <ShortcutTip
+                              icon={Icon}
+                              color={meta.color}
+                              label={meta.label}
+                              place={nearest}
+                              time={`${travel.minutes(nearest)} ${travel.verb}`}
+                              count={count}
+                              reach={`${REACH_MINUTES} min ${REACH_PHRASE[travel.mode]}`}
+                              action="See all on the Commute tab"
+                            />
+                          </TooltipContent>
+                        </Tooltip>
+                      </motion.li>
+                    );
+                  })}
+
+                  {/* Placeholder tiles while the places load. */}
+                  {shortcutsLoading &&
+                    amenityShortcuts.length + transitShortcuts.length === 0 && (
+                      <motion.li
+                        key="loading"
+                        className="flex gap-1.5"
+                        aria-label="Finding places nearby"
+                        {...SHORTCUT_MOTION}
+                      >
+                        {Array.from({ length: 8 }, (_, i) => (
+                          <Skeleton key={i} className="size-9" />
+                        ))}
+                      </motion.li>
+                    )}
+                </AnimatePresence>
+              </ul>
+            </div>
+          </TooltipProvider>
+        )}
       </header>
 
       {/* The address couldn't be placed: say so once, with the way forward,
@@ -633,7 +681,7 @@ export function ReportDashboard({
             {/* Same tint as the page behind, so the bar doesn't show as a band. */}
             <div className="border-b bg-muted/50 px-4 pt-1 sm:px-8">
               <TabsList className="relative h-auto w-full scroll-fade-x no-scrollbar justify-start gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain bg-transparent p-0 group-data-horizontal/tabs:h-auto">
-                {REPORT_TABS.map((t) => {
+                {tabs.map((t) => {
                   const state = tabState(t.kinds);
                   return (
                     <TabsTrigger
@@ -674,7 +722,7 @@ export function ReportDashboard({
             </div>
           </div>
 
-          {REPORT_TABS.map((t) => (
+          {tabs.map((t) => (
             <TabsContent key={t.id} value={t.id}>
               {/* Enter-only: Base UI unmounts inactive panels immediately. */}
               <motion.div
@@ -848,16 +896,21 @@ export function ReportDashboard({
 
                 {t.id === "calculators" && (
                   <CalculatorsTab
-                    reportId={report.id}
+                    // Shared link: the agent's figures to explore, not saved.
+                    reportId={readOnly ? undefined : report.id}
                     listPrice={data.listing?.listPrice ?? null}
                     city={report.property?.city ?? null}
                     province={report.property?.province ?? null}
                     propertyType={data.listing?.propertyType ?? null}
-                    saved={getSection(
-                      report,
-                      SECTION_KEYS.calculators,
-                      savedCalculatorsSchema,
-                    )}
+                    saved={
+                      readOnly
+                        ? null
+                        : getSection(
+                            report,
+                            SECTION_KEYS.calculators,
+                            savedCalculatorsSchema,
+                          )
+                    }
                   />
                 )}
 
@@ -888,9 +941,11 @@ export function ReportDashboard({
 
       <p className="pb-6 text-xs leading-relaxed text-foreground/50">
         Data from Google Maps, Statistics Canada, Ontario Ministry of Education,
-        Ontario Builds, Alberta Major Projects, the BC Major Projects Inventory, Infrastructure Canada, the Ontario Road and Railway Networks, Transport Canada, the North American Rail Network, municipal open
-        data, Toronto Police Service and TRCA. AI copy may contain errors:
-        review before sharing. Full sources are listed in the PDF.
+        Ontario Builds, Alberta Major Projects, the BC Major Projects Inventory,
+        Infrastructure Canada, the Ontario Road and Railway Networks, Transport
+        Canada, the North American Rail Network, municipal open data, Toronto
+        Police Service and TRCA. AI copy may contain errors: review before
+        sharing. Full sources are listed in the PDF.
       </p>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { useReportAccess } from "./report-access";
 import {
   CalendarClockIcon,
   ChevronDownIcon,
@@ -199,6 +200,7 @@ function CampaignMissing({
   pending: boolean;
   onGenerate: () => void;
 }) {
+  const { readOnly } = useReportAccess();
   return (
     <DashCard
       title="Full listing campaign"
@@ -219,10 +221,13 @@ function CampaignMissing({
             house invitation and a letter to neighbours. Written from this
             report&apos;s data.
           </p>
-          <Button onClick={onGenerate}>
-            <SparklesIcon data-icon="inline-start" />
-            Generate campaign
-          </Button>
+          {/* Owner only: a shared link can't generate on the agent's account. */}
+          {!readOnly && (
+            <Button onClick={onGenerate}>
+              <SparklesIcon data-icon="inline-start" />
+              Generate campaign
+            </Button>
+          )}
         </div>
       )}
     </DashCard>

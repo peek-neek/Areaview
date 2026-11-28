@@ -1,0 +1,81 @@
+import { z } from "zod";
+
+// Shared (proxy, server and client): share-link settings and the cookie
+// that remembers which share links this browser has opened.
+
+export const SHARE_ACCESS = ["anyone", "restricted"] as const;
+export type ShareAccess = (typeof SHARE_ACCESS)[number];
+
+/** Most people a restricted link can be shared with. */
+export const MAX_SHARE_EMAILS = 50;
+
+/**
+ * Tabs a share link can include, in the report's order. Marketing, Playbook
+ * and Video are the agent's own tools and are never shared.
+ */
+export const SHAREABLE_TABS = [
+  { id: "overview", label: "Overview" },
+  { id: "amenities", label: "Amenities" },
+  { id: "commute", label: "Commute" },
+  { id: "schools", label: "Schools" },
+  { id: "safety", label: "Safety" },
+  { id: "neighbourhood", label: "Neighbourhood" },
+  { id: "upside", label: "Upside" },
+  { id: "calculators", label: "Calculators" },
+] as const;
+export type ShareableTab = (typeof SHAREABLE_TABS)[number]["id"];
+export const ALL_SHAREABLE_TABS: ShareableTab[] = SHAREABLE_TABS.map((t) => t.id);
+
+/**
+ * The report data each shared tab needs (section keys). A shared view gets
+ * only the data of its tabs; everything else, and every section not listed
+ * here (notes, marketing, playbook, video…), stays out.
+ */
+export const SHARED_TAB_SECTIONS: Record<ShareableTab, readonly string[]> = {
+  overview: ["insights"],
+  amenities: ["amenities"],
+  commute: ["commute"],
+  schools: ["schools"],
+  safety: ["safety"],
+  neighbourhood: ["demographics"],
+  upside: ["upside"],
+  // Starts from the list price in the home details (the listing).
+  calculators: [],
+};
+/** Shown whatever the tabs: the home's details in the header. */
+export const ALWAYS_SHARED_SECTIONS = ["listing"] as const;
+
+export const shareSettingsSchema = z.object({
+  access: z.enum(SHARE_ACCESS),
+  emails: z.array(z.string().trim().toLowerCase().email().max(120)).max(MAX_SHARE_EMAILS),
+  tabs: z
+    .array(z.enum(ALL_SHAREABLE_TABS as [ShareableTab, ...ShareableTab[]]))
+    .min(1, "Choose at least one tab to share."),
+});
+
+/**
+ * Tokens of the share links this browser opened (set by the proxy on
+ * /share/{token}). Photo, map and voiceover requests carry it, so a shared
+ * page loads them like the owner's page; each request re-checks access.
+ */
+export const SHARE_COOKIE = "report_shares";
+
+/** Most share links remembered at once (oldest dropped first). */
+const MAX_REMEMBERED = 20;
+
+const TOKEN = /^[A-Za-z0-9_-]{16,64}$/;
+
+export const isShareToken = (value: string) => TOKEN.test(value);
+
+export function parseShareCookie(value: string | undefined): string[] {
+  return (value ?? "").split(".").filter(isShareToken);
+}
+
+/** The cookie value with `token` added (most recent last, deduplicated). */
+export function addShareToken(value: string | undefined, token: string) {
+  const tokens = parseShareCookie(value).filter((t) => t !== token);
+  return [...tokens, token].slice(-MAX_REMEMBERED).join(".");
+}
+
+/** The page a share link opens. */
+export const sharePath = (token: string) => `/share/${token}`;

@@ -1,0 +1,225 @@
+"use client";
+
+import {
+  BuildingIcon,
+  ConstructionIcon,
+  DropletsIcon,
+  FootprintsIcon,
+  GraduationCapIcon,
+  type LucideIcon,
+  ShieldIcon,
+  SparklesIcon,
+} from "lucide-react";
+import type { ReactNode } from "react";
+import { useTravelMode } from "@/components/globals/travel-mode";
+import {
+  type AmenityCategoryId,
+  type InsightsData,
+  TRANSIT_KINDS,
+} from "@/lib/report-sections";
+import { videoStats } from "@/lib/video-stats";
+import { AMENITY_ICONS } from "./amenity-icons";
+import { DashCard } from "./dash-card";
+import type { ReportSectionsData } from "./overview-tab";
+import { allSchools } from "./report-insights";
+import { TRANSIT_ICONS } from "./transit-icons";
+
+type Fact = { icon: LucideIcon; label: string; value: string; hint?: string };
+
+/**
+ * Buyer-facing facts for a shared link's Overview (in place of the agent's
+ * selling points): the nearest essentials, transit, schools, safety and
+ * homes, each only when its tab is shared (its data is in the report).
+ */
+export function FastFactsCard({
+  data,
+  className,
+}: {
+  data: ReportSectionsData;
+  className?: string;
+}) {
+  const travel = useTravelMode();
+  const time = (
+    p: Parameters<typeof travel.minutes>[0] & { distanceMeters: number },
+  ) =>
+    travel.showsTime(p)
+      ? `${travel.minutes(p)} ${travel.verb}`
+      : `${(p.distanceMeters / 1000).toFixed(1)} km`;
+  const facts: Fact[] = [];
+
+  const nearest = (id: AmenityCategoryId) =>
+    [...(data.amenities?.categories[id] ?? [])].sort(
+      (a, b) => a.distanceMeters - b.distanceMeters,
+    )[0];
+  for (const [id, label] of [
+    ["groceries", "Groceries"],
+    ["parks", "Park"],
+    ["pharmacies", "Pharmacy"],
+  ] as const) {
+    const p = nearest(id);
+    if (p)
+      facts.push({
+        icon: AMENITY_ICONS[id],
+        label,
+        value: time(p),
+        hint: p.name,
+      });
+  }
+
+  const stop = [...(data.commute?.stations ?? [])].sort(
+    (a, b) => a.distanceMeters - b.distanceMeters,
+  )[0];
+  if (stop) {
+    facts.push({
+      icon: TRANSIT_ICONS[stop.kind],
+      label: TRANSIT_KINDS[stop.kind].label,
+      value: time(stop),
+      hint: stop.name,
+    });
+  }
+  const downtown = data.commute?.destinations[0];
+  if (
+    downtown &&
+    (downtown.transitMinutes != null || downtown.driveMinutes != null)
+  ) {
+    facts.push({
+      icon: FootprintsIcon,
+      label: downtown.label,
+      value:
+        downtown.transitMinutes != null && downtown.transitMinutes <= 90
+          ? `${downtown.transitMinutes} min by transit`
+          : `${downtown.driveMinutes} min by car`,
+      hint:
+        downtown.transitMinutes != null && downtown.driveMinutes != null
+          ? `${downtown.driveMinutes} min by car`
+          : undefined,
+    });
+  }
+
+  const schools = allSchools(data.schools);
+  for (const level of ["Elementary", "Secondary"] as const) {
+    const s = schools.find((x) => x.level === level);
+    if (s) {
+      facts.push({
+        icon: GraduationCapIcon,
+        label: `${level} school`,
+        value: time(s),
+        hint: s.name,
+      });
+    }
+  }
+
+  // Safety and homes: the same plain facts the video uses.
+  const stats = videoStats(
+    {
+      amenities: null,
+      commute: null,
+      schools: null,
+      safety: data.safety,
+      demographics: data.demographics,
+      upside: data.upside,
+    },
+    travel.mode,
+  );
+  for (const item of stats.safety?.items ?? []) {
+    if (item.label === "Crime severity" || item.label === "Crime rate") {
+      facts.push({ icon: ShieldIcon, label: item.label, value: item.value });
+    }
+    if (item.label === "Flood") {
+      facts.push({
+        icon: DropletsIcon,
+        label: "Flood risk",
+        value: item.value,
+      });
+    }
+  }
+  const homes = stats.neighbourhood;
+  if (homes && (homes.homes[0] || homes.owners != null)) {
+    facts.push({
+      icon: BuildingIcon,
+      label: "Homes nearby",
+      value: homes.homes[0]
+        ? `${homes.homes[0].share}% ${homes.homes[0].label.toLowerCase()}`
+        : `${homes.owners}% owned`,
+      hint:
+        homes.owners != null && homes.homes[0]
+          ? `${homes.owners}% owned`
+          : undefined,
+    });
+  }
+  const projects = data.upside?.projects.length ?? 0;
+  if (data.upside && projects > 0) {
+    facts.push({
+      icon: ConstructionIcon,
+      label: "Planned nearby",
+      value: `${projects} public project${projects === 1 ? "" : "s"}`,
+      hint: data.upside.projects[0]?.name,
+    });
+  }
+
+  if (facts.length === 0) return null;
+  return (
+    <DashCard title="Fast facts" icon={SparklesIcon} className={className}>
+      <ul className="grid gap-x-6 sm:grid-cols-2">
+        {facts.map((f) => (
+          <li
+            key={`${f.label}-${f.value}`}
+            className="flex items-start gap-3 border-b py-2.5 last:border-b-0 sm:[&:nth-last-child(2):nth-child(odd)]:border-b-0"
+          >
+            <span className="grid size-8 shrink-0 place-items-center bg-muted">
+              <f.icon aria-hidden className="size-4 text-foreground/65" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-xs text-foreground/55">
+                {f.label}
+              </span>
+              <span className="block text-sm font-semibold">{f.value}</span>
+              {f.hint && (
+                <span
+                  className="block truncate text-xs text-foreground/55"
+                  title={f.hint}
+                >
+                  {f.hint}
+                </span>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </DashCard>
+  );
+}
+
+/** The report's neighbourhood write-up: a short summary and a day there. */
+export function NeighbourhoodTourCard({
+  insights,
+  className,
+}: {
+  insights: InsightsData | null;
+  className?: string;
+}) {
+  if (!insights) return null;
+  return (
+    <DashCard
+      title="A day in the neighbourhood"
+      icon={FootprintsIcon}
+      className={className}
+    >
+      <Paragraphs>
+        <p className="text-base leading-snug font-semibold text-balance">
+          {insights.headline}
+        </p>
+        <p>{insights.summary}</p>
+        <p>{insights.dayInTheLife}</p>
+      </Paragraphs>
+    </DashCard>
+  );
+}
+
+function Paragraphs({ children }: { children: ReactNode }) {
+  return (
+    <div className="space-y-3 text-sm leading-relaxed text-foreground/75">
+      {children}
+    </div>
+  );
+}

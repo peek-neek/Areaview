@@ -1,5 +1,6 @@
 "use client";
 
+import { useReportAccess } from "./report-access";
 import {
   BathIcon,
   BedDoubleIcon,
@@ -53,6 +54,7 @@ export function HomeFacts({
   onSaved: () => void;
 }) {
   const [editing, setEditing] = useState(false);
+  const { readOnly } = useReportAccess();
   const unit = report.property?.unitNumber;
   const facts = [
     listing?.propertyType && {
@@ -90,30 +92,32 @@ export function HomeFacts({
               {f.value}
             </Fact>
           ))}
-          <li>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setEditing(true)}
-                    aria-label="Edit home details"
-                    className="size-9"
-                  />
-                }
-              >
-                <PencilIcon />
-              </TooltipTrigger>
-              <TooltipContent>
-                {listing?.features
-                  ? `Edit details · ${listing.features}`
-                  : "Edit details"}
-              </TooltipContent>
-            </Tooltip>
-          </li>
+          {!readOnly && (
+            <li>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setEditing(true)}
+                      aria-label="Edit home details"
+                      className="size-9"
+                    />
+                  }
+                >
+                  <PencilIcon />
+                </TooltipTrigger>
+                <TooltipContent>
+                  {listing?.features
+                    ? `Edit details · ${listing.features}`
+                    : "Edit details"}
+                </TooltipContent>
+              </Tooltip>
+            </li>
+          )}
         </ul>
-      ) : (
+      ) : readOnly ? null : (
         <Button
           variant="outline"
           onClick={() => setEditing(true)}

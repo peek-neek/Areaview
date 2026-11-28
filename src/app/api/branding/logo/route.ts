@@ -6,13 +6,25 @@ import {
   putLogo,
   readLogo,
 } from "@/server/branding";
+import { findViewableReport } from "@/server/report-share";
 import { blobConfigured } from "@/server/video-store";
 
-/** The signed-in agent's logo (private in Blob, so served through here). */
-export async function GET() {
-  const { userId } = await auth();
-  if (!userId) return new Response("Unauthorized", { status: 401 });
-  const row = await getAgentBranding(userId);
+/**
+ * The signed-in agent's logo, or with ?report= the logo of that report's
+ * agent, for anyone who may view the report (its owner, or someone with
+ * its share link): the shared video's closing card. Private in Blob, so
+ * served through here.
+ */
+export async function GET(request: Request) {
+  const reportId = new URL(request.url).searchParams.get("report");
+  let ownerId: string | null;
+  if (reportId) {
+    ownerId = (await findViewableReport(reportId))?.userId ?? null;
+  } else {
+    ownerId = (await auth()).userId;
+  }
+  if (!ownerId) return new Response("Not found", { status: 404 });
+  const row = await getAgentBranding(ownerId);
   const logo = row?.logoPath ? await readLogo(row.logoPath) : null;
   if (!logo) return new Response("Not found", { status: 404 });
   return new Response(new Uint8Array(logo.data), {

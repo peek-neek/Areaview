@@ -1,5 +1,4 @@
-import { auth } from "@clerk/nextjs/server";
-import { reportStore } from "@/server/report-store";
+import { findViewableReport } from "@/server/report-share";
 import { staticMapUrl } from "@/server/static-maps";
 
 /** Static map image for the report (see staticMapUrl for the map names). */
@@ -7,11 +6,8 @@ export async function GET(
   _request: Request,
   { params }: RouteContext<"/api/reports/[reportId]/maps/[map]">,
 ) {
-  const { userId } = await auth();
-  if (!userId) return new Response("Unauthorized", { status: 401 });
-
   const { reportId, map } = await params;
-  const report = await reportStore.findForUser(reportId, userId);
+  const report = await findViewableReport(reportId);
   const url = report ? staticMapUrl(report, map) : null;
   if (!url) return new Response("Not found", { status: 404 });
 

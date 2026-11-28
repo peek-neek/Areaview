@@ -1,18 +1,18 @@
-import { auth } from "@clerk/nextjs/server";
+import { findViewableReport } from "@/server/report-share";
 import {
   amenitiesSchema,
   commuteSchema,
   SECTION_KEYS,
 } from "@/lib/report-sections";
-import { reportStore } from "@/server/report-store";
 
 /**
- * One size for every use (cards, gallery, lightbox). Google bills each photo
- * request, so one URL per photo means the browser fetches it once and reuses
- * it everywhere; 1200px is sharp on cards at 2x and fine in the lightbox.
+ * One size for every use (cards and map pin cards). Google bills each photo
+ * request, not its size, so one URL per photo means the browser fetches it
+ * once and reuses it everywhere. Cards show photos about 128px wide; 480px
+ * stays sharp at 2x and downloads far faster than a full-size photo.
  * (Any old ?w= is ignored.)
  */
-const PHOTO_WIDTH = 1200;
+const PHOTO_WIDTH = 480;
 
 /**
  * Google Places photo of a nearby place in this report (?i= picks one of its
@@ -23,11 +23,8 @@ export async function GET(
   request: Request,
   { params }: RouteContext<"/api/reports/[reportId]/place-photo/[placeId]">,
 ) {
-  const { userId } = await auth();
-  if (!userId) return new Response("Unauthorized", { status: 401 });
-
   const { reportId, placeId } = await params;
-  const report = await reportStore.findForUser(reportId, userId);
+  const report = await findViewableReport(reportId);
   const section = (key: string) =>
     report?.sections.find((s) => s.key === key)?.data;
   const amenities = amenitiesSchema.safeParse(section(SECTION_KEYS.amenities));

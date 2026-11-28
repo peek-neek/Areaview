@@ -1,5 +1,5 @@
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../generated/prisma/client";
+import { Prisma, PrismaClient } from "../generated/prisma/client";
 
 // Shared by Next.js and Trigger.dev tasks, so no "server-only" import here
 // (it throws outside Next's server bundle).
@@ -16,10 +16,30 @@ const connectionString = pooledUrl || process.env.DATABASE_URL!;
 const maxConnections =
   Number(process.env.DATABASE_POOL_MAX) || (pooledUrl ? 5 : 1);
 
-const globalForPrisma = globalThis as { prisma?: PrismaClient };
+const globalForPrisma = globalThis as {
+  prisma?: PrismaClient;
+  prismaSchema?: string;
+};
+
+/**
+ * The generated client's models and fields. In development one client is
+ * kept across hot reloads; after a schema change (`npm run db:generate`)
+ * that cached client predates new tables and columns (they read as
+ * undefined until a restart), so a changed fingerprint replaces it.
+ */
+const schema = JSON.stringify(
+  Object.entries(Prisma)
+    .filter(([name]) => name.endsWith("ScalarFieldEnum"))
+    .map(([name, fields]) => [name, Object.keys(fields as object)]),
+);
+const cached =
+  globalForPrisma.prismaSchema === schema ? globalForPrisma.prisma : undefined;
+if (globalForPrisma.prisma && !cached) {
+  void globalForPrisma.prisma.$disconnect().catch(() => {});
+}
 
 export const db =
-  globalForPrisma.prisma ??
+  cached ??
   new PrismaClient({
     adapter: new PrismaPg({
       connectionString,
@@ -30,4 +50,7 @@ export const db =
     }),
   });
 
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = db;
+if (process.env.NODE_ENV !== "production") {
+  globalForPrisma.prisma = db;
+  globalForPrisma.prismaSchema = schema;
+}

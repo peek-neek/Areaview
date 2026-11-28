@@ -5,6 +5,7 @@ import { brandingRouter } from "./branding";
 import { comparisonRouter } from "./comparison";
 import { placesRouter } from "./places";
 import { reportRouter } from "./report";
+import { shareRouter } from "./share";
 
 export const appRouter = createTRPCRouter({
   hello: baseProcedure
@@ -26,6 +27,7 @@ export const appRouter = createTRPCRouter({
   comparison: comparisonRouter,
   places: placesRouter,
   report: reportRouter,
+  share: shareRouter,
 });
 
 // export type definition of API

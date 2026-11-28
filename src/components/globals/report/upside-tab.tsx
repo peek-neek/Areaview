@@ -6,6 +6,7 @@ import {
   CalendarClockIcon,
   ConstructionIcon,
   ExternalLinkIcon,
+  SearchIcon,
   FileTextIcon,
   GraduationCapIcon,
   HardHatIcon,
@@ -80,6 +81,10 @@ function Marker({ label, color }: { label?: string; color: string }) {
   );
 }
 
+/** A web search for a project or application (news, the city's page). */
+const webSearch = (query: string) =>
+  `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+
 export function UpsideTab({
   upside,
   home,
@@ -91,6 +96,25 @@ export function UpsideTab({
   const mapRef = useRef<HTMLDivElement>(null);
   const transit = upside.projects.find((p) => p.category === "Transit");
   const apps = upside.development?.applications ?? [];
+  const municipality = upside.development?.municipality ?? "Toronto";
+  // Where to read more: the city's own page when its data has one, else a
+  // web search (the city's application page and news coverage).
+  const appLink = (a: (typeof apps)[number]) =>
+    a.url
+      ? { href: a.url, label: `City file ${a.id}`, official: true }
+      : {
+          href: webSearch(`"${a.address}" ${municipality} development application`),
+          label: "Find news & city page",
+          official: false,
+        };
+  const projectLink = (p: UpsideData["projects"][number]) =>
+    p.website
+      ? { href: p.website, label: "Project page", official: true }
+      : {
+          href: webSearch(`"${p.name}" ${projectCategory(p.category).label} project`),
+          label: "Find news & updates",
+          official: false,
+        };
   // Applications numbered, projects lettered; pins and rows share them.
   const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   const labels = new Map<string, string>([
@@ -115,8 +139,8 @@ export function UpsideTab({
         },
         { label: `${formatDistance(p.distanceMeters)} away` },
       ],
-      href: p.website ?? undefined,
-      linkLabel: "Project page",
+      href: projectLink(p).href,
+      linkLabel: projectLink(p).label,
     })),
     ...apps.map((a) => ({
       id: a.id,
@@ -142,8 +166,8 @@ export function UpsideTab({
           : []),
         { label: `${formatDistance(a.distanceMeters)} away` },
       ],
-      href: a.url ?? undefined,
-      linkLabel: "City application file",
+      href: appLink(a).href,
+      linkLabel: appLink(a).label,
     })),
   ];
   /** Select a row (ignoring clicks on links inside it). */
@@ -308,20 +332,19 @@ export function UpsideTab({
                               {budgetLabel(p.budget)}
                             </span>
                           )}
-                          {p.website && (
-                            <a
-                              href={p.website}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 hover:text-primary"
-                            >
-                              Project page
-                              <ExternalLinkIcon
-                                aria-hidden
-                                className="size-3"
-                              />
-                            </a>
-                          )}
+                          <a
+                            href={projectLink(p).href}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 hover:text-primary"
+                          >
+                            {projectLink(p).official ? (
+                              <ExternalLinkIcon aria-hidden className="size-3" />
+                            ) : (
+                              <SearchIcon aria-hidden className="size-3" />
+                            )}
+                            {projectLink(p).label}
+                          </a>
                         </p>
                       </div>
                     </motion.li>
@@ -478,17 +501,25 @@ export function UpsideTab({
                             {a.description}
                           </p>
                         )}
-                        {a.url && (
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-foreground/65">
                           <a
-                            href={a.url}
+                            href={appLink(a).href}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-xs text-foreground/65 hover:text-primary"
+                            className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
                           >
-                            City file {a.id}
-                            <ExternalLinkIcon aria-hidden className="size-3" />
+                            {appLink(a).official ? (
+                              <ExternalLinkIcon aria-hidden className="size-3" />
+                            ) : (
+                              <SearchIcon aria-hidden className="size-3" />
+                            )}
+                            {appLink(a).label}
                           </a>
-                        )}
+                          {/* The file number, to quote when calling the city. */}
+                          {!appLink(a).official && (
+                            <span className="tabular-nums">File {a.id}</span>
+                          )}
+                        </div>
                       </div>
                     </motion.li>
                   );

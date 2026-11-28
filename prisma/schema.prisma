@@ -43,6 +43,7 @@ model Report {
 
   comparisonsAsA Comparison[] @relation("ComparisonA")
   comparisonsAsB Comparison[] @relation("ComparisonB")
+  share          ReportShare?
 
   @@index([userId, createdAt(sort: Desc)])
 }
@@ -383,4 +384,28 @@ model AgentBranding {
   logoPath  String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+enum ShareAccess {
+  /// Anyone who has the link.
+  anyone
+  /// Only signed-in people whose verified email is in `emails`.
+  restricted
+}
+
+/// A report's share link (one per report): a read-only view of every tab at
+/// /share/{token}. Deleted with the report; "Stop sharing" deletes it, so the
+/// old link stops working.
+model ReportShare {
+  /// Random, unguessable: the link itself.
+  token     String      @id
+  reportId  String      @unique
+  report    Report      @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  access    ShareAccess @default(anyone)
+  /// Lowercased emails allowed in restricted mode.
+  emails    String[]    @default([])
+  /// Tabs the link shows (lib/report-share SHAREABLE_TABS ids).
+  tabs      String[]    @default(["overview", "amenities", "commute", "schools", "safety", "neighbourhood", "upside", "calculators"])
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
 }

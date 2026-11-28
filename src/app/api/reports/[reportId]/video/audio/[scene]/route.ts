@@ -1,6 +1,5 @@
-import { auth } from "@clerk/nextjs/server";
+import { findViewableReport } from "@/server/report-share";
 import { VIDEO_SECTION_KEY, videoSectionSchema } from "@/lib/video";
-import { reportStore } from "@/server/report-store";
 import { rangeResponse } from "@/server/http-range";
 import { readVoiceClip } from "@/server/video-store";
 
@@ -13,11 +12,8 @@ export async function GET(
   request: Request,
   { params }: RouteContext<"/api/reports/[reportId]/video/audio/[scene]">,
 ) {
-  const { userId } = await auth();
-  if (!userId) return new Response("Unauthorized", { status: 401 });
-
   const { reportId, scene } = await params;
-  const report = await reportStore.findForUser(reportId, userId);
+  const report = await findViewableReport(reportId);
   const row = report?.sections.find((s) => s.key === VIDEO_SECTION_KEY);
   const video = row ? videoSectionSchema.safeParse(row.data) : null;
   const clip = video?.success ? video.data.audio?.[Number(scene)] : undefined;

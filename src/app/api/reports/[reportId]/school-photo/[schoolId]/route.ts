@@ -1,6 +1,5 @@
-import { auth } from "@clerk/nextjs/server";
+import { findViewableReport } from "@/server/report-share";
 import { SECTION_KEYS, schoolsSchema } from "@/lib/report-sections";
-import { reportStore } from "@/server/report-store";
 import { streetViewImage } from "@/server/street-view";
 
 /** Street View photo of a school listed in this report. */
@@ -8,11 +7,8 @@ export async function GET(
   _request: Request,
   { params }: RouteContext<"/api/reports/[reportId]/school-photo/[schoolId]">,
 ) {
-  const { userId } = await auth();
-  if (!userId) return new Response("Unauthorized", { status: 401 });
-
   const { reportId, schoolId } = await params;
-  const report = await reportStore.findForUser(reportId, userId);
+  const report = await findViewableReport(reportId);
   const schools = schoolsSchema.safeParse(
     report?.sections.find((s) => s.key === SECTION_KEYS.schools)?.data,
   );

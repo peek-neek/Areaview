@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { JobKind } from "@/lib/report-sections";
 import type { ReportJob } from "./report-format";
 import { useRerunJob } from "./report-hooks";
+import { useReportAccess } from "./report-access";
 
 export function SectionPending({ label }: { label: string }) {
   return (
@@ -39,22 +40,27 @@ export function SectionFailed({
   title: string;
 }) {
   const rerun = useRerunJob(reportId);
+  const { readOnly } = useReportAccess();
   return (
     <Alert className="border-foreground/15 bg-muted/60 print:hidden">
       <AlertCircleIcon className="text-destructive-foreground" />
       <AlertTitle>{title}</AlertTitle>
       <AlertDescription className="text-foreground/65">
-        {job?.error ?? "Something went wrong."}
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={rerun.isPending}
-          onClick={() => rerun.mutate({ id: reportId, kind })}
-          className="mt-3 w-fit bg-card"
-        >
-          <RotateCwIcon data-icon="inline-start" />
-          Try again
-        </Button>
+        {readOnly
+          ? "This section isn't available right now."
+          : (job?.error ?? "Something went wrong.")}
+        {!readOnly && (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={rerun.isPending}
+            onClick={() => rerun.mutate({ id: reportId, kind })}
+            className="mt-3 w-fit bg-card"
+          >
+            <RotateCwIcon data-icon="inline-start" />
+            Try again
+          </Button>
+        )}
       </AlertDescription>
     </Alert>
   );
@@ -71,6 +77,8 @@ export function SectionMissing({
   label: string;
 }) {
   const rerun = useRerunJob(reportId);
+  const { readOnly } = useReportAccess();
+  if (readOnly) return null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 bg-muted/60 p-4 print:hidden">
       <p className="text-sm text-foreground/65">

@@ -427,7 +427,9 @@ export function CalculatorsTab({
             {current.label}:
           </span>{" "}
           {current.description}.
-          {!reportId
+          {!reportId && !storageKey
+            ? " Try your own numbers; changes here aren't saved."
+            : !reportId
             ? " These start from an example; your changes stay in this browser."
             : listPrice == null
               ? " No list price yet, so these start from an example; add it in the home details above and every calculator updates."
