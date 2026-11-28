@@ -1,3 +1,4 @@
+import { MapPinHouseIcon } from "@hugeicons/core-free-icons";
 import { z } from "zod";
 
 // Shared (server, client, PDF and the Remotion composition): whose branding a
@@ -31,12 +32,37 @@ export type Branding =
   | { kind: "areaview" }
   | ({ kind: "agent"; logoSrc: string | null } & AgentBrandingInput);
 
+/**
+ * Areaview's mark: Hugeicons' "map pin house" (a property at an address).
+ * The one source for the site logo, favicon, OG image, PDF and video. To
+ * change the mark, swap this import for another `@hugeicons/core-free-icons`
+ * icon made only of `<path>`s (all of the stroke-rounded set are).
+ */
+export const AREAVIEW_MARK = MapPinHouseIcon;
+
+/**
+ * Which of the mark's paths are the house (by position in the icon data):
+ * MapPinHouse is [pin dot, house, house door, pin outline]. Update this if
+ * the icon above changes.
+ */
+const HOUSE_PATHS = new Set([1, 2]);
+
 export const AREAVIEW = {
   name: "Areaview",
   tagline: "AI property reports for real estate agents",
-  /** The house mark (24×24 viewBox), same as the site's logo. */
-  markPath:
-    "M12 2 3 8v14h6v-7h6v7h6V8l-9-6Zm0 3.2 6 4V19h-1v-6.5H7V19H6V9.2l6-4Z",
+  /** Brand red (the light theme's --primary), paper and ink, as hex. */
+  colors: { primary: "#d10001", paper: "#f6f5f4", ink: "#161614" },
+  /**
+   * The mark as stroked paths on a 24×24 viewBox, for every renderer (site,
+   * PDF, video, OG/icon images). Two tones: the pin in brand red, the house
+   * in ink (on the site, the text colour). Draw each with fill="none", round
+   * caps and joins and `markStrokeWidth`.
+   */
+  markPaths: AREAVIEW_MARK.map(([, attrs], i) => ({
+    d: String(attrs.d),
+    tone: HOUSE_PATHS.has(i) ? ("house" as const) : ("pin" as const),
+  })),
+  markStrokeWidth: 1.5,
 } as const;
 
 /** Enough to sign off with: the brokerage's name. */

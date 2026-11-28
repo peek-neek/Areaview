@@ -363,3 +363,22 @@
     display: none !important;
   }
 }
+
+/* Body copy of the privacy policy and terms (components/globals/legal). */
+@layer components {
+  .legal-prose > * + * {
+    @apply mt-4;
+  }
+  .legal-prose h3 {
+    @apply mt-8 font-semibold text-foreground;
+  }
+  .legal-prose ul {
+    @apply list-disc space-y-2 pl-5 marker:text-foreground/40;
+  }
+  .legal-prose strong {
+    @apply font-semibold text-foreground;
+  }
+  .legal-prose a {
+    @apply font-medium text-foreground underline underline-offset-4 hover:text-primary;
+  }
+}

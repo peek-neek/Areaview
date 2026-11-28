@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { faqs, site } from "@/components/globals/homepage/content";
+import { faqs, pricingPlans, site } from "@/components/globals/homepage/content";
 import { Footer } from "@/components/globals/homepage/footer";
 import { Header } from "@/components/globals/homepage/header";
 import { Compliance } from "@/components/globals/landing/compliance";
@@ -21,32 +21,31 @@ export const metadata: Metadata = {
   title: { absolute: `${title} | ${site.name}` },
   description,
   alternates: { canonical: "/" },
-  openGraph: {
-    type: "website",
-    siteName: site.name,
-    title,
-    description,
-    url: "/",
-    images: [
-      {
-        url: "/images/hero-home.jpg",
-        width: 2000,
-        height: 1333,
-        alt: "Modern home at dusk",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title,
-    description,
-    images: ["/images/hero-home.jpg"],
-  },
+  // Images come from src/app/opengraph-image.tsx.
+  openGraph: { type: "website", siteName: site.name, locale: "en_CA", title, description, url: "/" },
+  twitter: { card: "summary_large_image", title, description },
 };
+
+const orgId = `${site.url}/#organization`;
 
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
+    {
+      "@type": "Organization",
+      "@id": orgId,
+      name: site.name,
+      url: site.url,
+      // Raster, at least 112px: what Google accepts for a logo.
+      logo: `${site.url}/icon/512`,
+    },
+    {
+      "@type": "WebSite",
+      name: site.name,
+      url: site.url,
+      inLanguage: "en-CA",
+      publisher: { "@id": orgId },
+    },
     {
       "@type": "SoftwareApplication",
       name: site.name,
@@ -54,8 +53,25 @@ const jsonLd = {
       operatingSystem: "Web",
       description,
       url: site.url,
+      image: `${site.url}/opengraph-image`,
+      publisher: { "@id": orgId },
       audience: { "@type": "Audience", audienceType: "Real estate agents" },
       areaServed: { "@type": "Country", name: "Canada" },
+      offers: pricingPlans.map((plan) => ({
+        "@type": "Offer",
+        name: plan.name,
+        description: plan.for,
+        price: plan.monthly,
+        priceCurrency: "CAD",
+        ...(plan.monthly > 0 && {
+          priceSpecification: {
+            "@type": "UnitPriceSpecification",
+            price: plan.monthly,
+            priceCurrency: "CAD",
+            unitCode: "MON",
+          },
+        }),
+      })),
     },
     {
       "@type": "FAQPage",

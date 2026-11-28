@@ -1,7 +1,8 @@
 import * as motion from "motion/react-client";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { dataSources, navLinks, site } from "./content";
+import Link from "next/link";
+import { dataSources, legalLinks, navLinks, site } from "./content";
 import { Logo } from "./logo";
 import { fadeUp, inViewOnce, stagger } from "./motion-presets";
 
@@ -58,7 +59,22 @@ export function Footer() {
           details with the relevant authority before relying on them. Each
           report lists its data sources and the date of each dataset.
         </p>
-        <p className="shrink-0">© {site.name}</p>
+        <div className="flex shrink-0 items-center gap-4">
+          <nav aria-label="Legal" className="flex items-center gap-4">
+            {legalLinks.map((link) => (
+              <Button
+                key={link.href}
+                variant="link"
+                nativeButton={false}
+                render={<Link href={link.href} />}
+                className="h-auto p-0 text-xs font-normal text-foreground/65 hover:text-foreground"
+              >
+                {link.label}
+              </Button>
+            ))}
+          </nav>
+          <p>© {site.name}</p>
+        </div>
       </div>
     </footer>
   );

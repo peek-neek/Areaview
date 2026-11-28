@@ -1,8 +1,69 @@
 export const site = {
   name: "Areaview",
   tagline: "AI property reports for real estate agents",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  /**
+   * Canonical origin for metadata, OG images, the sitemap and JSON-LD. Set
+   * NEXT_PUBLIC_SITE_URL to the custom domain; on Vercel it otherwise falls
+   * back to the project's production domain (a system env var).
+   */
+  url:
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    (process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL}`
+      : "http://localhost:3000"),
 };
+
+/** Who runs Areaview, for the privacy policy and terms. */
+export const legal = {
+  operator: "Areaview",
+  province: "Ontario",
+  // TODO(owner): the public address for privacy and legal requests.
+  contactEmail: "REPLACE-ME@example.com",
+  /** Shown as "Last updated"; change it whenever either page changes. */
+  updated: "November 28, 2026",
+};
+
+export const legalLinks = [
+  { href: "/privacy", label: "Privacy" },
+  { href: "/terms", label: "Terms" },
+];
+
+/** Plans on the pricing table (C$); also the homepage's JSON-LD offers. */
+export const pricingPlans = [
+  {
+    id: "basic",
+    name: "Basic",
+    for: "Try it on one of your listings, free.",
+    was: null,
+    monthly: 0,
+    annual: 0,
+    reports: 1,
+    chat: 5,
+    highlight: false,
+  },
+  {
+    id: "starter",
+    name: "Starter",
+    for: "For agents with one or two listings a month.",
+    was: 79,
+    monthly: 59,
+    annual: 590,
+    reports: 3,
+    chat: 30,
+    highlight: false,
+  },
+  {
+    id: "pro",
+    name: "Pro",
+    for: "For active agents who also run reports for buyers.",
+    was: 159,
+    monthly: 139,
+    annual: 1390,
+    reports: 10,
+    chat: 100,
+    highlight: true,
+  },
+] as const;
 
 export const navLinks = [
   { href: "/#features", label: "Features" },

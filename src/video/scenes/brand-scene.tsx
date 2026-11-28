@@ -48,8 +48,18 @@ export function BrandScene({ branding }: { branding: Branding }) {
     return (
       <AbsoluteFill style={{ background: COLORS.paper }}>
         <div style={column}>
-          <svg viewBox="0 0 24 24" width={220} height={220} style={enter(0.1 * fps)}>
-            <path fill={COLORS.primary} d={AREAVIEW.markPath} />
+          {/* The mark: red pin, ink house (as on the site). */}
+          <svg viewBox="0 0 24 24" width={180} height={180} fill="none" style={enter(0.1 * fps)}>
+            {AREAVIEW.markPaths.map(({ d, tone }) => (
+              <path
+                key={d}
+                d={d}
+                stroke={tone === "pin" ? COLORS.primary : COLORS.ink}
+                strokeWidth={AREAVIEW.markStrokeWidth}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            ))}
           </svg>
           <div
             style={{

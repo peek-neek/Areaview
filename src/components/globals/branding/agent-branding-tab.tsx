@@ -7,6 +7,7 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import { useRef, useState } from "react";
+import { BrandMark } from "@/components/globals/brand-mark";
 import { SeePlansButton } from "@/components/globals/dashboard/see-plans-prompt";
 import {
   Alert,
@@ -294,9 +295,7 @@ function BrandPreview({
               </span>
             )
           ) : (
-            <svg viewBox="0 0 24 24" aria-hidden className="size-5 text-primary">
-              <path fill="currentColor" d={AREAVIEW.markPath} />
-            </svg>
+            <BrandMark />
           )}
         </ItemMedia>
         <ItemContent className="min-w-0 gap-0">

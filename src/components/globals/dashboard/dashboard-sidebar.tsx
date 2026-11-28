@@ -490,7 +490,7 @@ export function DashboardSidebar({ history }: { history: React.ReactNode }) {
       <SidebarHeader className="gap-3 p-3 group-data-[collapsible=icon]:gap-2 group-data-[collapsible=icon]:p-2">
         <Logo
           href="/dashboard"
-          className="px-1 py-1.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:[&>span]:hidden"
+          className="px-1 py-1.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:[&>[data-slot=wordmark]]:hidden"
         />
         <SidebarMenu className="gap-2">
           <SidebarMenuItem>

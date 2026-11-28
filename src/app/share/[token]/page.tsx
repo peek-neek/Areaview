@@ -23,8 +23,16 @@ import { brandingFor } from "@/server/branding";
 import { checkShare, sharedReport } from "@/server/report-share";
 import { SwitchAccountButton } from "./switch-account-button";
 
+const shareDescription =
+  "A property report shared with you: the neighbourhood, schools, commute and more.";
+
 export const metadata: Metadata = {
   title: "Shared property report",
+  description: shareDescription,
+  // What the link preview says when an agent texts or emails it (the image
+  // is the site's OG image; no report details, the link is private).
+  openGraph: { title: "Shared property report", description: shareDescription },
+  twitter: { title: "Shared property report", description: shareDescription },
   // Private links: never indexed, even if one is posted somewhere public.
   robots: { index: false, follow: false },
 };

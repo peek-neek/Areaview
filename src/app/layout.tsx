@@ -1,8 +1,9 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import { shadcn } from "@clerk/ui/themes";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { site } from "@/components/globals/homepage/content";
+import { AREAVIEW } from "@/lib/branding";
 import { MotionProvider } from "@/components/globals/homepage/motion-provider";
 import { LocationProvider } from "@/components/globals/location/location-provider";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -16,10 +17,39 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
+const description = `${site.tagline}. Branded, data-backed property reports for any Canadian address.`;
+
+// Defaults for every page; pages override title, description and robots.
+// Icons and the OG image come from the file conventions in this folder
+// (icon.tsx, apple-icon.tsx, opengraph-image.tsx, manifest.ts).
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: { default: site.name, template: `%s | ${site.name}` },
-  description: `${site.tagline}. Branded, data-backed property reports for any Canadian address.`,
+  description,
+  applicationName: site.name,
+  creator: site.name,
+  publisher: site.name,
+  category: "business",
+  openGraph: {
+    type: "website",
+    siteName: site.name,
+    locale: "en_CA",
+    title: site.name,
+    description,
+  },
+  twitter: { card: "summary_large_image", title: site.name, description },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
+  },
+  // Addresses and prices in reports aren't phone numbers.
+  formatDetection: { telephone: false, address: false, email: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: AREAVIEW.colors.paper,
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

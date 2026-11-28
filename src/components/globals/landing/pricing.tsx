@@ -15,45 +15,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { pricingPlans as PLANS } from "@/components/globals/homepage/content";
 import { EASE, Rolling } from "./shared";
 
 type Billing = "monthly" | "annual";
-
-const PLANS = [
-  {
-    id: "basic",
-    name: "Basic",
-    for: "Try it on one of your listings, free.",
-    was: null,
-    monthly: 0,
-    annual: 0,
-    reports: 1,
-    chat: 5,
-    highlight: false,
-  },
-  {
-    id: "starter",
-    name: "Starter",
-    for: "For agents with one or two listings a month.",
-    was: 79,
-    monthly: 59,
-    annual: 590,
-    reports: 3,
-    chat: 30,
-    highlight: false,
-  },
-  {
-    id: "pro",
-    name: "Pro",
-    for: "For active agents who also run reports for buyers.",
-    was: 159,
-    monthly: 139,
-    annual: 1390,
-    reports: 10,
-    chat: 100,
-    highlight: true,
-  },
-] as const;
 
 type Cell = boolean | string;
 /** Rows: label, then Basic, Starter, Pro. */

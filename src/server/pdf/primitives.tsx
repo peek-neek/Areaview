@@ -50,8 +50,19 @@ function BrandFooter({ brand }: { brand: PdfBrand }) {
   if (brand.kind === "areaview") {
     return (
       <View style={[s.brandSlot, s.row, { alignItems: "center", gap: 5 }]}>
-        <Svg viewBox="0 0 24 24" style={{ width: 13, height: 13 }}>
-          <Path fill={C.accent} d={AREAVIEW.markPath} />
+        {/* The mark: red pin, ink house (as on the site). */}
+        <Svg viewBox="0 0 24 24" style={{ width: 14, height: 14 }}>
+          {AREAVIEW.markPaths.map(({ d, tone }) => (
+            <Path
+              key={d}
+              d={d}
+              fill="none"
+              stroke={tone === "pin" ? C.accent : C.ink}
+              strokeWidth={1.75}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          ))}
         </Svg>
         <View>
           <Text style={{ fontSize: 8, fontWeight: 700, color: C.ink }}>
