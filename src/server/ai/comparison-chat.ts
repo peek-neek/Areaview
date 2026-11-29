@@ -1,6 +1,7 @@
 // The comparison chat: both reports as context, and the property chat's
 // tools with a `property` input ("A" or "B") saying which home to work from.
 // Used by the comparison-chat agent (Trigger.dev).
+import { type AgentProfile, agentProfileInstructions } from "./agent-profile";
 import { type Tool, tool } from "ai";
 import { z } from "zod";
 import { PROVINCE_NAMES, provinceOr } from "../../lib/finance/provinces";
@@ -23,6 +24,8 @@ export function comparisonInstructions(
   { a, b }: ComparedPair,
   mode: TravelMode,
   canSearchWeb: boolean,
+  /** The agent's name and contact details, for signing drafts. */
+  agent: AgentProfile | null = null,
 ) {
   const provinces = [
     ...new Set(
@@ -52,7 +55,7 @@ ${reportContext(a, mode)}
 
 <property_b_report>
 ${reportContext(b, mode)}
-</property_b_report>`;
+</property_b_report>${agentProfileInstructions(agent)}`;
 }
 
 /** One property's tools: Maps and routes (when it has a location) and calculators. */

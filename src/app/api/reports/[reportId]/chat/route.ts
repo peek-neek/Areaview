@@ -1,6 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { chat } from "@trigger.dev/sdk/chat-server";
 import { parseTravelMode } from "@/lib/travel";
+import { agentProfile } from "@/server/ai/agent-profile";
 import {
   chatInstructions,
   chatModel,
@@ -38,6 +39,8 @@ export async function POST(
   const { reportId } = await params;
   const { userId } = await auth();
   if (!userId) return new Response("Unauthorized", { status: 401 });
+  // Started now, read later: the lookup overlaps the checks below.
+  const agentPromise = agentProfile(userId);
 
   // The wire payload: { chatId, messages, metadata } (metadata = clientData).
   const body = (await req
@@ -82,13 +85,14 @@ export async function POST(
 
   const mode = parseTravelMode(body.metadata?.travelMode);
   const webSearch = picked.provider === "openai";
+  const agent = await agentPromise;
   // Same model and instructions as the agent, so step 2 reads seamlessly.
   const handler = chat.headStart({
     agentId: "property-chat",
     run: async ({ streamText }) =>
       streamText({
         model: picked.model,
-        instructions: chatInstructions(report, mode, webSearch),
+        instructions: chatInstructions(report, mode, webSearch, agent),
         tools: headStartTools(report.property?.city, webSearch, report.property?.province),
         providerOptions: chatProviderOptions(picked.provider, reportId),
       }),

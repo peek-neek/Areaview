@@ -2,6 +2,7 @@ import { chat } from "@trigger.dev/sdk/ai";
 import { isStepCount } from "ai";
 import { z } from "zod";
 import { parseTravelMode } from "../lib/travel";
+import { agentProfile } from "../server/ai/agent-profile";
 import { propertyChatStorage } from "../server/ai/chat-storage";
 import {
   chatInstructions,
@@ -99,12 +100,14 @@ export const propertyChat = chat
         );
       }
       const mode = parseTravelMode(clientData?.travelMode);
+      const agent = await agentProfile(report.userId);
       return streamText({
         model: picked.model,
         instructions: chatInstructions(
           report,
           mode,
           picked.provider === "openai",
+          agent,
         ),
         messages,
         tools,

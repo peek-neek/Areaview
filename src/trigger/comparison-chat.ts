@@ -1,4 +1,5 @@
 import { chat } from "@trigger.dev/sdk/ai";
+import { agentProfile } from "../server/ai/agent-profile";
 import { isStepCount } from "ai";
 import { z } from "zod";
 import { parseTravelMode } from "../lib/travel";
@@ -93,12 +94,14 @@ export const comparisonChat = chat
         );
       }
       const mode = parseTravelMode(clientData?.travelMode);
+      const agent = await agentProfile(comparison.userId);
       return streamText({
         model: picked.model,
         instructions: comparisonInstructions(
           pair,
           mode,
           picked.provider === "openai",
+          agent,
         ),
         messages,
         tools,

@@ -21,6 +21,7 @@ import { distanceMeters, nextWeekdayMorning } from "../geo";
 import { searchTextNearby } from "../google-places";
 import { RoutesUnavailableError, routeToAddress } from "../google-routes";
 import type { ReportWithDetails } from "../report-store";
+import { type AgentProfile, agentProfileInstructions } from "./agent-profile";
 
 /** The chat model: OpenAI first (it brings web search), then the others. */
 export function chatModel(): {
@@ -29,7 +30,12 @@ export function chatModel(): {
 } | null {
   if (process.env.OPENAI_API_KEY) {
     return {
-      model: openai(process.env.OPENAI_MODEL || "gpt-6-astra"),
+      // Chat has its own setting: report writing (OPENAI_MODEL) favours
+      // depth, chat favours speed. gpt-6-sol measured fastest on a
+      // report-sized prompt (first word in about 0.5-0.8 s at low effort,
+      // against 1.5-3.5 s for gpt-6-astra), with the same tone, sign-offs
+      // and tool use.
+      model: openai(process.env.OPENAI_CHAT_MODEL || "gpt-6-sol"),
       provider: "openai",
     };
   }
@@ -168,6 +174,8 @@ export function chatInstructions(
   report: ReportWithDetails,
   mode: TravelMode,
   canSearchWeb: boolean,
+  /** The agent's name and contact details, for signing drafts. */
+  agent: AgentProfile | null = null,
 ) {
   const address = report.property?.formattedAddress ?? report.inputAddress;
   const province = PROVINCE_NAMES[provinceOr(report.property?.province)];
@@ -186,7 +194,7 @@ ${complianceRules(province)}
 
 <report_data>
 ${reportContext(report, mode)}
-</report_data>`;
+</report_data>${agentProfileInstructions(agent)}`;
 }
 
 /** Server-side tools: places near the home and travel to any address. */
