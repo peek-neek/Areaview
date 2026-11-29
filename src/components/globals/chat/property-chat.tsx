@@ -508,8 +508,11 @@ export function ChatSession({
                   </MessageScrollerItem>
                 ))
               )}
-              {/* Waiting for the first words of an answer. */}
-              {status === "submitted" && (
+              {/* Waiting for the answer to start. Only while the agent's own
+                  message doesn't exist yet: once it does (it can appear empty
+                  before the status turns to "streaming", or on a resume),
+                  that message shows the dots, so they never appear twice. */}
+              {busy && last?.role === "user" && (
                 <MessageScrollerItem>
                   <Message>
                     <MessageContent>
