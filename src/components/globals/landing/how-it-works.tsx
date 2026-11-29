@@ -14,7 +14,7 @@ const STEPS = [
   },
   {
     title: "Present, post and share",
-    text: "Open the report in front of the seller, copy the posts into your channels, download the PDF, or ask the chat anything the report doesn't cover.",
+    text: "Open the report in front of the seller, send your client a view-only link, post the copy and the map video, download the PDF, or ask the chat anything the report doesn't cover.",
   },
 ];
 

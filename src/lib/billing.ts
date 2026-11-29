@@ -37,3 +37,10 @@ export function isChatRefusal(error: unknown): boolean {
   }
   return Object.values(CHAT_REFUSAL).some((p) => error.message.startsWith(p));
 }
+
+/** Cookie holding a partner's code from a ?ref= link, read at Checkout. */
+export const PARTNER_COOKIE = "av_ref";
+/** What a partner code may look like (Stripe promotion codes are wider). */
+export const PARTNER_CODE = /^[A-Za-z0-9_-]{2,40}$/;
+/** Coupon auto-applied on a first subscription (20% off the first payment). */
+export const WELCOME_COUPON = "WELCOME20";

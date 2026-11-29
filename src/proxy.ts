@@ -1,5 +1,6 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import { PARTNER_CODE, PARTNER_COOKIE } from "@/lib/billing";
 import { addShareToken, isShareToken, SHARE_COOKIE } from "@/lib/report-share";
 
 const isProtectedRoute = createRouteMatcher([
@@ -18,6 +19,22 @@ export default clerkMiddleware(async (auth, req) => {
   }
   if (isProtectedRoute(req)) await auth.protect();
 
+  // A partner link (?ref=CODE): remember the code for 60 days, so Checkout
+  // can apply that partner's promotion code instead of the welcome
+  // discount. Checkout looks the code up in Stripe; the cookie alone grants
+  // nothing.
+  const ref = req.nextUrl.searchParams.get("ref");
+  const partnerCookie =
+    ref && PARTNER_CODE.test(ref)
+      ? ([PARTNER_COOKIE, ref.toUpperCase(), {
+          httpOnly: true,
+          sameSite: "lax" as const,
+          secure: req.nextUrl.protocol === "https:",
+          path: "/",
+          maxAge: 60 * 60 * 24 * 60,
+        }] as const)
+      : null;
+
   // A share link: remember its token, so the shared page's photos, maps and
   // voiceover (same routes as the owner's page) can be loaded. Each of those
   // requests checks the share again; the cookie alone grants nothing.
@@ -31,6 +48,12 @@ export default clerkMiddleware(async (auth, req) => {
       path: "/",
       maxAge: 60 * 60 * 24 * 30,
     });
+    if (partnerCookie) res.cookies.set(...partnerCookie);
+    return res;
+  }
+  if (partnerCookie) {
+    const res = NextResponse.next();
+    res.cookies.set(...partnerCookie);
     return res;
   }
 });

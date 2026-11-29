@@ -180,7 +180,7 @@ const GROUPS = [
     ],
   },
 ] as const satisfies readonly { label: string; items: readonly Calc[] }[];
-type CalculatorId = (typeof GROUPS)[number]["items"][number]["id"];
+export type CalculatorId = (typeof GROUPS)[number]["items"][number]["id"];
 const ALL: readonly Calc[] = GROUPS.flatMap((g): readonly Calc[] => g.items);
 
 /**
@@ -197,6 +197,7 @@ export function CalculatorsTab({
   province,
   propertyType,
   saved,
+  initialCalculator = "payment",
 }: {
   /** The report to autosave to; omitted on the standalone page. */
   reportId?: string;
@@ -208,9 +209,11 @@ export function CalculatorsTab({
   propertyType: string | null;
   /** Inputs saved on this report earlier (merged over the defaults). */
   saved: SavedCalculators | null;
+  /** The calculator shown first (the public tool pages each open on theirs). */
+  initialCalculator?: CalculatorId;
 }) {
   const context = { listPrice, city, province, propertyType };
-  const [active, setActive] = useState<CalculatorId>("payment");
+  const [active, setActive] = useState<CalculatorId>(initialCalculator);
   // Start from the defaults with any saved changes laid over them.
   const [start] = useState(() => mergeInputs(defaultInputs(context), saved));
   const [purchase, setPurchaseState] = useState(start.purchase);

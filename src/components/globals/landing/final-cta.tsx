@@ -28,18 +28,20 @@ export function FinalCta() {
           id="cta-title"
           className="max-w-2xl text-[clamp(2rem,4vw,3.4rem)] leading-[1.04] font-semibold tracking-tight text-balance"
         >
-          Your next listing appointment is the best place to start.
+          Find out if your next property is worth your time.
         </h2>
         <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/75 text-pretty">
-          Run the report on the drive over. Walk in knowing the street, the
-          schools and the numbers, with the marketing already written.
+          Type the address before you book the appointment. See how easy it
+          will be to sell, rent or buy, then walk in knowing the street, the
+          schools and the numbers, with the marketing written, the video made
+          and a link ready to send.
         </p>
         <Button
           nativeButton={false}
           render={<Link href="/sign-up" />}
           className="group mt-9 h-12 px-6 text-base"
         >
-          Start your first report
+          Check your first address free
           <ArrowRightIcon
             data-icon="inline-end"
             className="transition-transform group-hover:translate-x-0.5"

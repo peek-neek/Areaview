@@ -4,12 +4,15 @@ import { AmenitiesVisual } from "./visuals/amenities-visual";
 import { CalculatorVisual } from "./visuals/calculator-visual";
 import { ChatVisual } from "./visuals/chat-visual";
 import { CommuteVisual } from "./visuals/commute-visual";
+import { CompareVisual } from "./visuals/compare-visual";
 import { MarketingVisual } from "./visuals/marketing-visual";
 import { PdfVisual } from "./visuals/pdf-visual";
 import { PlaybookVisual } from "./visuals/playbook-visual";
 import { SafetyVisual } from "./visuals/safety-visual";
 import { SchoolsVisual } from "./visuals/schools-visual";
 import { ScoreVisual } from "./visuals/score-visual";
+import { ShareVisual } from "./visuals/share-visual";
+import { VideoVisual } from "./visuals/video-visual";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -98,7 +101,7 @@ const CHAPTERS = [
   {
     id: "score",
     name: "Sell / rent ease",
-    title: "A score you can explain in one sentence.",
+    title: "How easy will it be to sell or rent? One number, with the reasons.",
     body: "Daily errands, transit, commute, schools, safety, flood and noise, planned investment and the price point roll up into one 1-to-5 rating for each travel mode. Every factor shows the fact behind it, so it supports your advice instead of replacing it.",
     points: [
       {
@@ -188,7 +191,7 @@ const CHAPTERS = [
       },
       {
         lead: "Your branding",
-        text: "a space on every page for your logo and details, on Pro.",
+        text: "your logo, brokerage and contact details on every page, on Pro.",
       },
       {
         lead: "Everything included",
@@ -196,6 +199,48 @@ const CHAPTERS = [
       },
     ],
     visual: <PdfVisual />,
+  },
+  {
+    id: "video",
+    name: "Map video",
+    title: "A listing video, without filming a thing.",
+    body: "One click makes a 30-second vertical map tour of the home: lines out to the groceries, the GO station and the schools, each with its real travel time, under an AI voiceover and burned-in captions. Ready for Reels, TikTok and Stories.",
+    points: [
+      {
+        lead: "Real places, real times",
+        text: "every stop comes from the report, never a stock clip.",
+      },
+      {
+        lead: "Script you can check",
+        text: "every line of the voiceover on screen, with compliance flags highlighted.",
+      },
+      {
+        lead: "Your sign-off",
+        text: "ends on your logo, brokerage and contacts, on Pro.",
+      },
+    ],
+    visual: <VideoVisual />,
+  },
+  {
+    id: "share",
+    name: "Share links",
+    title: "Send the report, not a stack of attachments.",
+    body: "Share a view-only link to the live report. Sellers and buyers tap through the same tabs you see, on any phone, and can switch travel times between walking and driving. You choose who can open it and which tabs they get.",
+    points: [
+      {
+        lead: "Open or invite-only",
+        text: "anyone with the link, or just the emails you list.",
+      },
+      {
+        lead: "Pick the tabs",
+        text: "show the neighbourhood and leave the numbers out.",
+      },
+      {
+        lead: "Stop any time",
+        text: "turn the link off and it stops working straight away.",
+      },
+    ],
+    visual: <ShareVisual />,
   },
   {
     id: "chat",
@@ -217,6 +262,27 @@ const CHAPTERS = [
       },
     ],
     visual: <ChatVisual />,
+  },
+  {
+    id: "compare",
+    name: "Compare",
+    title: "Two homes, side by side, in one view.",
+    body: "Buyer torn between two listings? Put any two reports next to each other: scores, errands, commute, schools, safety and the numbers, with the better side of every row marked. Then ask the chat about both at once.",
+    points: [
+      {
+        lead: "Every tab",
+        text: "the same sections as a report, lined up row by row.",
+      },
+      {
+        lead: "Selling points",
+        text: "what each home has going for it, side by side.",
+      },
+      {
+        lead: "One chat for both",
+        text: "“Which one has the shorter school run?”, answered from both reports.",
+      },
+    ],
+    visual: <CompareVisual />,
   },
 ];
 

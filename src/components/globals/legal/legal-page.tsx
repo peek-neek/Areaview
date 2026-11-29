@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
 import { legal } from "@/components/globals/homepage/content";
-import { Footer } from "@/components/globals/homepage/footer";
-import { Header } from "@/components/globals/homepage/header";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 
@@ -23,7 +21,6 @@ export function LegalPage({
 }) {
   return (
     <>
-      <Header />
       <main id="top" className="mx-auto w-full max-w-3xl px-5 py-16 sm:px-8 sm:py-24">
         <p className="text-sm text-foreground/65">Last updated {legal.updated}</p>
         <h1 className="mt-3 text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
@@ -66,7 +63,6 @@ export function LegalPage({
           ))}
         </div>
       </main>
-      <Footer />
     </>
   );
 }

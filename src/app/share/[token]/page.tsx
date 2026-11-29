@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Logo } from "@/components/globals/homepage/logo";
+import { MadeWithAreaview } from "@/components/globals/report/made-with-areaview";
 import { SharedReportView } from "@/components/globals/report/shared-report-view";
 import { TravelModeToggle } from "@/components/globals/travel-mode";
 import { Badge } from "@/components/ui/badge";
@@ -121,12 +122,15 @@ async function SharedReportLoader({ params }: { params: Promise<{ token: string 
   }
   const travelMode = parseTravelMode((await cookies()).get(TRAVEL_MODE_COOKIE)?.value);
   return (
-    <SharedReportView
-      report={report}
-      branding={branding}
-      travelMode={travelMode}
-      tabs={access.tabs}
-    />
+    <>
+      <SharedReportView
+        report={report}
+        branding={branding}
+        travelMode={travelMode}
+        tabs={access.tabs}
+      />
+      {branding.kind === "areaview" && <MadeWithAreaview />}
+    </>
   );
 }
 

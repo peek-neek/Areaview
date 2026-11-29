@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { site } from "@/components/globals/homepage/content";
+import { navPages } from "@/components/globals/homepage/nav";
 
 /** Public, indexable pages only (everything else is noindex or signed in). */
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -9,6 +10,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 1,
     },
+    ...navPages().map((path) => ({
+      url: `${site.url}${path}`,
+      changeFrequency: "monthly" as const,
+      priority: path.startsWith("/tools/") ? 0.7 : 0.8,
+    })),
     { url: `${site.url}/privacy`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${site.url}/terms`, changeFrequency: "yearly", priority: 0.3 },
   ];

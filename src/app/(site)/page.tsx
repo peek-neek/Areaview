@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { faqs, pricingPlans, site } from "@/components/globals/homepage/content";
-import { Footer } from "@/components/globals/homepage/footer";
-import { Header } from "@/components/globals/homepage/header";
 import { Compliance } from "@/components/globals/landing/compliance";
 import { Faq } from "@/components/globals/landing/faq";
 import { Features } from "@/components/globals/landing/features";
@@ -10,12 +8,14 @@ import { Hero } from "@/components/globals/landing/hero";
 import { Homework } from "@/components/globals/landing/homework";
 import { HowItWorks } from "@/components/globals/landing/how-it-works";
 import { Pricing } from "@/components/globals/landing/pricing";
+import { Questions } from "@/components/globals/landing/questions";
 import { Sources } from "@/components/globals/landing/sources";
 
-const title =
-  "Property Reports and Listing Copy for Canadian Real Estate Agents";
+// The hook first: Google shows roughly the first 60 characters of the title
+// and 155 of the description.
+const title = "Will It Sell or Rent? Property Reports for Canadian Realtors";
 const description =
-  "Type any Canadian address and get the neighbourhood research, compliant listing copy, showing playbook, calculators and a polished PDF in minutes. Amenities timed on foot and by car, nearby schools, commute, safety facts and a sell / rent ease score.";
+  "See if a property is worth your time. Type any Canadian address and see how easy it will be to sell, rent or buy, with the reasons. Then get neighbourhood research, compliant listing copy, rental and rent vs buy numbers, a branded PDF and a map video in minutes.";
 
 export const metadata: Metadata = {
   title: { absolute: `${title} | ${site.name}` },
@@ -55,7 +55,10 @@ const jsonLd = {
       url: site.url,
       image: `${site.url}/opengraph-image`,
       publisher: { "@id": orgId },
-      audience: { "@type": "Audience", audienceType: "Real estate agents" },
+      audience: {
+        "@type": "Audience",
+        audienceType: "Realtors and real estate agents",
+      },
       areaServed: { "@type": "Country", name: "Canada" },
       offers: pricingPlans.map((plan) => ({
         "@type": "Offer",
@@ -93,11 +96,11 @@ export default function HomePage() {
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <Header />
       {/* overflow-x-clip: the fanned PDF pages never cause sideways scroll. */}
       <main id="top" className="overflow-x-clip">
         <Hero />
         <Sources />
+        <Questions />
         <Homework />
         <Features />
         <HowItWorks />
@@ -106,7 +109,6 @@ export default function HomePage() {
         <Faq />
         <FinalCta />
       </main>
-      <Footer />
     </>
   );
 }

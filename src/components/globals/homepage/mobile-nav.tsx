@@ -15,12 +15,28 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { navLinks } from "./content";
+import Link from "next/link";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { isGroup, mainNav } from "./nav";
 import { Logo } from "./logo";
 import { easeOutExpo } from "./motion-presets";
 
+/** In-page anchors stay plain links; pages go through next/link. */
+const linkFor = (href: string, onClick: () => void) =>
+  href.includes("#") ? (
+    <a href={href} onClick={onClick} />
+  ) : (
+    <Link href={href} onClick={onClick} />
+  );
+
 export function MobileNav() {
   const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -30,7 +46,7 @@ export function MobileNav() {
           <Button
             variant="outline"
             size="icon"
-            className="size-10 bg-card md:hidden"
+            className="size-10 bg-card lg:hidden"
           />
         }
       >
@@ -51,10 +67,10 @@ export function MobileNav() {
         <Separator />
 
         <nav aria-label="Mobile" className="flex-1 overflow-y-auto px-3 py-6">
-          <ul className="space-y-1">
-            {navLinks.map((link, i) => (
-              <motion.li
-                key={link.href}
+          <Accordion className="space-y-1">
+            {mainNav.map((entry, i) => (
+              <motion.div
+                key={isGroup(entry) ? entry.label : entry.href}
                 initial={{ opacity: 0, x: 16 }}
                 animate={open ? { opacity: 1, x: 0 } : { opacity: 0, x: 16 }}
                 transition={{
@@ -63,21 +79,47 @@ export function MobileNav() {
                   ease: easeOutExpo,
                 }}
               >
-                <Button
-                  variant="ghost"
-                  nativeButton={false}
-                  render={<a href={link.href} onClick={() => setOpen(false)} />}
-                  className="group h-auto w-full justify-between px-4 py-3.5 text-lg font-medium tracking-tight hover:bg-card"
-                >
-                  {link.label}
-                  <ArrowUpRightIcon
-                    aria-hidden
-                    className="size-4 text-foreground/40 transition-colors group-hover:text-primary"
-                  />
-                </Button>
-              </motion.li>
+                {isGroup(entry) ? (
+                  <AccordionItem value={entry.label} className="border-0">
+                    <AccordionTrigger className="px-4 py-3.5 text-lg font-medium tracking-tight hover:bg-card hover:no-underline">
+                      {entry.label}
+                    </AccordionTrigger>
+                    <AccordionContent className="pb-2">
+                      <ul className="space-y-0.5 pl-3">
+                        {[...entry.items, ...(entry.all ? [entry.all] : [])].map(
+                          (link) => (
+                            <li key={link.href}>
+                              <Button
+                                variant="ghost"
+                                nativeButton={false}
+                                render={linkFor(link.href, close)}
+                                className="h-auto w-full justify-start px-4 py-2.5 text-base font-normal text-foreground/75 hover:bg-card hover:text-foreground"
+                              >
+                                {link.label}
+                              </Button>
+                            </li>
+                          ),
+                        )}
+                      </ul>
+                    </AccordionContent>
+                  </AccordionItem>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    nativeButton={false}
+                    render={linkFor(entry.href, close)}
+                    className="group h-auto w-full justify-between px-4 py-3.5 text-lg font-medium tracking-tight hover:bg-card"
+                  >
+                    {entry.label}
+                    <ArrowUpRightIcon
+                      aria-hidden
+                      className="size-4 text-foreground/40 transition-colors group-hover:text-primary"
+                    />
+                  </Button>
+                )}
+              </motion.div>
             ))}
-          </ul>
+          </Accordion>
         </nav>
 
         <Separator />

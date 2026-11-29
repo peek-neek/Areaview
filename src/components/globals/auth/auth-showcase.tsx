@@ -1,3 +1,4 @@
+import { CheckIcon } from "lucide-react";
 import Image from "next/image";
 import * as motion from "motion/react-client";
 import { Badge } from "@/components/ui/badge";
@@ -15,9 +16,19 @@ import {
 } from "@/components/globals/homepage/motion-presets";
 
 const facts = [
+  { value: "1 free", label: "Report, no card needed" },
   { value: String(reportSections.length), label: "Report sections" },
   { value: String(dataSources.length), label: "Data sources" },
-  { value: "Minutes", label: "Not hours" },
+];
+
+/** What every report comes with (see the homepage's feature chapters). */
+const deliverables = [
+  "Neighbourhood report",
+  "Listing copy",
+  "Showing playbook",
+  "PDF",
+  "Map video",
+  "Share link",
 ];
 
 export function AuthShowcase() {
@@ -37,7 +48,7 @@ export function AuthShowcase() {
         <div className="relative flex h-full flex-col justify-between p-10 xl:p-12">
           <Logo className="text-white" />
 
-          <motion.figure
+          <motion.div
             variants={stagger(0.1, 0.2)}
             initial="hidden"
             animate="visible"
@@ -49,22 +60,41 @@ export function AuthShowcase() {
                 className="h-auto gap-2 border-white/30 bg-white/10 px-3 py-1 text-white backdrop-blur-md"
               >
                 <span className="size-1.5 bg-primary" />
-                Built for Ontario real estate agents
+                Built for Canadian real estate agents
               </Badge>
             </motion.div>
-            <motion.blockquote
+            <motion.h2
               variants={fadeUp}
               className="mt-6 text-3xl leading-tight font-semibold tracking-tight text-balance xl:text-4xl"
             >
-              “Walk into every showing already knowing the street, the schools
-              and the commute.”
-            </motion.blockquote>
-            <motion.figcaption
+              Property reports for any Canadian address.
+            </motion.h2>
+            <motion.p
               variants={fadeUp}
-              className="mt-4 text-sm text-white/70"
+              className="mt-4 max-w-md text-base leading-relaxed text-white/75 text-pretty"
             >
-              {site.name} property reports
-            </motion.figcaption>
+              Type the address and {site.name} does the homework: the
+              neighbourhood, the commute, the schools and the copy, ready in
+              minutes.
+            </motion.p>
+
+            <motion.ul
+              variants={fadeUp}
+              aria-label="Every report includes"
+              className="mt-6 flex flex-wrap gap-2"
+            >
+              {deliverables.map((item) => (
+                <li key={item}>
+                  <Badge
+                    variant="outline"
+                    className="h-auto border-white/25 bg-white/5 px-2.5 py-1 text-white/90 backdrop-blur-md"
+                  >
+                    <CheckIcon aria-hidden data-icon="inline-start" className="text-white/70" />
+                    {item}
+                  </Badge>
+                </li>
+              ))}
+            </motion.ul>
 
             <motion.ul
               variants={fadeUp}
@@ -80,7 +110,7 @@ export function AuthShowcase() {
                 </li>
               ))}
             </motion.ul>
-          </motion.figure>
+          </motion.div>
         </div>
       </div>
     </aside>

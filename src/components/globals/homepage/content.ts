@@ -17,8 +17,7 @@ export const site = {
 export const legal = {
   operator: "Areaview",
   province: "Ontario",
-  // TODO(owner): the public address for privacy and legal requests.
-  contactEmail: "REPLACE-ME@example.com",
+  contactEmail: "neeraj.webdev26@gmail.com",
   /** Shown as "Last updated"; change it whenever either page changes. */
   updated: "November 28, 2026",
 };
@@ -64,14 +63,6 @@ export const pricingPlans = [
     highlight: true,
   },
 ] as const;
-
-export const navLinks = [
-  { href: "/#features", label: "Features" },
-  { href: "/#how-it-works", label: "How it works" },
-  { href: "/#compliance", label: "Compliance" },
-  { href: "/#pricing", label: "Pricing" },
-  { href: "/#faq", label: "FAQ" },
-];
 
 export const exampleAddresses = [
   "100 Queen St W, Toronto, ON",
@@ -349,7 +340,31 @@ export const reportSections: ReportSection[] = [
 export const faqs = [
   {
     q: "What exactly do I get for each address?",
-    a: `A full location report (amenities timed on foot and by car, commute and transit, nearby schools (with EQAO results in Ontario), crime, flood, noise and air quality, housing mix and planned development), a sell / rent ease score, ready-to-post marketing copy, a showing playbook, 13 calculators, a downloadable PDF and an AI chat that can answer anything the report doesn't cover.`,
+    a: `A full location report (amenities timed on foot and by car, commute and transit, nearby schools (with EQAO results in Ontario), crime, flood, noise and air quality, housing mix and planned development), a sell / rent ease score, ready-to-post marketing copy, a showing playbook, 13 calculators, a downloadable PDF, a 30-second map video for Reels, TikTok and Stories, a view-only link to share with clients, and an AI chat that can answer anything the report doesn't cover. You can also put any two reports side by side to compare them.`,
+  },
+  {
+    q: "How can I tell if a property will be easy to sell or rent?",
+    a: "Every report gives the address a sell / rent ease score from 1 (hard) to 5 (very easy). It weighs daily errands, transit, commute, schools, safety, flood and noise, planned projects nearby and, once you enter a list price, the income a buyer needs to afford it. Each factor shows the fact behind it and how much it counts, so you can see what helps most and what holds the property back. It scores location and price point only: it never guesses at condition or compares the price with recent sales.",
+  },
+  {
+    q: "Can I check a property before I take the listing?",
+    a: "Yes. Type the address before the listing appointment and you'll see the ease score, the highlights, the watch-outs and the neighbourhood facts in a few minutes. If it's a hard sell, you know why before you commit your time, and you walk in with the research to set the seller's expectations. Your first address is free.",
+  },
+  {
+    q: "Does it help with buyer clients and investors?",
+    a: "Yes. For buyers, the report puts the watch-outs up front (crime compared with the province, the nearest highway and rail line, flood regulation in Ontario and planned development) and runs affordability, closing costs, land transfer tax and rent vs buy. For investors, the rental calculator gives monthly cash flow and cap rate. You can also compare any two reports side by side.",
+  },
+  {
+    q: "Can I use Areaview in ChatGPT or Claude?",
+    a: "Yes. Connect Areaview's free MCP server (https://areaview.co/api/mcp) to ChatGPT, Claude or any MCP client and your assistant can work out land transfer tax for any province, mortgage affordability under the stress test, the income a buyer needs at a price and rental cash flow, then start a full report for an address. No account is needed for the calculators. Setup steps are on the Use in ChatGPT and Claude page.",
+  },
+  {
+    q: "Can I share a report with my clients?",
+    a: "Yes, on every plan. Create a view-only link to the live report and choose which tabs it shows. Make it open to anyone with the link, or only to the email addresses you list (they sign in to view). You can turn the link off at any time.",
+  },
+  {
+    q: "Can I put my own branding on it?",
+    a: "On Pro, your logo or headshot, brokerage and contact details go on every page of the PDF and on the closing card of the map video. Other plans carry Areaview's branding.",
   },
   {
     q: "Which areas do you cover?",

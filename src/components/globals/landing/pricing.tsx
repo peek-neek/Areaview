@@ -79,7 +79,10 @@ const FEATURES: { group: string; rows: [string, Cell, Cell, Cell][] }[] = [
       ],
       ["Saved calculator figures in the PDF and chat", false, false, true],
       ["PDF download with clickable contents", true, true, true],
-      ["Your logo and details on every PDF page", false, false, true],
+      ["30-second map video with voiceover and captions", true, true, true],
+      ["View-only share links, open or invite-only", true, true, true],
+      ["Compare two homes side by side", true, true, true],
+      ["Your logo and details on every PDF page and video", false, false, true],
       ["Support", "Email", "Email", "Priority"],
     ],
   },
@@ -119,8 +122,9 @@ export function Pricing() {
             </h2>
             <p className="mt-4 text-lg leading-relaxed text-foreground/65 text-pretty">
               Start free with one full report, no card needed. Plans add monthly
-              reports and AI chat. Prices in Canadian dollars, plus applicable
-              sales tax. Cancel anytime.
+              reports and AI chat, and your first payment is 20% off, applied
+              automatically at checkout. Prices in Canadian dollars, plus
+              applicable sales tax. Cancel anytime.
             </p>
           </div>
           <ToggleGroup

@@ -1,7 +1,14 @@
 import "server-only";
 import { cacheLife } from "next/cache";
 import type Stripe from "stripe";
-import { BILLING_INTERVALS, type BillingInterval } from "@/lib/billing";
+import { site } from "@/components/globals/homepage/content";
+import {
+  BILLING_INTERVALS,
+  type BillingInterval,
+  PARTNER_CODE,
+  WELCOME_COUPON,
+} from "@/lib/billing";
+import { AREAVIEW } from "@/lib/branding";
 import { db } from "@/server/db";
 import {
   BASIC_LIMITS,
@@ -105,8 +112,65 @@ export async function getPlanPrices(): Promise<PlanPrices> {
   };
 }
 
+/**
+ * Checkout in Areaview's look: paper background, brand-red button, square
+ * corners and Inter, like the web app. Per session, so the Stripe account's
+ * own branding settings stay as they are. Stripe fetches the icon itself,
+ * so it's only sent from a public https origin (never localhost).
+ */
+function checkoutBranding(): Stripe.Checkout.SessionCreateParams.BrandingSettings {
+  const publicSite = site.url.startsWith("https://") && !site.url.includes("localhost");
+  return {
+    display_name: "Areaview",
+    background_color: AREAVIEW.colors.paper,
+    button_color: AREAVIEW.colors.primary,
+    border_style: "rectangular",
+    font_family: "inter",
+    ...(publicSite && { icon: { type: "url", url: `${site.url}/icon/512` } }),
+  };
+}
+
 // Label for this flow in the Dashboard's Checkout analytics.
 const INTEGRATION_IDENTIFIER = "pricing-subscription-qwhmtrzk";
+
+/** Whether the welcome coupon exists and can still be redeemed (hourly). */
+async function welcomeCouponValid(): Promise<boolean> {
+  "use cache";
+  cacheLife("hours");
+  try {
+    return (await stripe.coupons.retrieve(WELCOME_COUPON)).valid;
+  } catch {
+    // Missing (e.g. a sandbox without it): Checkout simply has no discount.
+    return false;
+  }
+}
+
+/** An active promotion code for a partner's code, or null. */
+async function partnerPromotionCode(code: string | undefined) {
+  if (!code || !PARTNER_CODE.test(code)) return null;
+  try {
+    const { data } = await stripe.promotionCodes.list({ code, active: true, limit: 1 });
+    return data[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The discount for a new subscription: a partner's promotion code when the
+ * visitor came through a partner link, otherwise the welcome coupon (20% off
+ * the first payment, applied automatically for urgency). Stripe allows only
+ * one, and auto-applying rules out Checkout's own code box.
+ */
+async function checkoutDiscount(partnerCode: string | undefined): Promise<{
+  discounts?: Stripe.Checkout.SessionCreateParams.Discount[];
+  partner?: string;
+}> {
+  const promo = await partnerPromotionCode(partnerCode);
+  if (promo) return { discounts: [{ promotion_code: promo.id }], partner: promo.code };
+  if (await welcomeCouponValid()) return { discounts: [{ coupon: WELCOME_COUPON }] };
+  return {};
+}
 
 export async function createSubscriptionCheckout(opts: {
   customerId: string;
@@ -114,17 +178,36 @@ export async function createSubscriptionCheckout(opts: {
   plan: Plan;
   interval: BillingInterval;
   origin: string;
+  /** From a partner link's cookie, if any. */
+  partnerCode?: string;
 }): Promise<string> {
-  const prices = await getPlanPrices();
+  const [prices, discount] = await Promise.all([
+    getPlanPrices(),
+    checkoutDiscount(opts.partnerCode),
+  ]);
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
     customer: opts.customerId,
     client_reference_id: opts.userId,
     // No payment_method_types: Stripe picks methods from Dashboard settings.
     line_items: [{ price: prices[opts.plan][opts.interval].id, quantity: 1 }],
+    ...(discount.discounts && { discounts: discount.discounts }),
+    // Which partner referred this subscription, for paying commissions.
+    ...(discount.partner && {
+      subscription_data: { metadata: { partner_code: discount.partner } },
+    }),
     billing_address_collection: "auto",
     customer_update: { address: "auto", name: "auto" },
     integration_identifier: INTEGRATION_IDENTIFIER,
+    branding_settings: checkoutBranding(),
+    // Reassurance right under the pay button (trust on the payment page
+    // lifts trial conversion). Keep it true to the plans and the portal.
+    custom_text: {
+      submit: {
+        message:
+          "Cancel anytime from your Areaview dashboard. No contract and no cancellation fee.",
+      },
+    },
     success_url: `${opts.origin}/dashboard?checkout=success`,
     cancel_url: `${opts.origin}/dashboard?checkout=canceled`,
   });
@@ -177,6 +260,7 @@ export async function createExtraReportsCheckout(opts: {
     // Invoice + receipt the agent can expense.
     invoice_creation: { enabled: true },
     integration_identifier: EXTRA_REPORTS_INTEGRATION_IDENTIFIER,
+    branding_settings: checkoutBranding(),
     success_url: `${opts.origin}/dashboard?extra=success`,
     cancel_url: `${opts.origin}/dashboard`,
   });

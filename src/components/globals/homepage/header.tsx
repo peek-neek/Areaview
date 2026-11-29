@@ -12,9 +12,9 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 // Light only for now (see ThemeProvider in app/layout.tsx).
 // import { ModeToggle } from "@/components/globals/mode-toggle";
-import { navLinks } from "./content";
 import { Logo } from "./logo";
 import { MobileNav } from "./mobile-nav";
+import { SiteNav } from "./site-nav";
 import { easeOutExpo } from "./motion-presets";
 
 export function Header() {
@@ -28,23 +28,7 @@ export function Header() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-5 sm:px-8">
         <Logo />
 
-        <nav aria-label="Main" className="hidden md:block">
-          <ul className="flex items-center gap-2">
-            {navLinks.map((link) => (
-              <li key={link.href}>
-                <Button
-                  variant="ghost"
-                  nativeButton={false}
-                  render={<a href={link.href} />}
-                  className="group h-9 gap-2 px-3 font-normal text-foreground/80 hover:bg-transparent hover:text-foreground"
-                >
-                  <span className="size-1 bg-foreground/60 transition-colors group-hover:bg-primary" />
-                  {link.label}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <SiteNav />
 
         <div className="flex items-center gap-2">
           {/* Theme switch: hidden while the app is light only.

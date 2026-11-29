@@ -237,3 +237,29 @@ export const SAMPLE_CHECKLIST = [
   "Confirm school boundaries with the board",
   "Prep the open house sign-in plan",
 ];
+
+/**
+ * The comparison sample: the sample home against a second invented one.
+ * `better` says which way wins: "low" for minutes and price, "high" for scores.
+ */
+export const SAMPLE_COMPARE = {
+  homes: [
+    { street: SAMPLE_HOME.street, place: SAMPLE_HOME.place, price: SAMPLE_HOME.price },
+    { street: "42 Lakeview Road", place: "Oakville, ON", price: 1_289_000 },
+  ],
+  rows: [
+    { label: "Sell / rent ease", values: { walk: [4.2, 3.6], drive: [4.4, 4.1] }, better: "high", unit: "/ 5" },
+    { label: "Groceries", values: { walk: [7, 16], drive: [2, 4] }, better: "low", unit: "min" },
+    { label: "Oakville GO", values: { walk: [18, 31], drive: [5, 8] }, better: "low", unit: "min" },
+    { label: "Nearest elementary", values: { walk: [8, 5], drive: [2, 1] }, better: "low", unit: "min" },
+    { label: "Park", values: { walk: [3, 6], drive: [1, 2] }, better: "low", unit: "min" },
+  ],
+} as const satisfies {
+  homes: { street: string; place: string; price: number }[];
+  rows: {
+    label: string;
+    values: Record<TravelMode, readonly [number, number]>;
+    better: "low" | "high";
+    unit: string;
+  }[];
+};

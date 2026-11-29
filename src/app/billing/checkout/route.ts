@@ -1,6 +1,6 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextResponse, type NextRequest } from "next/server";
-import { isBillingInterval } from "@/lib/billing";
+import { isBillingInterval, PARTNER_COOKIE } from "@/lib/billing";
 import {
   createSubscriptionCheckout,
   getBillingAccount,
@@ -42,6 +42,7 @@ export async function GET(request: NextRequest) {
     plan,
     interval,
     origin,
+    partnerCode: request.cookies.get(PARTNER_COOKIE)?.value,
   });
   return NextResponse.redirect(url, 303);
 }

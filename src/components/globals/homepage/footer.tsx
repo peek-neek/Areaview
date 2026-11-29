@@ -2,7 +2,8 @@ import * as motion from "motion/react-client";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import Link from "next/link";
-import { dataSources, legalLinks, navLinks, site } from "./content";
+import { dataSources, legalLinks, site } from "./content";
+import { productNav, solutionsNav, toolsNav } from "./nav";
 import { Logo } from "./logo";
 import { fadeUp, inViewOnce, stagger } from "./motion-presets";
 
@@ -15,7 +16,7 @@ export function Footer() {
         initial="hidden"
         whileInView="visible"
         viewport={inViewOnce}
-        className="mx-auto grid max-w-7xl gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)]"
+        className="mx-auto grid max-w-7xl gap-12 px-5 py-16 sm:px-8 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.1fr)_repeat(3,minmax(0,0.85fr))_minmax(0,1.2fr)]"
       >
         <motion.div variants={fadeUp}>
           <Logo />
@@ -25,23 +26,31 @@ export function Footer() {
           </p>
         </motion.div>
 
-        <motion.nav variants={fadeUp} aria-label="Footer">
-          <h2 className="text-sm font-semibold">Explore</h2>
-          <ul className="mt-4 space-y-2.5">
-            {navLinks.map((link) => (
-              <li key={link.href}>
-                <Button
-                  variant="link"
-                  nativeButton={false}
-                  render={<a href={link.href} />}
-                  className="h-auto p-0 font-normal text-foreground/65 hover:text-foreground"
-                >
-                  {link.label}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </motion.nav>
+        {[productNav, solutionsNav, toolsNav].map((group) => (
+          <motion.nav key={group.label} variants={fadeUp} aria-label={group.label}>
+            <h2 className="text-sm font-semibold">{group.label}</h2>
+            <ul className="mt-4 space-y-2.5">
+              {[...group.items, ...(group.all ? [group.all] : [])].map((link) => (
+                <li key={link.href}>
+                  <Button
+                    variant="link"
+                    nativeButton={false}
+                    render={
+                      link.href.includes("#") ? (
+                        <a href={link.href} />
+                      ) : (
+                        <Link href={link.href} />
+                      )
+                    }
+                    className="h-auto p-0 text-left font-normal whitespace-normal text-foreground/65 hover:text-foreground"
+                  >
+                    {link.label}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </motion.nav>
+        ))}
 
         <motion.div variants={fadeUp}>
           <h2 className="text-sm font-semibold">Data sources</h2>

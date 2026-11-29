@@ -6,7 +6,7 @@ import {
   type SavedCalculators,
   savedCalculatorsSchema,
 } from "@/lib/finance/scenario";
-import { CalculatorsTab } from "./calculators-tab";
+import { type CalculatorId, CalculatorsTab } from "./calculators-tab";
 
 /** Bump the suffix if the stored shape ever changes incompatibly. */
 const STORAGE_KEY = "calculators:standalone:v1";
@@ -30,7 +30,12 @@ const subscribe = () => () => {};
  * browser. Server render and hydration show a skeleton, so the stored
  * figures appear without a flash of the example ones.
  */
-export function StandaloneCalculators() {
+export function StandaloneCalculators({
+  initialCalculator,
+}: {
+  /** The calculator shown first; the full set stays one click away. */
+  initialCalculator?: CalculatorId;
+} = {}) {
   const inBrowser = useSyncExternalStore(
     subscribe,
     () => true,
@@ -49,6 +54,7 @@ export function StandaloneCalculators() {
       province={null}
       propertyType={null}
       saved={saved}
+      initialCalculator={initialCalculator}
     />
   );
 }

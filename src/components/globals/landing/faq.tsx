@@ -9,7 +9,13 @@ import { faqs } from "@/components/globals/homepage/content";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-export function Faq() {
+export function Faq({
+  items = faqs,
+  title = "Questions agents ask us.",
+}: {
+  items?: readonly { q: string; a: string }[];
+  title?: string;
+} = {}) {
   return (
     <section
       id="faq"
@@ -25,10 +31,10 @@ export function Faq() {
           transition={{ duration: 0.8, ease: EASE }}
           className="text-[clamp(1.9rem,3.4vw,2.9rem)] leading-[1.08] font-semibold tracking-tight text-balance lg:col-span-4"
         >
-          Questions agents ask us.
+          {title}
         </motion.h2>
         <Accordion className="border-t lg:col-span-8">
-          {faqs.map((faq) => (
+          {items.map((faq) => (
             <AccordionItem key={faq.q} className="border-b">
               <AccordionTrigger className="py-6 text-base font-medium hover:no-underline sm:text-lg">
                 {faq.q}

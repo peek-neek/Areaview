@@ -1,0 +1,400 @@
+// One page per kind of agent (/for/...). Each targets the narrow question
+// that agent types into Google or ChatGPT, and only claims what the report
+// really does: keep the copy in step with the product.
+import type { ReactNode } from "react";
+import { AmenitiesVisual } from "./visuals/amenities-visual";
+import { CalculatorVisual } from "./visuals/calculator-visual";
+import { CommuteVisual } from "./visuals/commute-visual";
+import { CompareVisual } from "./visuals/compare-visual";
+import { MarketingVisual } from "./visuals/marketing-visual";
+import { PdfVisual } from "./visuals/pdf-visual";
+import { SafetyVisual } from "./visuals/safety-visual";
+import { SchoolsVisual } from "./visuals/schools-visual";
+import { ScoreVisual } from "./visuals/score-visual";
+import { VideoVisual } from "./visuals/video-visual";
+
+export type AudienceChapter = {
+  id: string;
+  name: string;
+  title: string;
+  body: string;
+  points: { lead: string; text: string }[];
+  visual: ReactNode;
+};
+
+export type Audience = {
+  slug: string;
+  /** Short name for links and breadcrumbs. */
+  label: string;
+  /** Under 60 characters, so Google shows all of it. */
+  metaTitle: string;
+  metaDescription: string;
+  eyebrow: string;
+  /** Two lines; the second is set in the brand colour. */
+  headline: [string, string];
+  intro: string;
+  heroVisual: ReactNode;
+  questionsTitle: string;
+  questions: { q: string; a: string }[];
+  chapters: AudienceChapter[];
+  faqs: { q: string; a: string }[];
+};
+
+const COMPLIANCE_ANSWER =
+  "It's written with human rights law and the provincial regulators' advertising rules (RECO, BCFSA, RECA, OACIQ and the rest) built in: it describes homes and places, never who should live there, and never labels a neighbourhood. You're still the licensee, so read it before you publish.";
+
+export const AUDIENCES = {
+  "listing-agents": {
+    slug: "listing-agents",
+    label: "Listing agents",
+    metaTitle: "Is This Listing Worth Taking? Reports for Listing Agents",
+    metaDescription:
+      "Check any Canadian address before the listing appointment. See how easy it will be to sell and why, then walk in with the neighbourhood research, compliant listing copy, a branded PDF and a map video.",
+    eyebrow: "For listing agents",
+    headline: ["Know if a listing", "is worth taking."],
+    intro:
+      "Type the address before you book the appointment. See how easy it will be to sell, what helps and what holds it back, then walk in with the research, the marketing and the numbers already done.",
+    heroVisual: <ScoreVisual />,
+    questionsTitle: "What you know before you knock.",
+    questions: [
+      {
+        q: "Is it worth my time?",
+        a: "The sell ease score rates the location and price point from 1 (hard) to 5 (very easy), with the fact and weight behind every factor. A hard sell shows up before you've spent an evening on it.",
+      },
+      {
+        q: "What will the seller push back on?",
+        a: "The report lists the top highlights and watch-outs. Enter the list price and it shows the household income a buyer needs to afford it, so you can talk about the buyer pool before you set the price.",
+      },
+      {
+        q: "How do I win the listing?",
+        a: "Open the report at the kitchen table, leave a branded PDF behind and send a view-only link afterwards. The seller sees the agent who clearly did the homework.",
+      },
+    ],
+    chapters: [
+      {
+        id: "presentation",
+        name: "Listing presentation",
+        title: "A report worth leaving on the kitchen table.",
+        body: "One click turns the report into a polished PDF: the property first, the scores explained, then every section on its own page with a linked contents page. Send the live version as a view-only link the seller can tap through on their phone.",
+        points: [
+          {
+            lead: "Your branding",
+            text: "logo or headshot, brokerage and contact details on every page, on Pro.",
+          },
+          {
+            lead: "Seller net",
+            text: "seller net sheet and commission calculators start from the list price.",
+          },
+          {
+            lead: "Every figure sourced",
+            text: "so the seller can see where each number came from.",
+          },
+        ],
+        visual: <PdfVisual />,
+      },
+      {
+        id: "listing-copy",
+        name: "Listing copy",
+        title: "Copy that sounds like you, and stays compliant.",
+        body: "MLS descriptions in four tones, Instagram, Facebook and LinkedIn posts, an email and a five-stage campaign from Coming Soon to Sold, written from the home's real surroundings instead of generic adjectives.",
+        points: [
+          {
+            lead: "Four tones",
+            text: "Professional, Warm, Luxury and an MLS-length short version.",
+          },
+          {
+            lead: "A whole campaign",
+            text: "stage posts, a Reel script, a carousel and ad copy.",
+          },
+          {
+            lead: "Regulator-aware",
+            text: "describes the home and the places nearby, never who should live there.",
+          },
+        ],
+        visual: <MarketingVisual />,
+      },
+      {
+        id: "listing-video",
+        name: "Map video",
+        title: "A listing video, without filming a thing.",
+        body: "A 30-second vertical map tour of the home: lines out to the groceries, the GO station and the schools, each with its real travel time, under an AI voiceover and captions. Ready for Reels, TikTok and Stories the day you list.",
+        points: [
+          {
+            lead: "Real places, real times",
+            text: "every stop comes from the report, never a stock clip.",
+          },
+          {
+            lead: "Script you can check",
+            text: "every line on screen, with compliance flags highlighted.",
+          },
+          {
+            lead: "Your sign-off",
+            text: "ends on your logo, brokerage and contacts, on Pro.",
+          },
+        ],
+        visual: <VideoVisual />,
+      },
+    ],
+    faqs: [
+      {
+        q: "How do I know if a listing will be hard to sell?",
+        a: "Run the address before the appointment. The sell / rent ease score weighs daily errands, transit, commute, schools, safety, flood and noise, planned projects and, once you enter a list price, the income a buyer needs to afford it. Each factor shows its fact, so you can see exactly what holds the property back. It scores location and price point only, never condition or recent sales.",
+      },
+      {
+        q: "Can I run a report before I've signed the listing?",
+        a: "Yes. All you need is the address. Add the list price, beds and baths whenever you have them; the list price adds the price point factor to the score and fills in the calculators. Your first address is free.",
+      },
+      {
+        q: "Can I show the seller what they'll walk away with?",
+        a: "Yes. The seller net sheet and commission calculators start from the list price, use your province's rules, and go into the PDF as three scenarios in clean tables.",
+      },
+      {
+        q: "Will the listing copy pass my regulator's advertising rules?",
+        a: COMPLIANCE_ANSWER,
+      },
+    ],
+  },
+
+  "buyer-agents": {
+    slug: "buyer-agents",
+    label: "Buyer agents",
+    metaTitle: "Is It a Good Buy? Property Reports for Buyer Agents",
+    metaDescription:
+      "Check any Canadian home before your buyer falls for it: crime compared with the province, highway and rail distances, flood regulation, commute, schools, affordability and closing costs, and two homes side by side.",
+    eyebrow: "For buyer agents",
+    headline: ["Is it a good buy", "for your client?"],
+    intro:
+      "Type the address and see the watch-outs before the showing: crime, noise, flood regulation, the commute and the schools. Then run affordability and closing costs, and put two homes side by side.",
+    heroVisual: <CompareVisual />,
+    questionsTitle: "The questions your buyer will ask. Answered first.",
+    questions: [
+      {
+        q: "What doesn't the listing say?",
+        a: "The watch-outs up front: crime severity compared with the province, the nearest highway and main rail line, airports, flood regulation in Ontario, air quality and what's being built nearby.",
+      },
+      {
+        q: "Can my client afford it?",
+        a: "Affordability with the stress test, CMHC premiums, your province's land transfer tax with first-time buyer relief, closing costs and rent vs buy, starting from the list price.",
+      },
+      {
+        q: "Which of these two should they pick?",
+        a: "Put any two reports side by side: scores, errands, commute, schools, safety and the numbers, with the better side of every row marked. Then ask the chat about both at once.",
+      },
+    ],
+    chapters: [
+      {
+        id: "watch-outs",
+        name: "Watch-outs",
+        title: "Facts your buyer should know before they offer.",
+        body: "Crime severity compared with the province, neighbourhood crime rates in Toronto, flood regulation in Ontario, highway and rail distances across Canada, airports and air quality, each with its source.",
+        points: [
+          {
+            lead: "Crime, compared",
+            text: "the local police service's severity index next to the province's, from Statistics Canada.",
+          },
+          {
+            lead: "Noise sources",
+            text: "the nearest highway and main rail line anywhere in Canada, in metres.",
+          },
+          {
+            lead: "No labels",
+            text: "areas are never called safe, unsafe or high-crime: you give facts.",
+          },
+        ],
+        visual: <SafetyVisual />,
+      },
+      {
+        id: "buyer-commute",
+        name: "Commute",
+        title: "The real commute, at rush hour.",
+        body: "The nearest GO station, subway, LRT and bus stops, and door-to-door trips to downtowns and airports, timed at a weekday 8:00 a.m. departure by transit and by car.",
+        points: [
+          {
+            lead: "Transit and car side by side",
+            text: "so your buyer can weigh the train against the drive.",
+          },
+          {
+            lead: "Their workplace",
+            text: "ask the chat for a route to any address and it plans it live.",
+          },
+          {
+            lead: "Every errand timed",
+            text: "groceries, pharmacy, parks and 20 more categories, on foot and by car.",
+          },
+        ],
+        visual: <CommuteVisual />,
+      },
+      {
+        id: "buyer-schools",
+        name: "Schools",
+        title: "The nearest schools, in every system.",
+        body: "The closest elementary and secondary schools (English and French, public and Catholic), with walk and drive times, anywhere in Canada. In Ontario, EQAO results next to the provincial average.",
+        points: [
+          {
+            lead: "Every board",
+            text: "not just the one closest to the home.",
+          },
+          {
+            lead: "EQAO in context",
+            text: "for Ontario schools, each result next to the provincial average.",
+          },
+          {
+            lead: "Boundary-safe",
+            text: "distances, never a promised catchment: confirm with the board.",
+          },
+        ],
+        visual: <SchoolsVisual />,
+      },
+      {
+        id: "buyer-numbers",
+        name: "The numbers",
+        title: "Run the numbers in front of your client.",
+        body: "Calculators built on Canadian rules: semi-annual compounding, CMHC premiums, the stress test, every province's land transfer tax with first-time buyer relief, closing costs and rent vs buy, starting from the list price.",
+        points: [
+          {
+            lead: "Affordability",
+            text: "the income needed to qualify, with the stress test.",
+          },
+          {
+            lead: "Cash to close",
+            text: "down payment, land transfer tax, CMHC and closing costs in one total.",
+          },
+          {
+            lead: "Rent vs buy",
+            text: "for the client who isn't sure buying is the right move yet.",
+          },
+        ],
+        visual: <CalculatorVisual />,
+      },
+    ],
+    faqs: [
+      {
+        q: "How do I check a neighbourhood for a buyer client?",
+        a: "Type the address. In a few minutes you have errands and transit timed on foot and by car, the rush-hour commute, the nearest schools, crime compared with the province, highway and rail distances, flood regulation in Ontario, air quality and planned development, each with its source. Share it as a view-only link or a PDF.",
+      },
+      {
+        q: "Does it show how close a home is to a highway or rail line?",
+        a: "Yes. The report gives the distance to the nearest highway and main rail line anywhere in Canada, and flags nearby airports. Within 250 metres they also lower the flood and noise factor of the score.",
+      },
+      {
+        q: "Can I compare two homes for a buyer?",
+        a: "Yes. Put any two reports side by side: every tab lined up row by row with the better side marked, and one chat that answers questions about both, like which has the shorter school run.",
+      },
+      {
+        q: "Does it describe neighbourhoods as safe or unsafe?",
+        a: "No. It gives facts with sources, such as the crime severity index next to the province's, and never labels an area. That keeps you on the right side of human rights law and your regulator's rules.",
+      },
+    ],
+  },
+
+  "rentals-and-investors": {
+    slug: "rentals-and-investors",
+    label: "Rentals and investors",
+    metaTitle: "Will It Rent? Rental Property Reports for Canadian Agents",
+    metaDescription:
+      "For agents with landlord and investor clients. See how easy any Canadian address will be to rent, what tenants can reach on foot and by transit, and whether the numbers work: cash flow, cap rate and rent vs buy.",
+    eyebrow: "For agents with landlord and investor clients",
+    headline: ["Will it rent,", "and will it pay?"],
+    intro:
+      "Type any Canadian address and see how easy it will be to rent, from the errands, transit and commute tenants care about. Then turn the rent into monthly cash flow, cap rate and cash-on-cash return for your investor client.",
+    heroVisual: <AmenitiesVisual />,
+    questionsTitle: "Before your client buys a rental.",
+    questions: [
+      {
+        q: "Will tenants want to live here?",
+        a: "The rent ease score weighs what tenants ask about first: groceries and errands on foot, the nearest rapid transit, and the rush-hour commute downtown. Every factor shows its fact.",
+      },
+      {
+        q: "Will the numbers work?",
+        a: "The rental calculator takes the rent, vacancy, taxes, insurance, condo fees, maintenance and management, and gives monthly cash flow, cap rate and cash-on-cash return.",
+      },
+      {
+        q: "Should my client rent or buy?",
+        a: "The rent vs buy calculator compares the two over time with Canadian mortgage rules, for the client who is deciding which side of the lease to be on.",
+      },
+    ],
+    chapters: [
+      {
+        id: "rent-ease",
+        name: "Rent ease",
+        title: "How easy will it be to rent? One number, with the reasons.",
+        body: "Errands, transit, commute, schools, safety, flood and noise and planned investment roll up into one 1-to-5 rating for each travel mode, so you can see whether a car-free tenant would be well served.",
+        points: [
+          {
+            lead: "Walk or car",
+            text: "the score follows the travel mode, judged against what's normal for it.",
+          },
+          {
+            lead: "Transparent weights",
+            text: "the report shows exactly how much each factor counts.",
+          },
+          {
+            lead: "Location, honestly",
+            text: "it never pretends to know current rents, condition or recent sales.",
+          },
+        ],
+        visual: <ScoreVisual />,
+      },
+      {
+        id: "rent-transit",
+        name: "Transit",
+        title: "What a tenant without a car can reach.",
+        body: "The nearest GO station, subway, LRT and bus stops, with door-to-door trips to downtowns and airports timed at weekday rush hour, by transit and by car.",
+        points: [
+          {
+            lead: "Rapid transit first",
+            text: "subway, LRT and train stations count more than bus stops.",
+          },
+          {
+            lead: "Rush-hour times",
+            text: "planned for a weekday 8:00 a.m. departure.",
+          },
+          {
+            lead: "Any destination",
+            text: "ask the chat for the route to a campus or hospital.",
+          },
+        ],
+        visual: <CommuteVisual />,
+      },
+      {
+        id: "rent-numbers",
+        name: "Investor numbers",
+        title: "Cash flow, cap rate and cash-on-cash, from the list price.",
+        body: "Thirteen calculators built on Canadian rules, including a rental calculator with vacancy, maintenance and management, rent vs buy, CMHC premiums, every province's land transfer tax and closing costs.",
+        points: [
+          {
+            lead: "Rental analysis",
+            text: "monthly cash flow, cap rate and cash-on-cash return.",
+          },
+          {
+            lead: "Real costs",
+            text: "property tax, insurance, condo fees, utilities, vacancy and management.",
+          },
+          {
+            lead: "In the PDF",
+            text: "three scenarios of every calculation, in clean tables.",
+          },
+        ],
+        visual: <CalculatorVisual />,
+      },
+    ],
+    faqs: [
+      {
+        q: "How do I know if a property will rent easily?",
+        a: "The sell / rent ease score rates the location from 1 (hard) to 5 (very easy). It weighs daily errands, transit, commute, schools, safety, flood and noise and planned projects, and switches between walking and driving so you can judge it for a tenant without a car.",
+      },
+      {
+        q: "What does the rental calculator show?",
+        a: "Enter the rent, other income, vacancy, property tax, insurance, condo fees, utilities, maintenance and management. It gives monthly cash flow, cap rate (net income ÷ price) and cash-on-cash return, starting from the list price and your down payment.",
+      },
+      {
+        q: "Does the score use rent or sales data?",
+        a: "No. It scores location and price point only. It doesn't know current rents, recent sales or the condition of the unit, so pair it with your own comparables.",
+      },
+    ],
+  },
+} satisfies Record<string, Audience>;
+
+export type AudienceSlug = keyof typeof AUDIENCES;
+
+export const audienceList: Audience[] = Object.values(AUDIENCES);
