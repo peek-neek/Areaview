@@ -258,10 +258,11 @@
   html {
     @apply font-sans;
   }
-  @media (prefers-reduced-motion: no-preference) {
-    html {
-      scroll-behavior: smooth;
-    }
+  /* No smooth scrolling: a smooth jump to #pricing was cut short whenever
+     content above it streamed in or loaded, stopping midway. */
+  /* Public site: anchor targets clear the sticky header (4rem). */
+  [data-site] [id] {
+    scroll-margin-top: 5rem;
   }
 }
 

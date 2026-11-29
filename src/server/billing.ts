@@ -126,8 +126,36 @@ function checkoutBranding(): Stripe.Checkout.SessionCreateParams.BrandingSetting
     button_color: AREAVIEW.colors.primary,
     border_style: "rectangular",
     font_family: "inter",
-    ...(publicSite && { icon: { type: "url", url: `${site.url}/icon/512` } }),
+    // Stripe only accepts icon URLs ending in .png/.jpg/.svg, so this is a
+    // static file (public/brand), not the extension-less /icon/512 route.
+    ...(publicSite && {
+      icon: { type: "url", url: `${site.url}/brand/areaview-icon-512.png` },
+    }),
   };
+}
+
+/**
+ * Creates a Checkout session with Areaview's branding, and again without it
+ * if Stripe rejects the branding (an icon it can't use, a colour it won't
+ * take). Styling must never be the reason a customer can't pay.
+ */
+async function createBrandedSession(
+  params: Stripe.Checkout.SessionCreateParams,
+): Promise<Stripe.Checkout.Session> {
+  try {
+    return await stripe.checkout.sessions.create({
+      ...params,
+      branding_settings: checkoutBranding(),
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    const isBranding =
+      (error as { type?: string })?.type === "StripeInvalidRequestError" &&
+      /icon|logo|branding|color|colour|font|border/i.test(message);
+    if (!isBranding) throw error;
+    console.warn(`Checkout branding rejected, retrying without it: ${message}`);
+    return stripe.checkout.sessions.create(params);
+  }
 }
 
 // Label for this flow in the Dashboard's Checkout analytics.
@@ -185,7 +213,7 @@ export async function createSubscriptionCheckout(opts: {
     getPlanPrices(),
     checkoutDiscount(opts.partnerCode),
   ]);
-  const session = await stripe.checkout.sessions.create({
+  const session = await createBrandedSession({
     mode: "subscription",
     customer: opts.customerId,
     client_reference_id: opts.userId,
@@ -199,7 +227,6 @@ export async function createSubscriptionCheckout(opts: {
     billing_address_collection: "auto",
     customer_update: { address: "auto", name: "auto" },
     integration_identifier: INTEGRATION_IDENTIFIER,
-    branding_settings: checkoutBranding(),
     // Reassurance right under the pay button (trust on the payment page
     // lifts trial conversion). Keep it true to the plans and the portal.
     custom_text: {
@@ -240,7 +267,7 @@ export async function createExtraReportsCheckout(opts: {
   origin: string;
 }): Promise<string> {
   const price = await getExtraReportPrice();
-  const session = await stripe.checkout.sessions.create({
+  const session = await createBrandedSession({
     mode: "payment",
     customer: opts.customerId,
     client_reference_id: opts.userId,
@@ -260,7 +287,6 @@ export async function createExtraReportsCheckout(opts: {
     // Invoice + receipt the agent can expense.
     invoice_creation: { enabled: true },
     integration_identifier: EXTRA_REPORTS_INTEGRATION_IDENTIFIER,
-    branding_settings: checkoutBranding(),
     success_url: `${opts.origin}/dashboard?extra=success`,
     cancel_url: `${opts.origin}/dashboard`,
   });

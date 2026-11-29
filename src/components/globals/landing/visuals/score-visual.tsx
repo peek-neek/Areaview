@@ -5,6 +5,7 @@ import { MARKET_LEVELS } from "@/lib/market-score";
 import { SAMPLE_FACTORS } from "../sample";
 import { EASE, Frame, SampleTag, useReveal } from "../shared";
 
+const LEVEL = 4 as const;
 const LEVELS = [1, 2, 3, 4, 5] as const;
 const total = SAMPLE_FACTORS.reduce((a, f) => a + f.weight, 0);
 /** What lifts the score most, and what holds it back. */
@@ -16,101 +17,100 @@ const DRAG = [...SAMPLE_FACTORS].sort((a, b) => a.score - b.score)[0];
 const tone = (score: number) =>
   score >= 0.6 ? "#16a34a" : score >= 0.4 ? "#ca8a04" : "#d10001";
 
+/**
+ * The sell / rent ease score as a report shows it: the level on a
+ * five-step scale, what helps and what holds it back, then every factor
+ * with its weight, its bar and the fact behind it.
+ */
 export function ScoreVisual() {
   const { ref, inView } = useReveal();
   const reduce = useReducedMotion();
-  const level = MARKET_LEVELS[4];
+  const level = MARKET_LEVELS[LEVEL];
+  const grow = (delay: number) => ({
+    initial: { scaleX: reduce ? 1 : 0 },
+    animate: inView ? { scaleX: 1 } : undefined,
+    transition: { duration: 0.6, delay, ease: EASE },
+  });
+
   return (
     <div ref={ref}>
-      <Frame bodyClassName="grid md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-        {/* The level */}
-        <div className="flex flex-col justify-between gap-6 border-b p-5 md:border-r md:border-b-0">
-          <div>
-            <p className="text-[11px] font-medium tracking-wide text-foreground/50 uppercase">
-              Sell / rent ease
-            </p>
-            <p className="mt-2 flex items-end gap-2">
-              <span
-                className="text-6xl leading-none font-semibold tracking-tight"
-                style={{ color: level.color }}
-              >
-                4
+      <Frame>
+        {/* Summary */}
+        <div className="grid gap-5 border-b p-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-8">
+          <div className="flex items-baseline gap-2">
+            <span
+              className="text-6xl leading-none font-semibold tracking-tighter tabular-nums"
+              style={{ color: level.color }}
+            >
+              {LEVEL}
+            </span>
+            <span className="text-sm text-foreground/55">
+              of 5
+              <span className="block text-base font-medium text-foreground">
+                {level.label}
               </span>
-              <span className="pb-1 text-foreground/55">
-                / 5 · {level.label}
-              </span>
-            </p>
+              <span className="block text-xs">sell / rent ease</span>
+            </span>
           </div>
-          <div>
-            <div className="grid grid-cols-5 gap-1" aria-hidden>
-              {LEVELS.map((l) => (
-                <motion.span
-                  key={l}
-                  className="h-2 origin-left"
-                  style={{
-                    backgroundColor: MARKET_LEVELS[l].color,
-                    opacity: l === 4 ? 1 : 0.22,
-                  }}
-                  initial={{ scaleX: reduce ? 1 : 0 }}
-                  animate={inView ? { scaleX: 1 } : undefined}
-                  transition={{
-                    duration: 0.45,
-                    delay: 0.15 + l * 0.08,
-                    ease: EASE,
-                  }}
-                />
-              ))}
+          <div className="grid gap-3">
+            <div>
+              <div className="grid grid-cols-5 gap-1" aria-hidden>
+                {LEVELS.map((l) => (
+                  <motion.span
+                    key={l}
+                    {...grow(0.1 + l * 0.06)}
+                    className="h-2.5 origin-left"
+                    style={{
+                      backgroundColor:
+                        l <= LEVEL ? level.color : "var(--color-muted)",
+                    }}
+                  />
+                ))}
+              </div>
+              <div className="mt-1.5 flex justify-between text-[11px] text-foreground/50">
+                <span>Hard</span>
+                <span>Very easy</span>
+              </div>
             </div>
-            <div className="mt-1.5 flex justify-between text-[10px] text-foreground/45">
-              <span>Hard</span>
-              <span>Very easy</span>
-            </div>
+            <dl className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+              <div className="flex items-center gap-2">
+                <dt className="text-foreground/55">Helps most</dt>
+                <dd className="font-medium">
+                  {HELPS.map((f) => f.label).join(", ")}
+                </dd>
+              </div>
+              <div className="flex items-center gap-2">
+                <dt className="text-foreground/55">Holds it back</dt>
+                <dd className="font-medium text-primary">{DRAG.label}</dd>
+              </div>
+            </dl>
           </div>
-          <dl className="space-y-3 text-sm">
-            <div>
-              <dt className="text-xs text-foreground/50">Helps most</dt>
-              <dd className="mt-0.5 font-medium">
-                {HELPS.map((f) => f.label).join(", ")}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-foreground/50">Holds it back</dt>
-              <dd className="mt-0.5 font-medium">{DRAG.label}</dd>
-            </div>
-          </dl>
-          <p className="text-sm leading-relaxed text-foreground/60">
-            Weighted from eight factors, each with the fact behind it, so you
-            can explain the number in one sentence.
-          </p>
         </div>
 
-        {/* The factors */}
-        <ul className="divide-y">
+        {/* Factors */}
+        <ul className="grid sm:grid-cols-2">
           {SAMPLE_FACTORS.map((f, i) => (
-            <li key={f.label} className="px-4 py-2.5">
-              <div className="flex items-center justify-between gap-3 text-sm">
+            <li
+              key={f.label}
+              className="border-b px-5 py-3 last:border-b-0 sm:odd:border-r sm:[&:nth-last-child(-n+2)]:border-b-0"
+            >
+              <div className="flex items-baseline justify-between gap-3 text-sm">
                 <span className="font-medium">{f.label}</span>
                 <span className="text-xs text-foreground/45 tabular-nums">
-                  {Math.round((f.weight / total) * 100)}%
+                  {Math.round((f.weight / total) * 100)}% weight
                 </span>
               </div>
-              <span className="mt-1.5 block h-1 bg-muted">
+              <span className="mt-2 block h-1.5 bg-muted">
                 <motion.span
+                  {...grow(0.25 + i * 0.05)}
                   className="block h-full origin-left"
                   style={{
                     width: `${Math.max(6, f.score * 100)}%`,
                     backgroundColor: tone(f.score),
                   }}
-                  initial={{ scaleX: reduce ? 1 : 0 }}
-                  animate={inView ? { scaleX: 1 } : undefined}
-                  transition={{
-                    duration: 0.8,
-                    delay: 0.3 + i * 0.07,
-                    ease: EASE,
-                  }}
                 />
               </span>
-              <p className="mt-1 truncate text-xs text-foreground/55">
+              <p className="mt-1.5 line-clamp-1 text-xs text-foreground/60">
                 {f.detail}
               </p>
             </li>

@@ -20,7 +20,7 @@ export function Faq({
     <section
       id="faq"
       aria-labelledby="faq-title"
-      className="scroll-mt-24 border-t bg-card py-20 sm:py-28"
+      className="border-t bg-card py-20 sm:py-28"
     >
       <div className="mx-auto grid max-w-7xl gap-12 px-5 sm:px-8 lg:grid-cols-12">
         <motion.h2

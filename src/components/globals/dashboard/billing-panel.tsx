@@ -1,3 +1,4 @@
+import { legal } from "@/components/globals/homepage/content";
 import { auth } from "@clerk/nextjs/server";
 import { AlertCircleIcon, CheckCircle2Icon } from "lucide-react";
 import {
@@ -103,6 +104,16 @@ export async function BillingPanel({
           <CheckCircle2Icon />
           <AlertTitle>You&apos;re on {planName}</AlertTitle>
           <AlertDescription>Thanks! Your first report is a search away.</AlertDescription>
+        </Alert>
+      )}
+      {params.checkout === "error" && (
+        <Alert variant="destructive">
+          <AlertCircleIcon />
+          <AlertTitle>Checkout didn&apos;t open</AlertTitle>
+          <AlertDescription>
+            Nothing was charged. Please try again in a moment. If it keeps
+            happening, email {legal.contactEmail}.
+          </AlertDescription>
         </Alert>
       )}
       {status === "past_due" && (
@@ -239,6 +250,16 @@ async function BasicPanel({
 
   return (
     <div className="grid gap-3">
+      {params.checkout === "error" && (
+        <Alert variant="destructive">
+          <AlertCircleIcon />
+          <AlertTitle>Checkout didn&apos;t open</AlertTitle>
+          <AlertDescription>
+            Nothing was charged. Please try again in a moment. If it keeps
+            happening, email {legal.contactEmail}.
+          </AlertDescription>
+        </Alert>
+      )}
       {params.checkout === "success" && (
         <Alert>
           <CheckCircle2Icon />

@@ -31,18 +31,26 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/billing/portal", origin));
   }
 
-  const user = await currentUser();
-  const customerId = await getOrCreateCustomer(
-    userId,
-    user?.primaryEmailAddress?.emailAddress,
-  );
-  const url = await createSubscriptionCheckout({
-    customerId,
-    userId,
-    plan,
-    interval,
-    origin,
-    partnerCode: request.cookies.get(PARTNER_COOKIE)?.value,
-  });
+  let url: string;
+  try {
+    const user = await currentUser();
+    const customerId = await getOrCreateCustomer(
+      userId,
+      user?.primaryEmailAddress?.emailAddress,
+    );
+    url = await createSubscriptionCheckout({
+      customerId,
+      userId,
+      plan,
+      interval,
+      origin,
+      partnerCode: request.cookies.get(PARTNER_COOKIE)?.value,
+    });
+  } catch (error) {
+    // Never leave the agent on a blank page: back to the dashboard, which
+    // says checkout couldn't open and offers to try again.
+    console.error("Checkout could not be created", error);
+    return NextResponse.redirect(new URL("/dashboard?checkout=error", origin), 303);
+  }
   return NextResponse.redirect(url, 303);
 }

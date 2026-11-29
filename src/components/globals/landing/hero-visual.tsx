@@ -65,7 +65,7 @@ export function HeroVisual() {
         initial={reduce ? false : { opacity: 0, y: 32 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.9, delay: 0.35, ease: EASE }}
-        className="absolute inset-x-3 bottom-3 border border-foreground/10 bg-card shadow-[0_30px_60px_-30px_rgb(0_0_0/0.45)] sm:inset-x-6 sm:bottom-6 lg:inset-x-auto lg:bottom-10 lg:left-0 lg:w-[86%]"
+        className="relative z-10 mx-3 -mt-28 border border-foreground/10 bg-card shadow-[0_30px_60px_-30px_rgb(0_0_0/0.45)] sm:mx-6 sm:-mt-40 lg:absolute lg:inset-x-auto lg:bottom-10 lg:left-0 lg:mx-0 lg:mt-0 lg:w-[86%]"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
           <div className="min-w-0">

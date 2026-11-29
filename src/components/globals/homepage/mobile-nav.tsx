@@ -26,13 +26,10 @@ import { isGroup, mainNav } from "./nav";
 import { Logo } from "./logo";
 import { easeOutExpo } from "./motion-presets";
 
-/** In-page anchors stay plain links; pages go through next/link. */
-const linkFor = (href: string, onClick: () => void) =>
-  href.includes("#") ? (
-    <a href={href} onClick={onClick} />
-  ) : (
-    <Link href={href} onClick={onClick} />
-  );
+/** Client-side navigation for pages and /#anchors alike (no reload). */
+const linkFor = (href: string, onClick: () => void) => (
+  <Link href={href} onClick={onClick} />
+);
 
 export function MobileNav() {
   const [open, setOpen] = useState(false);
@@ -82,7 +79,13 @@ export function MobileNav() {
                 {isGroup(entry) ? (
                   <AccordionItem value={entry.label} className="border-0">
                     <AccordionTrigger className="px-4 py-3.5 text-lg font-medium tracking-tight hover:bg-card hover:no-underline">
-                      {entry.label}
+                      <span className="flex items-center gap-3">
+                        <entry.icon
+                          aria-hidden
+                          className="size-5 text-foreground/45"
+                        />
+                        {entry.label}
+                      </span>
                     </AccordionTrigger>
                     <AccordionContent className="pb-2">
                       <ul className="space-y-0.5 pl-3">
@@ -93,8 +96,14 @@ export function MobileNav() {
                                 variant="ghost"
                                 nativeButton={false}
                                 render={linkFor(link.href, close)}
-                                className="h-auto w-full justify-start px-4 py-2.5 text-base font-normal text-foreground/75 hover:bg-card hover:text-foreground"
+                                className="h-auto w-full justify-start gap-3 px-4 py-2.5 text-base font-normal text-foreground/75 hover:bg-card hover:text-foreground"
                               >
+                                {link.icon && (
+                                  <link.icon
+                                    aria-hidden
+                                    className="size-4 text-foreground/45"
+                                  />
+                                )}
                                 {link.label}
                               </Button>
                             </li>
@@ -110,7 +119,15 @@ export function MobileNav() {
                     render={linkFor(entry.href, close)}
                     className="group h-auto w-full justify-between px-4 py-3.5 text-lg font-medium tracking-tight hover:bg-card"
                   >
-                    {entry.label}
+                    <span className="flex items-center gap-3">
+                      {entry.icon && (
+                        <entry.icon
+                          aria-hidden
+                          className="size-5 text-foreground/45"
+                        />
+                      )}
+                      {entry.label}
+                    </span>
                     <ArrowUpRightIcon
                       aria-hidden
                       className="size-4 text-foreground/40 transition-colors group-hover:text-primary"

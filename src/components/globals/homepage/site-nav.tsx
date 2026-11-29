@@ -14,25 +14,30 @@ import {
 import { cn } from "cn";
 import { isGroup, mainNav, type NavLink } from "./nav";
 
-/** In-page anchors stay plain links; pages go through next/link. */
-const linkFor = (href: string) =>
-  href.includes("#") ? <a href={href} /> : <Link href={href} />;
-
-const TRIGGER = "h-9 bg-transparent px-3 font-normal text-foreground/80 hover:text-foreground";
+const TRIGGER =
+  "h-9 gap-1.5 rounded-none bg-transparent px-3 font-normal text-foreground/75 hover:bg-foreground/[0.04] hover:text-foreground data-popup-open:bg-foreground/[0.04] data-popup-open:text-foreground [&>svg:first-child]:size-4 [&>svg:first-child]:text-foreground/45";
 
 function MenuLink({ link }: { link: NavLink }) {
+  const Icon = link.icon;
   return (
     <li>
       <NavigationMenuLink
-        render={linkFor(link.href)}
-        className="flex-col items-start gap-0.5 px-3 py-2.5"
+        render={<Link href={link.href} />}
+        className="group/link items-start gap-3 rounded-none px-3 py-2.5"
       >
-        <span className="font-medium">{link.label}</span>
-        {link.description && (
-          <span className="text-xs leading-snug text-foreground/60">
-            {link.description}
+        {Icon && (
+          <span className="grid size-9 shrink-0 place-items-center border bg-background text-foreground/70 transition-colors group-hover/link:border-primary/30 group-hover/link:text-primary">
+            <Icon aria-hidden className="size-4" />
           </span>
         )}
+        <span className="grid gap-0.5">
+          <span className="font-medium">{link.label}</span>
+          {link.description && (
+            <span className="text-xs leading-snug text-foreground/55">
+              {link.description}
+            </span>
+          )}
+        </span>
       </NavigationMenuLink>
     </li>
   );
@@ -42,20 +47,22 @@ function MenuLink({ link }: { link: NavLink }) {
 export function SiteNav() {
   return (
     <NavigationMenu aria-label="Main" className="hidden lg:flex">
-      <NavigationMenuList className="gap-1">
-        {mainNav.map((entry) =>
-          isGroup(entry) ? (
+      <NavigationMenuList className="gap-0.5">
+        {mainNav.map((entry) => {
+          const Icon = entry.icon;
+          return isGroup(entry) ? (
             <NavigationMenuItem key={entry.label}>
               <NavigationMenuTrigger className={TRIGGER}>
+                {Icon && <Icon aria-hidden />}
                 {entry.label}
               </NavigationMenuTrigger>
-              <NavigationMenuContent>
+              <NavigationMenuContent className="rounded-none">
                 <ul
                   className={cn(
-                    "grid gap-0.5 p-1",
+                    "grid gap-0.5 p-1.5",
                     entry.items.length > 5
-                      ? "w-[30rem] grid-cols-2"
-                      : "w-[22rem]",
+                      ? "w-[34rem] grid-cols-2"
+                      : "w-[24rem]",
                   )}
                 >
                   {entry.items.map((link) => (
@@ -63,10 +70,10 @@ export function SiteNav() {
                   ))}
                 </ul>
                 {entry.all && (
-                  <div className="border-t p-1">
+                  <div className="border-t p-1.5">
                     <NavigationMenuLink
-                      render={linkFor(entry.all.href)}
-                      className="group justify-between px-3 py-2.5 font-medium text-primary"
+                      render={<Link href={entry.all.href} />}
+                      className="group justify-between rounded-none px-3 py-2.5 font-medium text-primary"
                     >
                       {entry.all.label}
                       <ArrowRightIcon
@@ -81,14 +88,15 @@ export function SiteNav() {
           ) : (
             <NavigationMenuItem key={entry.href}>
               <NavigationMenuLink
-                render={linkFor(entry.href)}
+                render={<Link href={entry.href} />}
                 className={cn(navigationMenuTriggerStyle(), TRIGGER)}
               >
+                {Icon && <Icon aria-hidden />}
                 {entry.label}
               </NavigationMenuLink>
             </NavigationMenuItem>
-          ),
-        )}
+          );
+        })}
       </NavigationMenuList>
     </NavigationMenu>
   );

@@ -1,4 +1,5 @@
 import { Footer } from "@/components/globals/homepage/footer";
+import { HashScroll } from "@/components/globals/homepage/hash-scroll";
 import { Header } from "@/components/globals/homepage/header";
 
 /**
@@ -10,10 +11,11 @@ import { Header } from "@/components/globals/homepage/header";
  */
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
+    <div data-site className="contents">
       <Header />
       {children}
       <Footer />
-    </>
+      <HashScroll />
+    </div>
   );
 }

@@ -17,22 +17,28 @@ export async function GET(request: NextRequest) {
   if (!userId) return redirectToSignIn({ returnBackUrl: request.url });
 
   const origin = request.nextUrl.origin;
-  const user = await currentUser();
-  const customerId = await getOrCreateCustomer(
-    userId,
-    user?.primaryEmailAddress?.emailAddress,
-  );
-
   const requested = Number(request.nextUrl.searchParams.get("quantity"));
   const quantity = Number.isInteger(requested)
     ? Math.min(Math.max(requested, 1), EXTRA_REPORTS_MAX_PER_PURCHASE)
     : 1;
 
-  const url = await createExtraReportsCheckout({
-    customerId,
-    userId,
-    quantity,
-    origin,
-  });
+  let url: string;
+  try {
+    const user = await currentUser();
+    const customerId = await getOrCreateCustomer(
+      userId,
+      user?.primaryEmailAddress?.emailAddress,
+    );
+    url = await createExtraReportsCheckout({
+      customerId,
+      userId,
+      quantity,
+      origin,
+    });
+  } catch (error) {
+    // Never a blank page: back to the dashboard with a notice.
+    console.error("Extra reports checkout could not be created", error);
+    return NextResponse.redirect(new URL("/dashboard?checkout=error", origin), 303);
+  }
   return NextResponse.redirect(url, 303);
 }

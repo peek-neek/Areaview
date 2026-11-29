@@ -30,7 +30,7 @@ export function Chapter({
     <article
       id={id}
       aria-labelledby={`${id}-title`}
-      className="scroll-mt-24 border-t py-16 sm:py-24"
+      className="border-t py-16 sm:py-24"
     >
       <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
         <motion.div

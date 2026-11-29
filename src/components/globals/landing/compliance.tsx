@@ -26,7 +26,7 @@ export function Compliance() {
     <section
       id="compliance"
       aria-labelledby="compliance-title"
-      className="scroll-mt-24 bg-foreground py-20 text-background sm:py-28"
+      className="bg-foreground py-20 text-background sm:py-28"
     >
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="grid gap-10 lg:grid-cols-12">

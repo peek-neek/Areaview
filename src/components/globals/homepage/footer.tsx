@@ -35,13 +35,7 @@ export function Footer() {
                   <Button
                     variant="link"
                     nativeButton={false}
-                    render={
-                      link.href.includes("#") ? (
-                        <a href={link.href} />
-                      ) : (
-                        <Link href={link.href} />
-                      )
-                    }
+                    render={<Link href={link.href} />}
                     className="h-auto p-0 text-left font-normal whitespace-normal text-foreground/65 hover:text-foreground"
                   >
                     {link.label}
@@ -54,7 +48,7 @@ export function Footer() {
 
         <motion.div variants={fadeUp}>
           <h2 className="text-sm font-semibold">Data sources</h2>
-          <p className="mt-4 text-sm leading-relaxed text-foreground/65">
+          <p className="mt-4 text-xs leading-relaxed text-foreground/55">
             {dataSources.join(" · ")}
           </p>
         </motion.div>

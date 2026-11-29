@@ -122,9 +122,9 @@ export function AudiencePage({ audience: a }: { audience: Audience }) {
       <main id="top" className="overflow-x-clip">
         <section
           aria-labelledby="hero-title"
-          className="mx-auto grid max-w-7xl items-center gap-12 px-5 pt-6 pb-16 sm:px-8 lg:grid-cols-12 lg:gap-8 lg:pt-10 lg:pb-24"
+          className="mx-auto grid max-w-7xl items-center gap-12 px-5 pt-6 pb-16 sm:px-8 lg:grid-cols-12 lg:gap-10 lg:pt-10 lg:pb-24"
         >
-          <div className="lg:col-span-5">
+          <div className="lg:col-span-6 lg:pr-4">
             <motion.p
               {...line(0)}
               className="flex items-center gap-2 text-xs font-medium tracking-[0.14em] text-foreground/55 uppercase"
@@ -156,7 +156,7 @@ export function AudiencePage({ audience: a }: { audience: Audience }) {
               Your first address is free · No card needed · From C$59 a month
             </motion.p>
           </div>
-          <div className="lg:col-span-7">{a.heroVisual}</div>
+          <div className="lg:col-span-6">{a.heroVisual}</div>
         </section>
 
         <section aria-labelledby="questions-title" className="border-t py-20 sm:py-28">

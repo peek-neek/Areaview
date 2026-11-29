@@ -1,5 +1,5 @@
 import * as motion from "motion/react-client";
-import { Chapter } from "./chapter";
+import { FeatureExplorer } from "./feature-explorer";
 import { AmenitiesVisual } from "./visuals/amenities-visual";
 import { CalculatorVisual } from "./visuals/calculator-visual";
 import { ChatVisual } from "./visuals/chat-visual";
@@ -288,68 +288,25 @@ const CHAPTERS = [
 
 export function Features() {
   return (
-    <section
-      id="features"
-      aria-labelledby="features-title"
-      className="scroll-mt-24"
-    >
+    <section id="features" aria-labelledby="features-title" className="py-20 sm:py-28">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <div className="grid gap-10 pb-16 lg:grid-cols-12">
+        <div className="grid gap-6 pb-12 lg:grid-cols-12 lg:items-end lg:pb-16">
           <motion.h2
             id="features-title"
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.5 }}
             transition={{ duration: 0.8, ease: EASE }}
-            className="text-[clamp(1.9rem,3.6vw,3.1rem)] leading-[1.06] font-semibold tracking-tight text-balance lg:col-span-6"
+            className="text-[clamp(1.9rem,3.6vw,3.1rem)] leading-[1.06] font-semibold tracking-tight text-balance lg:col-span-7"
           >
             Everything you&apos;d research yourself, done before you arrive.
           </motion.h2>
-          <motion.ol
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.3 }}
-            variants={{
-              hidden: {},
-              visible: { transition: { staggerChildren: 0.04 } },
-            }}
-            className="grid grid-cols-2 gap-x-8 self-end text-sm lg:col-span-5 lg:col-start-8"
-          >
-            {CHAPTERS.map((c, i) => (
-              <motion.li
-                key={c.id}
-                variants={{
-                  hidden: { opacity: 0, y: 8 },
-                  visible: { opacity: 1, y: 0 },
-                }}
-              >
-                <a
-                  href={`#${c.id}`}
-                  className="group flex items-center gap-3 border-b py-2.5 text-foreground/70 transition-colors hover:text-foreground"
-                >
-                  <span className="text-xs text-primary tabular-nums">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  {c.name}
-                </a>
-              </motion.li>
-            ))}
-          </motion.ol>
+          <p className="max-w-md leading-relaxed text-foreground/65 text-pretty lg:col-span-5 lg:justify-self-end">
+            Thirteen parts to every report. Pick one to see it working on a
+            sample home in Oakville.
+          </p>
         </div>
-
-        {CHAPTERS.map((c, i) => (
-          <Chapter
-            key={c.id}
-            id={c.id}
-            number={String(i + 1).padStart(2, "0")}
-            name={c.name}
-            title={c.title}
-            body={c.body}
-            points={c.points}
-            visual={c.visual}
-            flip={i % 2 === 1}
-          />
-        ))}
+        <FeatureExplorer chapters={CHAPTERS} />
       </div>
     </section>
   );

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import { ArrowRightIcon } from "lucide-react";
+import { ArrowRightIcon, CalculatorIcon } from "lucide-react";
 import Link from "next/link";
+import { cn } from "cn";
 import { site } from "@/components/globals/homepage/content";
+import { toolsNav } from "@/components/globals/homepage/nav";
 import { RelatedPages } from "@/components/globals/landing/audience-page";
 import { FinalCta } from "@/components/globals/landing/final-cta";
 import { JsonLd } from "@/components/globals/landing/json-ld";
 import { TOOLS, toolPath } from "@/components/globals/landing/tools";
-import { Button } from "@/components/ui/button";
 
 const title = "Free Real Estate Calculators for Canada";
 const description =
@@ -67,27 +68,44 @@ export default function ToolsPage() {
               <h2 className="text-xs font-medium tracking-[0.14em] text-primary uppercase">
                 {g.label}
               </h2>
-              <ul className="mt-6 grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-3">
-                {TOOLS.filter((t) => t.audience === g.audience).map((t) => (
-                  <li key={t.slug} className="flex flex-col bg-background p-6">
-                    <h3 className="text-lg font-semibold">{t.h1}</h3>
-                    <p className="mt-2 flex-1 leading-relaxed text-foreground/65 text-pretty">
-                      {t.intro}
-                    </p>
-                    <Button
-                      variant="link"
-                      nativeButton={false}
-                      render={<Link href={toolPath(t)} />}
-                      className="group mt-4 self-start px-0"
+              {/* Borders on the cards, not a gap-filled background, so a
+                  short last row leaves no grey blocks. */}
+              <ul
+                className={cn(
+                  "mt-6 grid border-t border-l sm:grid-cols-2",
+                  TOOLS.filter((t) => t.audience === g.audience).length > 2 && "lg:grid-cols-3",
+                )}
+              >
+                {TOOLS.filter((t) => t.audience === g.audience).map((t) => {
+                  const Icon =
+                    toolsNav.items.find((i) => i.href === toolPath(t))?.icon ??
+                    CalculatorIcon;
+                  return (
+                    <li
+                      key={t.slug}
+                      className="group relative flex flex-col border-r border-b bg-background p-6 transition-colors hover:bg-card"
                     >
-                      Open the calculator
-                      <ArrowRightIcon
-                        data-icon="inline-end"
-                        className="transition-transform group-hover:translate-x-0.5"
-                      />
-                    </Button>
-                  </li>
-                ))}
+                      <span className="grid size-11 place-items-center border bg-card text-primary">
+                        <Icon aria-hidden className="size-5" />
+                      </span>
+                      <h3 className="mt-5 text-lg font-semibold">
+                        <Link href={toolPath(t)} className="after:absolute after:inset-0">
+                          {t.h1}
+                        </Link>
+                      </h3>
+                      <p className="mt-2 flex-1 leading-relaxed text-foreground/65 text-pretty">
+                        {t.intro}
+                      </p>
+                      <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-primary">
+                        Open the calculator
+                        <ArrowRightIcon
+                          aria-hidden
+                          className="size-4 transition-transform group-hover:translate-x-0.5"
+                        />
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           </section>
