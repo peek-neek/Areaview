@@ -77,7 +77,7 @@ export function StatScene({
     body = (
       <>
         <div style={enter(at(0))}>
-          <div style={{ fontSize: 34, color: COLORS.muted }}>Sell / rent ease</div>
+          <div style={{ fontSize: 34, color: COLORS.muted }}>Sell / rent / buy score</div>
           <div
             style={{
               fontSize: 112,

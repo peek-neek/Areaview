@@ -100,8 +100,8 @@ const CHAPTERS = [
   },
   {
     id: "score",
-    name: "Sell / rent ease",
-    title: "How easy will it be to sell or rent? One number, with the reasons.",
+    name: "Sell / rent / buy score",
+    title: "How easy will it be to sell, rent or buy? One number, with the reasons.",
     body: "Daily errands, transit, commute, schools, safety, flood and noise, planned investment and the price point roll up into one 1-to-5 rating for each travel mode. Every factor shows the fact behind it, so it supports your advice instead of replacing it.",
     points: [
       {

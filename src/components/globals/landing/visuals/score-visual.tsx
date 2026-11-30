@@ -49,7 +49,7 @@ export function ScoreVisual() {
               <span className="block text-base font-medium text-foreground">
                 {level.label}
               </span>
-              <span className="block text-xs">sell / rent ease</span>
+              <span className="block text-xs">sell / rent / buy score</span>
             </span>
           </div>
           <div className="grid gap-3">

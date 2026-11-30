@@ -45,7 +45,7 @@ export const productNav: NavGroup = {
   items: [
     { href: "/#features", label: "Features", icon: LayoutGridIcon, description: "Everything in a report, section by section." },
     { href: "/#how-it-works", label: "How it works", icon: RouteIcon, description: "From an address to appointment-ready in minutes." },
-    { href: "/sell-rent-ease-score", label: "Sell / rent ease score", icon: GaugeIcon, description: "How the 1-to-5 score is worked out." },
+    { href: "/sell-rent-ease-score", label: "Sell / rent / buy score", icon: GaugeIcon, description: "How the 1-to-5 score is worked out." },
     { href: "/#compliance", label: "Compliance", icon: ShieldCheckIcon, description: "Copy that follows the regulators' advertising rules." },
     { href: "/ai", label: "Use in ChatGPT and Claude", icon: BotIcon, description: "Connect Areaview to your AI assistant." },
     { href: "/coverage", label: "Coverage across Canada", icon: MapPinnedIcon, description: "What reports include in each province." },

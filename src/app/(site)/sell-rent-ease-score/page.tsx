@@ -18,9 +18,9 @@ import {
 import { MARKET_LEVELS, PRICE_INCOME_RANGE } from "@/lib/market-score";
 
 const path = "/sell-rent-ease-score";
-const title = "How Easy Will It Be to Sell or Rent? The Ease Score Explained";
+const title = "How Easy Will It Be to Sell, Rent or Buy? The Score Explained";
 const description =
-  "How Areaview rates any Canadian address from 1 (hard) to 5 (very easy) to sell or rent: the eight factors, their weights, the cut-offs, and what the score deliberately leaves out.";
+  "How Areaview rates any Canadian address from 1 (hard) to 5 (very easy) to sell, rent or buy: the eight factors, their weights, the cut-offs, and what the score deliberately leaves out.";
 
 export const metadata: Metadata = {
   title: { absolute: `${title} | ${site.name}` },
@@ -102,7 +102,7 @@ const LEAVES_OUT = [
 
 const FAQS = [
   {
-    q: "What is a good sell / rent ease score?",
+    q: "What is a good sell / rent / buy score?",
     a: "A 4 (easy) or 5 (very easy) means the location and price point work in the property's favour: errands and transit close by, a reasonable commute and few watch-outs. A 3 is moderate. A 1 or 2 means the location or price point will make it harder, and the factor list shows exactly why, so you can plan the pricing and marketing around it.",
   },
   {
@@ -143,7 +143,7 @@ const jsonLd = {
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: site.name, item: site.url },
-        { "@type": "ListItem", position: 2, name: "Sell / rent ease score", item: url },
+        { "@type": "ListItem", position: 2, name: "Sell / rent / buy score", item: url },
       ],
     },
     {
@@ -176,13 +176,13 @@ export default function Page() {
           <div className="lg:col-span-6 lg:pr-4">
             <p className="flex items-center gap-2 text-xs font-medium tracking-[0.14em] text-foreground/55 uppercase">
               <span className="h-px w-8 bg-primary" />
-              Sell / rent ease score
+              Sell / rent / buy score
             </p>
             <h1
               id="hero-title"
               className="mt-6 text-[clamp(2.3rem,4.6vw,3.8rem)] leading-[1] font-semibold tracking-tighter text-balance"
             >
-              <span className="block">How easy will it be to sell or rent?</span>
+              <span className="block">How easy will it be to sell, rent or buy?</span>
               <span className="block text-primary">The score, explained.</span>
             </h1>
             <p className="mt-6 max-w-md text-lg leading-relaxed text-foreground/70 text-pretty">

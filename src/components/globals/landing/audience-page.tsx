@@ -51,7 +51,7 @@ export function RelatedPages({ current }: { current?: string }) {
       .map((a) => ({ href: audiencePath(a), label: `For ${a.label.toLowerCase()}` })),
     ...(current === "score"
       ? []
-      : [{ href: "/sell-rent-ease-score", label: "How the ease score works" }]),
+      : [{ href: "/sell-rent-ease-score", label: "How the sell / rent / buy score works" }]),
     { href: "/tools", label: "Free calculators" },
   ];
   return (

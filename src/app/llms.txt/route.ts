@@ -9,13 +9,13 @@ export function GET() {
   const u = site.url;
   const body = `# Areaview
 
-> Property reports for Canadian real estate agents, for Canadian addresses only. Type any Canadian address and see how easy or hard it will be to sell, rent or buy there (a 1-to-5 sell / rent ease score with the fact behind every factor), plus neighbourhood research, compliant listing copy, a showing playbook, 13 calculators on Canadian rules, a branded PDF, a map video and a view-only link to share with clients. First report free; plans from C$59 a month.
+> Property reports for Canadian real estate agents, for Canadian addresses only. Type any Canadian address and see how easy or hard it will be to sell, rent or buy there (a 1-to-5 sell / rent / buy score with the fact behind every factor), plus neighbourhood research, compliant listing copy, a showing playbook, 13 calculators on Canadian rules, a branded PDF, a map video and a view-only link to share with clients. First report free; plans from C$59 a month.
 
 ## Main pages
 
 - [Home](${u}/): what's in a report, pricing and FAQ
 - [Coverage across Canada](${u}/coverage): what reports include in each province and territory; Canadian addresses only
-- [How the sell / rent ease score works](${u}/sell-rent-ease-score): the eight factors, their weights, the cut-offs and what the score leaves out
+- [How the sell / rent / buy score works](${u}/sell-rent-ease-score): the eight factors, their weights, the cut-offs and what the score leaves out
 ${Object.values(AUDIENCES)
   .map((a) => `- [${a.metaTitle}](${u}/for/${a.slug}): ${a.metaDescription}`)
   .join("\n")}

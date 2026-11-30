@@ -81,7 +81,7 @@ function ReportPitch({ audience }: { audience: Tool["audience"] }) {
           <p className="mt-4 max-w-xl text-lg leading-relaxed text-foreground/70 text-pretty">
             Type any Canadian address and the report starts every calculator
             from the list price, next to the neighbourhood research, a 1-to-5
-            sell / rent ease score, listing copy, a branded PDF and a map
+            sell / rent / buy score, listing copy, a branded PDF and a map
             video.
           </p>
         </div>

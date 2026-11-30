@@ -1,6 +1,6 @@
 ---
 name: areaview
-description: Canadian real estate numbers and property reports from Areaview. Use when the user asks about land transfer tax in any Canadian province, how much home a household can afford under the stress test, the income needed to buy at a price (how wide the buyer pool is), whether a rental property cash flows, or wants a full property report for a Canadian address (neighbourhood, schools, commute, a 1-to-5 sell / rent ease score).
+description: Canadian real estate numbers and property reports from Areaview. Use when the user asks about land transfer tax in any Canadian province, how much home a household can afford under the stress test, the income needed to buy at a price (how wide the buyer pool is), whether a rental property cash flows, or wants a full property report for a Canadian address (neighbourhood, schools, commute, a 1-to-5 sell / rent / buy score).
 ---
 
 # Areaview
@@ -43,4 +43,4 @@ curl -s https://areaview.co/api/mcp \
 - Results are estimates on published Canadian rules. Say so, and suggest confirming with a lawyer, lender or accountant before relying on them.
 - For questions about a specific address (will it sell, will it rent, what's nearby), use `start_property_report` and give the user the link. Don't invent neighbourhood facts.
 - Describe places, never people: don't call an area safe, unsafe or suited to a type of household.
-- How the sell / rent ease score works: https://areaview.co/sell-rent-ease-score
+- How the sell / rent / buy score works: https://areaview.co/sell-rent-ease-score

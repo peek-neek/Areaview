@@ -37,7 +37,7 @@ const taxRate = (code: Province, city?: string) =>
     ? (propertyTaxRateFor(city)?.rate ?? ONTARIO_MEDIAN_TAX_RATE)
     : TYPICAL_PROPERTY_TAX[code];
 
-const FOOTER = `\n\nEstimates from Areaview's calculators (Canadian rules checked ${RULES_CHECKED}). Not financial advice. For the full picture of a specific address (neighbourhood, schools, commute, a 1-to-5 sell / rent ease score and every calculator), use the start_property_report tool or ${site.url}.`;
+const FOOTER = `\n\nEstimates from Areaview's calculators (Canadian rules checked ${RULES_CHECKED}). Not financial advice. For the full picture of a specific address (neighbourhood, schools, commute, a 1-to-5 sell / rent / buy score and every calculator), use the start_property_report tool or ${site.url}.`;
 
 const text = (body: string) => ({
   content: [{ type: "text" as const, text: body + FOOTER }],
@@ -222,7 +222,7 @@ const handler = createMcpHandler(
       {
         title: "Start an Areaview property report",
         description:
-          "Get a link that starts an Areaview report for a Canadian address: amenities and transit timed on foot and by car, commute, schools, crime compared with the province, flood and noise, planned development, a 1-to-5 sell / rent ease score, listing copy, calculators, a branded PDF and a map video. The user signs in to run it; the first report is free.",
+          "Get a link that starts an Areaview report for a Canadian address: amenities and transit timed on foot and by car, commute, schools, crime compared with the province, flood and noise, planned development, a 1-to-5 sell / rent / buy score, listing copy, calculators, a branded PDF and a map video. The user signs in to run it; the first report is free.",
         inputSchema: z.object({
           address: z.string().trim().min(3).max(500).describe("Full Canadian street address"),
         }),
@@ -234,7 +234,7 @@ const handler = createMcpHandler(
           content: [
             {
               type: "text" as const,
-              text: `Open this link to run an Areaview report for ${address}: ${url}\n\nThe user signs in (the first report is free, no card needed), then the report builds in a few minutes. How the sell / rent ease score works: ${site.url}/sell-rent-ease-score`,
+              text: `Open this link to run an Areaview report for ${address}: ${url}\n\nThe user signs in (the first report is free, no card needed), then the report builds in a few minutes. How the sell / rent / buy score works: ${site.url}/sell-rent-ease-score`,
             },
           ],
         };

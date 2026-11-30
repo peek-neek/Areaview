@@ -59,7 +59,7 @@ export const AUDIENCES = {
     questions: [
       {
         q: "Is it worth my time?",
-        a: "The sell ease score rates the location and price point from 1 (hard) to 5 (very easy), with the fact and weight behind every factor. A hard sell shows up before you've spent an evening on it.",
+        a: "The sell / rent / buy score rates the location and price point from 1 (hard) to 5 (very easy), with the fact and weight behind every factor. A hard sell shows up before you've spent an evening on it.",
       },
       {
         q: "What will the seller push back on?",
@@ -138,7 +138,7 @@ export const AUDIENCES = {
     faqs: [
       {
         q: "How do I know if a listing will be hard to sell?",
-        a: "Run the address before the appointment. The sell / rent ease score weighs daily errands, transit, commute, schools, safety, flood and noise, planned projects and, once you enter a list price, the income a buyer needs to afford it. Each factor shows its fact, so you can see exactly what holds the property back. It scores location and price point only, never condition or recent sales.",
+        a: "Run the address before the appointment. The sell / rent / buy score weighs daily errands, transit, commute, schools, safety, flood and noise, planned projects and, once you enter a list price, the income a buyer needs to afford it. Each factor shows its fact, so you can see exactly what holds the property back. It scores location and price point only, never condition or recent sales.",
       },
       {
         q: "Can I run a report before I've signed the listing?",
@@ -302,7 +302,7 @@ export const AUDIENCES = {
     questions: [
       {
         q: "Will tenants want to live here?",
-        a: "The rent ease score weighs what tenants ask about first: groceries and errands on foot, the nearest rapid transit, and the rush-hour commute downtown. Every factor shows its fact.",
+        a: "The sell / rent / buy score weighs what tenants ask about first: groceries and errands on foot, the nearest rapid transit, and the rush-hour commute downtown. Every factor shows its fact.",
       },
       {
         q: "Will the numbers work?",
@@ -316,7 +316,7 @@ export const AUDIENCES = {
     chapters: [
       {
         id: "rent-ease",
-        name: "Rent ease",
+        name: "Sell / rent / buy score",
         title: "How easy will it be to rent? One number, with the reasons.",
         body: "Errands, transit, commute, schools, safety, flood and noise and planned investment roll up into one 1-to-5 rating for each travel mode, so you can see whether a car-free tenant would be well served.",
         points: [
@@ -381,7 +381,7 @@ export const AUDIENCES = {
     faqs: [
       {
         q: "How do I know if a property will rent easily?",
-        a: "The sell / rent ease score rates the location from 1 (hard) to 5 (very easy). It weighs daily errands, transit, commute, schools, safety, flood and noise and planned projects, and switches between walking and driving so you can judge it for a tenant without a car.",
+        a: "The sell / rent / buy score rates the location from 1 (hard) to 5 (very easy). It weighs daily errands, transit, commute, schools, safety, flood and noise and planned projects, and switches between walking and driving so you can judge it for a tenant without a car.",
       },
       {
         q: "What does the rental calculator show?",

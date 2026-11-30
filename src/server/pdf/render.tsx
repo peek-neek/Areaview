@@ -205,7 +205,7 @@ function sectionsFor(
       id: "scores",
       title: "Scores explained",
       description:
-        "Sell / rent ease and every section score, with what each measures",
+        "The sell / rent / buy score and every section score, with what each measures",
       icon: TrophyIcon,
       show: true,
       page: (n) => <ScoresPage d={d} n={n} />,
@@ -214,7 +214,7 @@ function sectionsFor(
       id: "overview",
       title: "Overview",
       description:
-        "Every factor behind the sell / rent ease, closest essentials",
+        "Every factor behind the sell / rent / buy score, closest essentials",
       icon: GaugeIcon,
       show: true,
       page: (n) => <OverviewPage d={d} n={n} />,

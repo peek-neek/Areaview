@@ -15,7 +15,7 @@ const QUESTIONS = [
     icon: SignpostIcon,
     tag: "Selling",
     q: "Will it sell, and how hard will it be?",
-    a: "A 1-to-5 sell ease score built from errands, transit, commute, schools, safety, flood and noise, planned projects and the income a buyer needs at the list price. You see what helps most and what holds it back, before you book the appointment.",
+    a: "A 1-to-5 sell / rent / buy score built from errands, transit, commute, schools, safety, flood and noise, planned projects and the income a buyer needs at the list price. You see what helps most and what holds it back, before you book the appointment.",
     href: "/for/listing-agents",
     cta: "For listing agents",
   },

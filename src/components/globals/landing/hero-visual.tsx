@@ -109,7 +109,7 @@ export function HeroVisual() {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-[11px] font-medium tracking-wide text-foreground/50 uppercase">
-                  Sell / rent ease
+                  Sell / rent / buy
                 </p>
                 <p className="text-sm font-semibold">{level.label}, 4 of 5</p>
               </div>

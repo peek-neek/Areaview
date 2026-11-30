@@ -455,7 +455,7 @@ export function ScoresPage({ d, n }: { d: PdfData; n: number }) {
         >
           <IconChip icon={TrophyIcon} color={C.accent} size={18} />
           <Text style={[s.h3, { marginBottom: 0 }]}>
-            How easy the location and price make it to sell or rent
+            How easy the location and price make it to sell, rent or buy
           </Text>
         </View>
         <Text style={[s.small, { marginBottom: 8 }]}>
@@ -795,7 +795,7 @@ export function OverviewPage({ d, n }: { d: PdfData; n: number }) {
         number={n}
         eyebrow="Overview"
         title="The location at a glance"
-        lede="Every factor behind the sell / rent ease score for walking and driving, and the closest everyday places. Page 2 explains the scores."
+        lede="Every factor behind the sell / rent / buy score for walking and driving, and the closest everyday places. Page 2 explains the scores."
       />
 
       {d.insights?.headline ? (
@@ -816,7 +816,7 @@ export function OverviewPage({ d, n }: { d: PdfData; n: number }) {
       {factorIds.length > 0 && (
         <>
           <H2 icon={TrophyIcon} color={C.accent}>
-            Sell / rent ease, factor by factor
+            Sell / rent / buy score, factor by factor
           </H2>
           <Card style={{ padding: 0 }}>
             <View

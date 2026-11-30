@@ -248,7 +248,7 @@ export const SAMPLE_COMPARE = {
     { street: "42 Lakeview Road", place: "Oakville, ON", price: 1_289_000 },
   ],
   rows: [
-    { label: "Sell / rent ease", values: { walk: [4.2, 3.6], drive: [4.4, 4.1] }, better: "high", unit: "/ 5" },
+    { label: "Sell / rent / buy score", values: { walk: [4.2, 3.6], drive: [4.4, 4.1] }, better: "high", unit: "/ 5" },
     { label: "Groceries", values: { walk: [7, 16], drive: [2, 4] }, better: "low", unit: "min" },
     { label: "Oakville GO", values: { walk: [18, 31], drive: [5, 8] }, better: "low", unit: "min" },
     { label: "Nearest elementary", values: { walk: [8, 5], drive: [2, 1] }, better: "low", unit: "min" },

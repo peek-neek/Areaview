@@ -353,15 +353,15 @@ export const reportSections: ReportSection[] = [
 export const faqs = [
   {
     q: "What exactly do I get for each address?",
-    a: `A full location report (amenities timed on foot and by car, commute and transit, nearby schools (with EQAO results in Ontario), crime, flood, noise and air quality, housing mix and planned development), a sell / rent ease score, ready-to-post marketing copy, a showing playbook, 13 calculators, a downloadable PDF, a 30-second map video for Reels, TikTok and Stories, a view-only link to share with clients, and an AI chat that can answer anything the report doesn't cover. You can also put any two reports side by side to compare them.`,
+    a: `A full location report (amenities timed on foot and by car, commute and transit, nearby schools (with EQAO results in Ontario), crime, flood, noise and air quality, housing mix and planned development), a sell / rent / buy score, ready-to-post marketing copy, a showing playbook, 13 calculators, a downloadable PDF, a 30-second map video for Reels, TikTok and Stories, a view-only link to share with clients, and an AI chat that can answer anything the report doesn't cover. You can also put any two reports side by side to compare them.`,
   },
   {
-    q: "How can I tell if a property will be easy to sell or rent?",
-    a: "Every report gives the address a sell / rent ease score from 1 (hard) to 5 (very easy). It weighs daily errands, transit, commute, schools, safety, flood and noise, planned projects nearby and, once you enter a list price, the income a buyer needs to afford it. Each factor shows the fact behind it and how much it counts, so you can see what helps most and what holds the property back. It scores location and price point only: it never guesses at condition or compares the price with recent sales.",
+    q: "How can I tell if a property will be easy to sell, rent or buy?",
+    a: "Every report gives the address a sell / rent / buy score from 1 (hard) to 5 (very easy). It weighs daily errands, transit, commute, schools, safety, flood and noise, planned projects nearby and, once you enter a list price, the income a buyer needs to afford it. Each factor shows the fact behind it and how much it counts, so you can see what helps most and what holds the property back. It scores location and price point only: it never guesses at condition or compares the price with recent sales.",
   },
   {
     q: "Can I check a property before I take the listing?",
-    a: "Yes. Type the address before the listing appointment and you'll see the ease score, the highlights, the watch-outs and the neighbourhood facts in a few minutes. If it's a hard sell, you know why before you commit your time, and you walk in with the research to set the seller's expectations. Your first address is free.",
+    a: "Yes. Type the address before the listing appointment and you'll see the sell / rent / buy score, the highlights, the watch-outs and the neighbourhood facts in a few minutes. If it's a hard sell, you know why before you commit your time, and you walk in with the research to set the seller's expectations. Your first address is free.",
   },
   {
     q: "Does it help with buyer clients and investors?",
