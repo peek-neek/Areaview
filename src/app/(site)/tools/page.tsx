@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ArrowRightIcon, CalculatorIcon } from "lucide-react";
 import Link from "next/link";
 import { cn } from "cn";
-import { site } from "@/components/globals/homepage/content";
+import { canadaAlternates, site } from "@/components/globals/homepage/content";
 import { toolsNav } from "@/components/globals/homepage/nav";
 import { RelatedPages } from "@/components/globals/landing/audience-page";
 import { FinalCta } from "@/components/globals/landing/final-cta";
@@ -16,7 +16,7 @@ const description =
 export const metadata: Metadata = {
   title: { absolute: `${title} | ${site.name}` },
   description,
-  alternates: { canonical: "/tools" },
+  alternates: canadaAlternates("/tools"),
   openGraph: { type: "website", siteName: site.name, locale: "en_CA", title, description, url: "/tools" },
   twitter: { card: "summary_large_image", title, description },
 };

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { site } from "@/components/globals/homepage/content";
+import { CANADA, canadaAlternates, site } from "@/components/globals/homepage/content";
 import { RelatedPages } from "@/components/globals/landing/audience-page";
 import { FinalCta } from "@/components/globals/landing/final-cta";
 import { JsonLd } from "@/components/globals/landing/json-ld";
@@ -20,7 +20,7 @@ const description =
 export const metadata: Metadata = {
   title: { absolute: `${title} | ${site.name}` },
   description,
-  alternates: { canonical: path },
+  alternates: canadaAlternates(path),
   openGraph: { type: "website", siteName: site.name, locale: "en_CA", title, description, url: path },
   twitter: { card: "summary_large_image", title, description },
 };
@@ -70,6 +70,7 @@ const jsonLd = {
   url: `${site.url}${path}`,
   inLanguage: "en-CA",
   about: { "@id": `${site.url}/#organization` },
+  spatialCoverage: CANADA,
 };
 
 export default function AiPage() {

@@ -6,6 +6,7 @@
 import { createMcpHandler } from "mcp-handler";
 import { z } from "zod";
 import { site } from "@/components/globals/homepage/content";
+import { createRateLimiter } from "@/server/rate-limit";
 import { maxAffordable, incomeToQualify } from "@/lib/finance/affordability";
 import { DEFAULTS } from "@/lib/finance/defaults";
 import { rentalAnalysis } from "@/lib/finance/investing";
@@ -245,4 +246,46 @@ const handler = createMcpHandler(
   },
 );
 
-export { handler as GET, handler as POST };
+/**
+ * Limits for this public, unauthenticated endpoint. Calls from ChatGPT and
+ * Claude arrive from their servers, so many real users can share one IP:
+ * the per-IP limit is generous, and a ceiling per server instance caps a
+ * flood however it's spread. Counters are in memory per instance (see
+ * server/rate-limit), which is enough for cheap, pure calculations.
+ */
+const perIp = createRateLimiter("mcp:ip", [
+  { limit: 120, windowMs: 60_000 },
+  { limit: 2_000, windowMs: 60 * 60_000 },
+]);
+const perInstance = createRateLimiter("mcp:all", [{ limit: 3_000, windowMs: 60_000 }]);
+
+const clientIp = (req: Request) =>
+  req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+  req.headers.get("x-real-ip")?.trim() ||
+  "unknown";
+
+/** A JSON-RPC error with HTTP 429, so MCP clients can back off and retry. */
+function tooMany(retryAfterMs: number) {
+  const seconds = Math.max(1, Math.ceil(retryAfterMs / 1000));
+  return Response.json(
+    {
+      jsonrpc: "2.0",
+      id: null,
+      error: {
+        code: -32000,
+        message: `Too many requests to Areaview's MCP server. Try again in ${seconds} s.`,
+      },
+    },
+    { status: 429, headers: { "Retry-After": String(seconds) } },
+  );
+}
+
+async function limited(req: Request) {
+  const ip = perIp.check(clientIp(req));
+  if (!ip.success) return tooMany(ip.retryAfterMs);
+  const all = perInstance.check("all");
+  if (!all.success) return tooMany(all.retryAfterMs);
+  return handler(req);
+}
+
+export { limited as GET, limited as POST };

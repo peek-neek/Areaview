@@ -88,7 +88,7 @@ export const TOOLS: Tool[] = [
     slug: "land-transfer-tax-calculator",
     calculator: "landTransfer",
     name: "Land transfer tax",
-    metaTitle: "Land Transfer Tax Calculator for Every Province",
+    metaTitle: "Land Transfer Tax Calculator for Every Canadian Province",
     metaDescription:
       "Free land transfer tax calculator for every Canadian province, with first-time buyer relief and the municipal tax in Toronto and Montréal.",
     h1: "Land transfer tax calculator",
@@ -117,7 +117,7 @@ export const TOOLS: Tool[] = [
     slug: "mortgage-affordability-calculator",
     calculator: "affordability",
     name: "Mortgage affordability",
-    metaTitle: "Mortgage Affordability Calculator with the Stress Test",
+    metaTitle: "Canadian Mortgage Affordability Calculator (Stress Test)",
     metaDescription:
       "How much house can a buyer afford in Canada? Free affordability calculator with the mortgage stress test and the GDS and TDS limits, from household income, debts and down payment.",
     h1: "Mortgage affordability calculator",
@@ -175,7 +175,7 @@ export const TOOLS: Tool[] = [
     slug: "rental-property-calculator",
     calculator: "rental",
     name: "Rental property",
-    metaTitle: "Rental Property Calculator: Cash Flow and Cap Rate",
+    metaTitle: "Rental Property Calculator for Canada: Cash Flow, Cap Rate",
     metaDescription:
       "Will a rental property cash flow? Free calculator for Canadian investors: monthly cash flow, cap rate and cash-on-cash return, with vacancy, maintenance, management and Canadian mortgage rules.",
     h1: "Rental property calculator",

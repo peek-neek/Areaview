@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ArrowRightIcon, CheckIcon } from "lucide-react";
 import Link from "next/link";
-import { site } from "@/components/globals/homepage/content";
+import { CANADA, canadaAlternates, site } from "@/components/globals/homepage/content";
 import { StandaloneCalculators } from "@/components/globals/report/calculators/standalone-calculators";
 import { Button } from "@/components/ui/button";
 import { RULES_CHECKED } from "@/lib/finance/ontario-rules";
@@ -19,7 +19,7 @@ export function toolMetadata(t: Tool): Metadata {
   return {
     title: { absolute: `${t.metaTitle} | ${site.name}` },
     description: t.metaDescription,
-    alternates: { canonical: url },
+    alternates: canadaAlternates(url),
     openGraph: {
       type: "website",
       siteName: site.name,
@@ -126,6 +126,7 @@ export function ToolPage({ tool: t }: { tool: Tool }) {
         operatingSystem: "Web",
         inLanguage: "en-CA",
         isAccessibleForFree: true,
+        areaServed: CANADA,
         offers: { "@type": "Offer", price: 0, priceCurrency: "CAD" },
         publisher: { "@id": `${site.url}/#organization` },
       },

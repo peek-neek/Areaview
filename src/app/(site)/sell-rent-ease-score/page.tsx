@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import * as motion from "motion/react-client";
 import { AddressSearch } from "@/components/globals/homepage/address-search";
-import { site } from "@/components/globals/homepage/content";
+import { CANADA, canadaAlternates, site } from "@/components/globals/homepage/content";
 import { RelatedPages } from "@/components/globals/landing/audience-page";
 import { Faq } from "@/components/globals/landing/faq";
 import { FinalCta } from "@/components/globals/landing/final-cta";
@@ -25,7 +25,7 @@ const description =
 export const metadata: Metadata = {
   title: { absolute: `${title} | ${site.name}` },
   description,
-  alternates: { canonical: path },
+  alternates: canadaAlternates(path),
   openGraph: { type: "article", siteName: site.name, locale: "en_CA", title, description, url: path },
   twitter: { card: "summary_large_image", title, description },
 };
@@ -136,6 +136,7 @@ const jsonLd = {
       inLanguage: "en-CA",
       image: `${site.url}/opengraph-image`,
       author: { "@id": `${site.url}/#organization` },
+      spatialCoverage: CANADA,
       publisher: { "@id": `${site.url}/#organization` },
     },
     {

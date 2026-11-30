@@ -47,7 +47,7 @@ export const AUDIENCES = {
   "listing-agents": {
     slug: "listing-agents",
     label: "Listing agents",
-    metaTitle: "Is This Listing Worth Taking? Reports for Listing Agents",
+    metaTitle: "Is This Listing Worth Taking? For Canadian Listing Agents",
     metaDescription:
       "Check any Canadian address before the listing appointment. See how easy it will be to sell and why, then walk in with the neighbourhood research, compliant listing copy, a branded PDF and a map video.",
     eyebrow: "For listing agents",
@@ -158,7 +158,7 @@ export const AUDIENCES = {
   "buyer-agents": {
     slug: "buyer-agents",
     label: "Buyer agents",
-    metaTitle: "Is It a Good Buy? Property Reports for Buyer Agents",
+    metaTitle: "Is It a Good Buy? Reports for Canadian Buyer Agents",
     metaDescription:
       "Check any Canadian home before your buyer falls for it: crime compared with the province, highway and rail distances, flood regulation, commute, schools, affordability and closing costs, and two homes side by side.",
     eyebrow: "For buyer agents",

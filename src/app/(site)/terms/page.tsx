@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { legal, site } from "@/components/globals/homepage/content";
+import { canadaAlternates, legal, site } from "@/components/globals/homepage/content";
 import { ContactEmail, LegalPage, type LegalSection } from "@/components/globals/legal/legal-page";
 
 const description = `The terms for using ${site.name}: accounts, plans and billing, AI-generated content, data accuracy and your responsibilities.`;
@@ -8,7 +8,7 @@ const description = `The terms for using ${site.name}: accounts, plans and billi
 export const metadata: Metadata = {
   title: "Terms of Service",
   description,
-  alternates: { canonical: "/terms" },
+  alternates: canadaAlternates("/terms"),
   openGraph: { type: "website", siteName: site.name, locale: "en_CA", title: "Terms of Service", description, url: "/terms" },
 };
 

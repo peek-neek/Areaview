@@ -3,7 +3,7 @@ import { ArrowRightIcon } from "lucide-react";
 import * as motion from "motion/react-client";
 import Link from "next/link";
 import { AddressSearch } from "@/components/globals/homepage/address-search";
-import { site } from "@/components/globals/homepage/content";
+import { CANADA, canadaAlternates, site } from "@/components/globals/homepage/content";
 import { Button } from "@/components/ui/button";
 import { type Audience, audienceList } from "./audiences";
 import { Chapter } from "./chapter";
@@ -26,7 +26,7 @@ export function audienceMetadata(a: Audience): Metadata {
   return {
     title: { absolute: `${a.metaTitle} | ${site.name}` },
     description: a.metaDescription,
-    alternates: { canonical: url },
+    alternates: canadaAlternates(url),
     openGraph: {
       type: "website",
       siteName: site.name,
@@ -97,6 +97,8 @@ export function AudiencePage({ audience: a }: { audience: Audience }) {
         inLanguage: "en-CA",
         isPartOf: { "@type": "WebSite", name: site.name, url: site.url },
         about: { "@id": `${site.url}/#organization` },
+        spatialCoverage: CANADA,
+        audience: { "@type": "Audience", audienceType: a.label, geographicArea: CANADA },
       },
       {
         "@type": "BreadcrumbList",

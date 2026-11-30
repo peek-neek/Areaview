@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { legal, site } from "@/components/globals/homepage/content";
+import { canadaAlternates, legal, site } from "@/components/globals/homepage/content";
 import { ContactEmail, LegalPage, type LegalSection } from "@/components/globals/legal/legal-page";
 import {
   Table,
@@ -16,7 +16,7 @@ const description = `How ${site.name} collects, uses and protects personal infor
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description,
-  alternates: { canonical: "/privacy" },
+  alternates: canadaAlternates("/privacy"),
   openGraph: { type: "website", siteName: site.name, locale: "en_CA", title: "Privacy Policy", description, url: "/privacy" },
 };
 

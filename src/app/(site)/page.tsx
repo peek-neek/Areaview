@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { faqs, pricingPlans, site } from "@/components/globals/homepage/content";
+import { CANADA, canadaAlternates, faqs, pricingPlans, site } from "@/components/globals/homepage/content";
 import { Compliance } from "@/components/globals/landing/compliance";
 import { Faq } from "@/components/globals/landing/faq";
 import { Features } from "@/components/globals/landing/features";
@@ -13,14 +13,14 @@ import { Sources } from "@/components/globals/landing/sources";
 
 // The hook first: Google shows roughly the first 60 characters of the title
 // and 155 of the description.
-const title = "Will It Sell or Rent? Property Reports for Canadian Realtors";
+const title = "Is This Property Worth Your Time? Reports for Canadian Realtors";
 const description =
-  "See if a property is worth your time. Type any Canadian address and see how easy it will be to sell, rent or buy, with the reasons. Then get neighbourhood research, compliant listing copy, rental and rent vs buy numbers, a branded PDF and a map video in minutes.";
+  "Type any Canadian address and see how easy it will be to sell, rent or buy, with the reasons. Then get neighbourhood research, compliant listing copy, rental and rent vs buy numbers, a branded PDF and a map video in minutes.";
 
 export const metadata: Metadata = {
   title: { absolute: `${title} | ${site.name}` },
   description,
-  alternates: { canonical: "/" },
+  alternates: canadaAlternates("/"),
   // Images come from src/app/opengraph-image.tsx.
   openGraph: { type: "website", siteName: site.name, locale: "en_CA", title, description, url: "/" },
   twitter: { card: "summary_large_image", title, description },
@@ -38,6 +38,9 @@ const jsonLd = {
       url: site.url,
       // Raster, at least 112px: what Google accepts for a logo.
       logo: `${site.url}/icon/512`,
+      // Canadian business, Canadian data: region only, no street address.
+      areaServed: CANADA,
+      address: { "@type": "PostalAddress", addressRegion: "ON", addressCountry: "CA" },
     },
     {
       "@type": "WebSite",
@@ -59,7 +62,7 @@ const jsonLd = {
         "@type": "Audience",
         audienceType: "Realtors and real estate agents",
       },
-      areaServed: { "@type": "Country", name: "Canada" },
+      areaServed: CANADA,
       offers: pricingPlans.map((plan) => ({
         "@type": "Offer",
         name: plan.name,

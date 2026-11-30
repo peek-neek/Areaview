@@ -13,6 +13,19 @@ export const site = {
       : "http://localhost:3000"),
 };
 
+/**
+ * Canonical plus hreflang for a page: every page is for English-speaking
+ * Canada (en-CA), which tells search engines to show it to Canadian
+ * searchers. x-default points at the same page for everyone else.
+ */
+export const canadaAlternates = (path: string) => ({
+  canonical: path,
+  languages: { "en-CA": path, "x-default": path },
+});
+
+/** Schema.org: the only country Areaview's data covers. */
+export const CANADA = { "@type": "Country", name: "Canada" } as const;
+
 /** Who runs Areaview, for the privacy policy and terms. */
 export const legal = {
   operator: "Areaview",
@@ -365,6 +378,10 @@ export const faqs = [
   {
     q: "Can I put my own branding on it?",
     a: "On Pro, your logo or headshot, brokerage and contact details go on every page of the PDF and on the closing card of the map video. Other plans carry Areaview's branding.",
+  },
+  {
+    q: "Does Areaview work for properties outside Canada?",
+    a: "No. Areaview is built for Canadian real estate agents and Canadian addresses only. The address search only suggests Canadian addresses, the data comes from Canadian sources, and the calculators and listing copy follow Canadian rules. See what each province includes on the Coverage across Canada page.",
   },
   {
     q: "Which areas do you cover?",
