@@ -21,7 +21,10 @@ const description = `${site.tagline}. Branded, data-backed property reports for 
 
 // Defaults for every page; pages override title, description and robots.
 // Icons and the OG image come from the file conventions in this folder
-// (icon.tsx, apple-icon.tsx, opengraph-image.tsx, manifest.ts).
+// (icon.tsx, apple-icon.tsx, opengraph-image.tsx, manifest.ts). favicon.ico
+// is a static copy of the mark (16/32/48 px, built from /icon/48) for
+// browsers and crawlers that only ask for /favicon.ico; rebuild it if the
+// mark changes.
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: { default: site.name, template: `%s | ${site.name}` },
