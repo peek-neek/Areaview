@@ -118,6 +118,27 @@ export const AMENITY_CATEGORIES = [
     color: "#0891b2",
     match: "primary",
   },
+  // Family doctors and walk-in clinics: what buyers ask about, beyond hospitals.
+  // Found by name (AMENITY_TEXT_QUERIES): the doctor and medical_clinic types
+  // are mostly therapists and physio.
+  {
+    id: "doctors",
+    label: "Doctors & clinics",
+    featured: true,
+    types: [],
+    radius: 2000,
+    color: "#0369a1",
+    match: "primary",
+  },
+  {
+    id: "dentists",
+    label: "Dentists",
+    featured: false,
+    types: ["dentist", "dental_clinic"],
+    radius: 1500,
+    color: "#0ea5e9",
+    match: "primary",
+  },
   {
     id: "childcare",
     label: "Child care",
@@ -253,12 +274,118 @@ export const AMENITY_CATEGORIES = [
     color: "#334155",
     match: "primary",
   },
+  {
+    id: "convenience",
+    label: "Convenience stores",
+    featured: false,
+    types: ["convenience_store"],
+    radius: 800,
+    color: "#ca8a04",
+    match: "primary",
+  },
+  {
+    id: "bakeries",
+    label: "Bakeries & specialty food",
+    featured: false,
+    types: ["bakery", "butcher_shop", "deli", "farmers_market"],
+    radius: 1500,
+    color: "#92400e",
+    match: "primary",
+  },
+  {
+    id: "playgrounds",
+    label: "Playgrounds",
+    featured: false,
+    types: ["playground"],
+    radius: 1500,
+    color: "#f59e0b",
+    match: "primary",
+  },
+  {
+    id: "recreation",
+    label: "Pools, rinks & sports",
+    featured: false,
+    types: ["swimming_pool", "ice_skating_rink", "sports_complex", "athletic_field"],
+    radius: 3000,
+    color: "#1d4ed8",
+    match: "primary",
+  },
+  {
+    id: "trails",
+    label: "Trails & nature",
+    featured: false,
+    types: ["hiking_area", "nature_preserve", "beach"],
+    radius: 5000,
+    color: "#15803d",
+    match: "primary",
+  },
+  {
+    // Vets only: pet_store results are mostly puppy-seller listings.
+    id: "vets",
+    label: "Vets",
+    featured: false,
+    types: ["veterinary_care"],
+    radius: 3000,
+    color: "#a21caf",
+    match: "primary",
+  },
+  {
+    id: "evCharging",
+    label: "EV charging",
+    featured: false,
+    types: ["electric_vehicle_charging_station"],
+    radius: 2000,
+    color: "#059669",
+    match: "primary",
+  },
+  // Student rental demand, for investor clients. Found by name: the
+  // university type alone returns offices and campus buildings.
+  {
+    id: "universities",
+    label: "Colleges & universities",
+    featured: false,
+    types: [],
+    radius: 10000,
+    color: "#4338ca",
+    match: "primary",
+  },
+  {
+    // Found by name: the laundry type is mostly dry cleaners.
+    id: "laundromats",
+    label: "Laundromats",
+    featured: false,
+    types: [],
+    radius: 2500,
+    color: "#0d9488",
+    match: "primary",
+  },
+  // Distance to a fire hall can affect home insurance premiums.
+  {
+    id: "fireStations",
+    label: "Fire stations",
+    featured: false,
+    types: ["fire_station"],
+    radius: 5000,
+    color: "#dc2626",
+    match: "primary",
+  },
+  // No place type picks these out, so they're found by name: see
+  // AMENITY_TEXT_QUERIES. ServiceOntario only for Ontario addresses.
+  {
+    id: "governmentServices",
+    label: "ServiceOntario & Service Canada",
+    featured: false,
+    types: [],
+    radius: 15000,
+    color: "#475569",
+    match: "any",
+  },
   // All faiths in one neutral category: an amenity, never a buyer signal.
   {
     id: "worship",
     label: "Places of worship",
     featured: false,
-    types: ["church", "hindu_temple", "mosque", "synagogue"],
+    types: ["church", "hindu_temple", "mosque", "synagogue", "buddhist_temple"],
     radius: 2000,
     color: "#57534e",
     match: "primary",
@@ -274,6 +401,82 @@ export const amenityCategoryIds = AMENITY_CATEGORIES.map((c) => c.id) as [
   AmenityCategoryId,
   ...AmenityCategoryId[],
 ];
+
+export type AmenityTextQuery = {
+  query: string;
+  /** Only places of this Google type (Text Search's includedType). */
+  type?: string;
+  /** Keep places whose name matches (the search itself is fuzzy). */
+  name?: RegExp;
+  /** Keep places whose primary type is one of these. */
+  primaryTypes?: readonly string[];
+  /** Only for addresses in these provinces (two-letter codes). */
+  provinces?: readonly string[];
+};
+
+/**
+ * Categories found by name with Text Search instead of by place type, where
+ * the type alone returns mostly the wrong places. Every query that applies
+ * runs, and the results are merged nearest first.
+ */
+export const AMENITY_TEXT_QUERIES: Partial<
+  Record<AmenityCategoryId, readonly AmenityTextQuery[]>
+> = {
+  doctors: [
+    {
+      query: "walk-in clinic family doctor",
+      primaryTypes: ["doctor", "medical_clinic", "medical_center", "health"],
+    },
+  ],
+  universities: [{ query: "university college campus", type: "university" }],
+  laundromats: [
+    { query: "laundromat coin laundry", name: /laund|coin|wash/i },
+  ],
+  governmentServices: [
+    { query: "ServiceOntario", name: /service\s?ontario/i, provinces: ["ON"] },
+    { query: "Service Canada Centre", name: /service\s?canada/i },
+  ],
+};
+
+/**
+ * Filters on any category's results, for types where Google lists junk
+ * (user-dropped pins, companies named after the type).
+ */
+export const AMENITY_FILTERS: Partial<
+  Record<AmenityCategoryId, { minReviews?: number; name?: RegExp }>
+> = {
+  vets: { minReviews: 1 },
+  trails: { minReviews: 5 },
+  universities: { minReviews: 1 },
+  fireStations: { name: /\b(station|hall)\b/i },
+  playgrounds: { name: /play|tot lot|splash/i },
+};
+
+/**
+ * Categories added in December 2026. Reports list them, but the amenities
+ * score and the overview's averages leave them out, so scores stay
+ * comparable with reports made before them and rural addresses aren't
+ * marked down for a university or ServiceOntario 10 km away.
+ */
+const UNSCORED_AMENITY_IDS = new Set<AmenityCategoryId>([
+  "doctors",
+  "dentists",
+  "convenience",
+  "bakeries",
+  "playgrounds",
+  "recreation",
+  "trails",
+  "vets",
+  "evCharging",
+  "universities",
+  "laundromats",
+  "fireStations",
+  "governmentServices",
+]);
+
+export const SCORED_AMENITY_CATEGORIES = AMENITY_CATEGORIES.filter(
+  (c) => !UNSCORED_AMENITY_IDS.has(c.id),
+);
 
 const placePhotoSchema = z.object({
   /** Places photo resource name, served via our place-photo route. */

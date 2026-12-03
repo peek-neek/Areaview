@@ -1,13 +1,20 @@
 // Runs inside the Trigger.dev "amenities" task.
 import {
   AMENITY_CATEGORIES,
+  AMENITY_FILTERS,
+  AMENITY_TEXT_QUERIES,
   type AmenitiesData,
+  type AmenityTextQuery,
   type NearbyPlace,
   SECTION_KEYS,
 } from "../../lib/report-sections";
 import { estimateMinutes } from "../../lib/travel";
 import { distanceMeters, type LatLng } from "../geo";
-import { type NearbyResult, searchNearby } from "../google-places";
+import {
+  type NearbyResult,
+  searchNearby,
+  searchTextNearby,
+} from "../google-places";
 import { RoutesUnavailableError, routeMatrix } from "../google-routes";
 import { reportStore } from "../report-store";
 
@@ -65,6 +72,67 @@ export async function withTravelTimes(
   });
 }
 
+/**
+ * Up to PER_CATEGORY places per amenity category around `origin`, nearest
+ * first. `province` (two-letter code) picks province-only name searches,
+ * such as ServiceOntario.
+ */
+export async function findAmenities(origin: LatLng, province: string | null) {
+  // Places found by name (e.g. ServiceOntario), for categories where a type
+  // alone finds the wrong places: every query that applies to this province,
+  // merged, nearest first.
+  const byName = async (queries: readonly AmenityTextQuery[], radius: number) => {
+    const applicable = queries.filter(
+      (q) => !q.provinces || (province != null && q.provinces.includes(province)),
+    );
+    const results = await Promise.all(
+      applicable.map((q) =>
+        searchTextNearby({ ...origin, query: q.query, type: q.type, radius }).then(
+          (places) =>
+            places.filter(
+              (p) =>
+                (!q.name || q.name.test(p.name)) &&
+                (!q.primaryTypes ||
+                  (p.primaryType != null && q.primaryTypes.includes(p.primaryType))),
+            ),
+        ),
+      ),
+    );
+    const unique = new Map(results.flat().map((p) => [p.id, p]));
+    return [...unique.values()].sort(
+      (a, b) => distanceMeters(origin, a) - distanceMeters(origin, b),
+    );
+  };
+
+  const found = await Promise.all(
+    AMENITY_CATEGORIES.map((category) => {
+      const queries = AMENITY_TEXT_QUERIES[category.id];
+      const filter = AMENITY_FILTERS[category.id];
+      const search = queries
+        ? byName(queries, category.radius)
+        : searchNearby({
+            ...origin,
+            types: category.types,
+            radius: category.radius,
+            match: category.match,
+            // Fetch extra: strict primary-type filtering and the category's
+            // filters can drop some results.
+            maxResults: category.match === "primary" || filter ? 20 : PER_CATEGORY,
+          });
+      return search.then((places) =>
+        places
+          .filter(
+            (p) =>
+              (!filter?.minReviews || (p.ratingCount ?? 0) >= filter.minReviews) &&
+              (!filter?.name || filter.name.test(p.name)),
+          )
+          .slice(0, PER_CATEGORY),
+      );
+    }),
+  );
+  return found;
+}
+
 export async function extractAmenities(reportId: string) {
   const report = await reportStore.findWithDetails(reportId);
   const { latitude: lat, longitude: lng } = report?.property ?? {};
@@ -72,19 +140,7 @@ export async function extractAmenities(reportId: string) {
     throw new Error("The property's location isn't available yet.");
   }
   const origin = { lat, lng };
-
-  const found = await Promise.all(
-    AMENITY_CATEGORIES.map((category) =>
-      searchNearby({
-        ...origin,
-        types: category.types,
-        radius: category.radius,
-        match: category.match,
-        // Fetch extra: strict primary-type filtering can drop some results.
-        maxResults: category.match === "primary" ? 20 : PER_CATEGORY,
-      }).then((places) => places.slice(0, PER_CATEGORY)),
-    ),
-  );
+  const found = await findAmenities(origin, report?.property?.province ?? null);
 
   // One matrix call per travel mode for every place across all categories.
   const all = found.flat();
