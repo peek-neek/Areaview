@@ -1,0 +1,225 @@
+"use client";
+
+import { useUser } from "@clerk/nextjs";
+import { useMutation } from "@tanstack/react-query";
+import { CircleCheckIcon, HeadphonesIcon } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { useTRPC } from "@/trpc/client";
+
+const CATEGORIES = [
+  ["bug", "Bug"],
+  ["feature", "Feature request"],
+  ["question", "Question"],
+  ["billing", "Billing"],
+  ["other", "Other"],
+] as const;
+type Category = (typeof CATEGORIES)[number][0];
+
+const MIN_DESCRIPTION = 10;
+const MAX_DESCRIPTION = 5000;
+
+/** Header button: a form that emails a bug report, idea or question to us. */
+export function HelpDialog() {
+  const [open, setOpen] = useState(false);
+  // Bumped on each open so the form starts fresh.
+  const [formKey, setFormKey] = useState(0);
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next) setFormKey((k) => k + 1);
+        setOpen(next);
+      }}
+    >
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DialogTrigger
+              render={
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  aria-label="Help & feedback"
+                  className="bg-card dark:border-muted dark:bg-muted dark:hover:bg-accent"
+                />
+              }
+            />
+          }
+        >
+          <HeadphonesIcon aria-hidden />
+        </TooltipTrigger>
+        <TooltipContent>Help & feedback</TooltipContent>
+      </Tooltip>
+      <DialogContent className="sm:max-w-lg">
+        <HelpForm key={formKey} onDone={() => setOpen(false)} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function HelpForm({ onDone }: { onDone: () => void }) {
+  const trpc = useTRPC();
+  const pathname = usePathname();
+  const { user } = useUser();
+  const [name, setName] = useState(user?.fullName ?? "");
+  const [category, setCategory] = useState<Category>("bug");
+  const [description, setDescription] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+
+  const mutation = useMutation(trpc.support.send.mutationOptions());
+
+  if (mutation.isSuccess) {
+    return (
+      <div className="grid gap-4">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <CircleCheckIcon aria-hidden className="size-5 text-primary" />
+            Message sent
+          </DialogTitle>
+          <DialogDescription>
+            Thanks! We read every message and will reply to your account email.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button onClick={onDone}>Done</Button>
+        </DialogFooter>
+      </div>
+    );
+  }
+
+  const nameMissing = name.trim().length === 0;
+  const descriptionLength = description.trim().length;
+  const descriptionInvalid =
+    descriptionLength < MIN_DESCRIPTION || descriptionLength > MAX_DESCRIPTION;
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        setSubmitted(true);
+        if (nameMissing || descriptionInvalid) return;
+        mutation.mutate({ name, category, description, page: pathname });
+      }}
+      className="grid min-w-0 gap-4"
+    >
+      <DialogHeader>
+        <DialogTitle>How can we help?</DialogTitle>
+        <DialogDescription>
+          Report a bug, suggest a feature or ask a question. We&apos;ll reply
+          by email.
+        </DialogDescription>
+      </DialogHeader>
+
+      <Field data-invalid={(submitted && nameMissing) || undefined}>
+        <FieldLabel htmlFor="help-name">Name</FieldLabel>
+        <Input
+          id="help-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={120}
+          autoComplete="name"
+          aria-invalid={(submitted && nameMissing) || undefined}
+        />
+        {submitted && nameMissing && <FieldError>Add your name.</FieldError>}
+      </Field>
+
+      <Field>
+        <FieldLabel id="help-category-label">Category</FieldLabel>
+        <ToggleGroup
+          aria-labelledby="help-category-label"
+          value={[category]}
+          onValueChange={(v) => v[0] && setCategory(v[0] as Category)}
+          variant="outline"
+          size="sm"
+          className="flex-wrap"
+        >
+          {CATEGORIES.map(([value, label]) => (
+            <ToggleGroupItem
+              key={value}
+              value={value}
+              className="px-3 data-pressed:border-primary data-pressed:bg-primary/10 data-pressed:text-primary"
+            >
+              {label}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </Field>
+
+      <Field data-invalid={(submitted && descriptionInvalid) || undefined}>
+        <FieldLabel htmlFor="help-description">Description</FieldLabel>
+        <Textarea
+          id="help-description"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder={
+            category === "bug"
+              ? "What happened, and what did you expect? Which address or report?"
+              : category === "feature"
+                ? "What would you like Areaview to do?"
+                : "Tell us a bit more."
+          }
+          maxLength={MAX_DESCRIPTION}
+          className="min-h-32"
+          aria-invalid={(submitted && descriptionInvalid) || undefined}
+        />
+        {submitted && descriptionInvalid ? (
+          <FieldError>
+            {descriptionLength < MIN_DESCRIPTION
+              ? `Add a few more details (at least ${MIN_DESCRIPTION} characters).`
+              : `Keep it under ${MAX_DESCRIPTION} characters.`}
+          </FieldError>
+        ) : mutation.isError ? (
+          <FieldError>
+            {mutation.error.message || "We couldn't send your message."} Try
+            again in a moment.
+          </FieldError>
+        ) : (
+          <FieldDescription>
+            We&apos;ll include the page you&apos;re on so we can find it.
+          </FieldDescription>
+        )}
+      </Field>
+
+      <DialogFooter>
+        <DialogClose
+          render={<Button variant="outline" type="button" />}
+          disabled={mutation.isPending}
+        >
+          Cancel
+        </DialogClose>
+        <Button type="submit" disabled={mutation.isPending}>
+          {mutation.isPending && <Spinner data-icon="inline-start" />}
+          Send
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}

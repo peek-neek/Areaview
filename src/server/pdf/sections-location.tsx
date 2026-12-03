@@ -1069,7 +1069,10 @@ export function AmenitiesPage({
   const missing = AMENITY_CATEGORIES.filter(
     (c) => (a.categories[c.id] ?? []).length === 0,
   );
-  const all = found.flatMap((c) => a.categories[c.id]);
+  // A place in two categories counts once.
+  const all = [
+    ...new Map(found.flatMap((c) => a.categories[c.id]).map((p) => [p.id, p])).values(),
+  ];
   const rated = all.filter((p) => p.rating != null);
   const avgRating = rated.length
     ? rated.reduce((sum, p) => sum + p.rating!, 0) / rated.length

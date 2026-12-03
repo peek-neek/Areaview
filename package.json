@@ -88,6 +88,7 @@
     "recharts": "^3.8.0",
     "remark-gfm": "^4.0.1",
     "remotion": "4.0.547",
+    "resend": "^6.41.0",
     "server-only": "^0.0.1",
     "shadcn": "^4.23.0",
     "shiki": "^4.6.0",

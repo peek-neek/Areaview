@@ -208,7 +208,7 @@ function RecenterControl({ onClick, away }: { onClick: () => void; away: boolean
 export function PlacesMap({
   home,
   homes,
-  pins,
+  pins: allPins,
   selectedId,
   onSelect,
   className,
@@ -231,6 +231,12 @@ export function PlacesMap({
   className?: string;
 }) {
   const ref = useRef<MapRef>(null);
+  // One pin per place: a place can be in two categories (a clinic under
+  // both Hospitals and Doctors), and two pins on one spot share a key.
+  const pins = useMemo(() => {
+    const seen = new Set<string>();
+    return allPins.filter((p) => !seen.has(p.id) && !!seen.add(p.id));
+  }, [allPins]);
   const bounds = useMemo(
     () => boundsOf([home, ...(homes ?? []), ...pins]),
     [home, homes, pins],
