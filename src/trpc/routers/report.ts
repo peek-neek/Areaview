@@ -52,6 +52,7 @@ import {
 } from "@/server/billing";
 import { recordReportUsage } from "@/server/entitlements";
 import { dashboardSummary } from "@/server/dashboard-summary";
+import { ACTIVITY_RANGE_IDS, DEFAULT_ACTIVITY_RANGE } from "@/lib/activity-range";
 import { createTRPCRouter, protectedProcedure } from "../init";
 
 const token = (max: number) =>
@@ -185,8 +186,10 @@ export const reportRouter = createTRPCRouter({
     reportStore.listForUser(ctx.userId),
   ),
 
-  /** The dashboard home: totals, weekly activity, latest reports, usage. */
-  summary: protectedProcedure.query(({ ctx }) => dashboardSummary(ctx.userId)),
+  /** The dashboard home for a time range: totals, activity, cities, latest reports. */
+  summary: protectedProcedure
+    .input(z.object({ range: z.enum(ACTIVITY_RANGE_IDS).catch(DEFAULT_ACTIVITY_RANGE) }))
+    .query(({ ctx, input }) => dashboardSummary(ctx.userId, input.range)),
 
   byId: protectedProcedure
     .input(z.object({ id: z.string().min(1).max(100) }))
