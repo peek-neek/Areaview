@@ -8,6 +8,7 @@ import {
   TimerIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { useTabSwitchScroll } from "@/hooks/use-tab-switch-scroll";
 import { cn } from "cn";
 import { motion, AnimatePresence } from "motion/react";
 import { notFound, useSearchParams } from "next/navigation";
@@ -368,6 +369,7 @@ function CompareDashboard({
   // Leads belong to a single report: not a comparison tab.
   const tab = requested === "leads" ? "overview" : requested;
   const tabsTopRef = useRef<HTMLDivElement>(null);
+  const scrollOnSwitch = useTabSwitchScroll(tabsTopRef, tab, STICKY_OFFSET);
   const props = { a, b };
 
   const goTo = (next: TabId) => {
@@ -375,15 +377,9 @@ function CompareDashboard({
     if (next === "overview") url.searchParams.delete("tab");
     else url.searchParams.set("tab", next);
     window.history.replaceState(null, "", url);
-    // Only scroll if the reader is already past the tab bar.
-    const marker = tabsTopRef.current;
-    if (marker && marker.getBoundingClientRect().top < STICKY_OFFSET) {
-      window.scrollTo({
-        top:
-          window.scrollY + marker.getBoundingClientRect().top - STICKY_OFFSET,
-        behavior: "instant",
-      });
-    }
+    // Only scroll if the reader is already past the tab bar (once the new
+    // tab is drawn).
+    scrollOnSwitch();
   };
 
   const kinds = Object.values(JOB_KINDS);

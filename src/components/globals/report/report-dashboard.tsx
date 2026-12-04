@@ -23,6 +23,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useTabSwitchScroll } from "@/hooks/use-tab-switch-scroll";
 import { ShortcutsFold } from "./shortcuts-pref";
 import {
   Alert,
@@ -183,6 +184,7 @@ export function ReportDashboard({
   const tab = tabs.some((t) => t.id === requestedTab)
     ? requestedTab
     : (tabs[0]?.id ?? "overview");
+  const scrollOnSwitch = useTabSwitchScroll(tabsTopRef, tab, STICKY_OFFSET);
 
   // Native history API: Next keeps useSearchParams in sync, with no
   // server round trip (the report data is already on the client).
@@ -199,16 +201,9 @@ export function ReportDashboard({
       else setAmenityFilter(focus as AmenityFilter);
       return;
     }
-    // Plain tab switch: only scroll if the reader is already past the tab
-    // bar, back to where the content starts.
-    const marker = tabsTopRef.current;
-    if (marker && marker.getBoundingClientRect().top < STICKY_OFFSET) {
-      window.scrollTo({
-        top:
-          window.scrollY + marker.getBoundingClientRect().top - STICKY_OFFSET,
-        behavior: "instant",
-      });
-    }
+    // Plain tab switch: if the reader is already past the tab bar, back to
+    // where the content starts, once the new tab is drawn.
+    scrollOnSwitch();
   };
 
   const data = getReportSections(report, travel.mode);

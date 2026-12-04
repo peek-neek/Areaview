@@ -387,12 +387,14 @@ export function CalculatorsTab({
   return (
     <div className="space-y-4">
       {/* Same control as the header's Report | Chat and travel modes:
-          one segmented switch per group, the active one filled. */}
+          one segmented switch per group, the active one filled. A switch
+          wider than the screen (phones) scrolls sideways within its own
+          width, like the tab bar, instead of widening the page. */}
       <nav aria-label="Calculators" className="flex flex-wrap gap-x-5 gap-y-3">
         {GROUPS.map((g) => {
           const ids: readonly string[] = g.items.map((i) => i.id);
           return (
-            <div key={g.label} className="space-y-1.5">
+            <div key={g.label} className="max-w-full min-w-0 space-y-1.5">
               <p className="text-[11px] font-semibold tracking-wide text-foreground/45 uppercase">
                 {g.label}
               </p>
@@ -406,6 +408,8 @@ export function CalculatorsTab({
                 variant="outline"
                 size="sm"
                 spacing={0}
+                // py-1/-my-1: room for the focus ring inside the scroller.
+                className="-my-1 max-w-full scroll-fade-x no-scrollbar overflow-x-auto overscroll-x-contain py-1"
               >
                 {g.items.map((c) => (
                   <ToggleGroupItem

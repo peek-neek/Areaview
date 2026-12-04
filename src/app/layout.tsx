@@ -8,6 +8,7 @@ import { MotionProvider } from "@/components/globals/homepage/motion-provider";
 import { LocationProvider } from "@/components/globals/location/location-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TRPCReactProvider } from "@/trpc/client";
+import { SmoothScroll } from "@/components/globals/smooth-scroll";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next"
@@ -91,6 +92,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </TRPCReactProvider>
           </ThemeProvider>
         </ClerkProvider>
+        {/* Eased wheel/trackpad scrolling across the site. */}
+        <SmoothScroll />
         <Analytics />
         <SpeedInsights />
       </body>
