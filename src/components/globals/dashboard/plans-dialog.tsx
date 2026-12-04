@@ -48,9 +48,9 @@ export function PlansDialog({
   if (!status) return null;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="gap-5 sm:max-w-3xl sm:p-6">
         <DialogHeader>
-          <DialogTitle>Choose a plan for more reports</DialogTitle>
+          <DialogTitle className="text-lg">Choose a plan for more reports</DialogTitle>
           <DialogDescription>
             Basic gives every account one free report to try. Plans add
             monthly reports and AI chat. Pay securely with Stripe; change
@@ -68,7 +68,7 @@ export function PlansDialog({
             }))}
           />
         </div>
-        <p className="text-xs text-foreground/55">
+        <p className="text-center text-xs text-foreground/55">
           Prices in Canadian dollars, plus applicable sales tax. Extra reports
           beyond your plan are {money(status.extraReportPrice)} each.
         </p>

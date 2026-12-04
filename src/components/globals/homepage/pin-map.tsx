@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import Map, { Marker, NavigationControl } from "react-map-gl/maplibre";
 import { cn } from "cn";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useMapReveal } from "@/components/globals/report/use-map-reveal";
 import {
   collapseAttribution,
   loadMapStyle,
@@ -36,7 +37,8 @@ export function PinMap({
   onPinChange: (pin: LatLng) => void;
   className?: string;
 }) {
-  const [loaded, setLoaded] = useState(false);
+  // Blurred while the first tiles stream in, then into focus.
+  const { drawn, reveal, mapProps } = useMapReveal();
   // Light or dark map palette, following the app theme.
   const mapTheme = useMapTheme();
   const [mapStyle, setMapStyle] = useState<StyleSpecification | string | null>(
@@ -56,7 +58,7 @@ export function PinMap({
         aria-hidden
         className={cn(
           "absolute inset-0 transition-opacity duration-300",
-          loaded && "opacity-0",
+          drawn && "opacity-0",
         )}
       />
       {mapStyle && (
@@ -72,15 +74,10 @@ export function PinMap({
           attributionControl={{ compact: true }}
           onLoad={(e) => {
             collapseAttribution(e.target);
-            setLoaded(true);
+            reveal();
           }}
           onClick={(e) => onPinChange({ lat: e.lngLat.lat, lng: e.lngLat.lng })}
-          style={{
-            width: "100%",
-            height: "100%",
-            opacity: loaded ? 1 : 0,
-            transition: "opacity 300ms ease-out",
-          }}
+          {...mapProps}
         >
           <NavigationControl position="top-right" showCompass={false} />
           {pin && (

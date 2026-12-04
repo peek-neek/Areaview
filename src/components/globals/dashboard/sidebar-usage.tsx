@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { useState } from "react";
+import { createContext, use, useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Progress, ProgressLabel } from "@/components/ui/progress";
 import {
@@ -103,6 +103,59 @@ function UsageRing({
   );
 }
 
+/** How long the sidebar takes to close before a popup opens over the page. */
+const SIDEBAR_CLOSE_MS = 300;
+
+type UsageDialogs = { openPlans: () => void; openLimit: () => void };
+const UsageDialogsContext = createContext<UsageDialogs | null>(null);
+
+/**
+ * The usage widget's popups (plans, monthly limit), mounted beside the
+ * sidebar rather than inside it: opening one first closes the sidebar (the
+ * phone sheet, or the expanded rail on desktop), then shows the popup over
+ * the page. Inside the phone sheet they'd unmount as it closes.
+ */
+export function UsageDialogsProvider({ children }: { children: React.ReactNode }) {
+  const { data: status } = useBillingStatus();
+  const { isMobile, openMobile, setOpenMobile, open, setOpen } = useSidebar();
+  const [plansOpen, setPlansOpen] = useState(false);
+  const [limitOpen, setLimitOpen] = useState(false);
+
+  /** Closes the sidebar, then runs `show` once it's out of the way. */
+  const afterClosingSidebar = useCallback(
+    (show: () => void) => {
+      const wasOpen = isMobile ? openMobile : open;
+      if (isMobile) setOpenMobile(false);
+      else setOpen(false);
+      if (wasOpen) window.setTimeout(show, SIDEBAR_CLOSE_MS);
+      else show();
+    },
+    [isMobile, openMobile, open, setOpenMobile, setOpen],
+  );
+  const value = {
+    openPlans: () => afterClosingSidebar(() => setPlansOpen(true)),
+    openLimit: () => afterClosingSidebar(() => setLimitOpen(true)),
+  };
+
+  return (
+    <UsageDialogsContext value={value}>
+      {children}
+      {status && (
+        <>
+          <PlansDialog open={plansOpen} onOpenChange={setPlansOpen} status={status} />
+          <ReportGateDialog
+            gate={limitOpen ? "limit" : null}
+            status={status}
+            address=""
+            onClose={() => setLimitOpen(false)}
+            onConfirmCredit={() => setLimitOpen(false)}
+          />
+        </>
+      )}
+    </UsageDialogsContext>
+  );
+}
+
 /**
  * Above the account menu: reports left this month (a bar, or a ring when the
  * sidebar is collapsed), or a prompt to pick a plan. Both open a popup.
@@ -110,8 +163,9 @@ function UsageRing({
 export function SidebarUsage() {
   const { data: status, isPending } = useBillingStatus();
   const { setOpen } = useSidebar();
-  const [plansOpen, setPlansOpen] = useState(false);
-  const [limitOpen, setLimitOpen] = useState(false);
+  const dialogs = use(UsageDialogsContext);
+  const openPlans = () => dialogs?.openPlans();
+  const openLimit = () => dialogs?.openLimit();
   const reveal = useReveal(isPending || !status);
 
   if (isPending || !status) {
@@ -135,19 +189,6 @@ export function SidebarUsage() {
     );
   }
 
-  const dialogs = (
-    <>
-      <PlansDialog open={plansOpen} onOpenChange={setPlansOpen} status={status} />
-      <ReportGateDialog
-        gate={limitOpen ? "limit" : null}
-        status={status}
-        address=""
-        onClose={() => setLimitOpen(false)}
-        onConfirmCredit={() => setLimitOpen(false)}
-      />
-    </>
-  );
-
   // Reports left: this month's plan reports, or Basic's free report.
   const { reportsLeft: left, reportsLimit: limit, extraReportCredits: extras } = status;
   const basic = !status.subscribed;
@@ -162,7 +203,7 @@ export function SidebarUsage() {
         <SidebarMenuItem>
           <SidebarMenuButton
             tooltip={`${summary}${resets ? ` · resets ${resets}` : ""}`}
-            onClick={() => (status.blocked ? setLimitOpen(true) : setOpen(true))}
+            onClick={() => (status.blocked ? openLimit() : setOpen(true))}
             // No padding when collapsed: the 28px ring sits centred in the
             // 32px button instead of overflowing its 16px content box.
             className="justify-center group-data-[collapsible=icon]:p-0!"
@@ -195,19 +236,18 @@ export function SidebarUsage() {
           <Button
             size="sm"
             variant={status.blocked ? "default" : "outline"}
-            onClick={() => setPlansOpen(true)}
+            onClick={() => openPlans()}
           >
             Choose a plan
           </Button>
         ) : (
           status.blocked && (
-            <Button size="sm" variant="outline" onClick={() => setLimitOpen(true)}>
+            <Button size="sm" variant="outline" onClick={() => openLimit()}>
               Get more reports
             </Button>
           )
         )}
       </div>
-      {dialogs}
     </>
   );
 }

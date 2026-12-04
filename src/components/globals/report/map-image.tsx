@@ -37,7 +37,7 @@ export function MapImage({
         </div>
       ) : (
         <>
-          {/* Shimmer until the photo arrives, then it fades in over it. */}
+          {/* Shimmer until the map arrives, then it comes into focus over it. */}
           {!loaded && (
             <Skeleton className="absolute inset-0 print:hidden" aria-hidden />
           )}
@@ -45,6 +45,7 @@ export function MapImage({
             src={src}
             alt={alt}
             loading="eager"
+            blurUp
             onLoad={() => setLoaded(true)}
             onError={() => setFailed(true)}
             className="absolute inset-0 size-full object-cover print:opacity-100"

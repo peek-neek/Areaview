@@ -1,17 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { CheckIcon } from "lucide-react";
+import { motion } from "motion/react";
+import { useId, useState } from "react";
+import { cn } from "cn";
+import { ModeSwap } from "@/components/globals/travel-mode";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import {
   Item,
-  ItemActions,
   ItemContent,
   ItemDescription,
   ItemTitle,
 } from "@/components/ui/item";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { cn } from "cn";
-import { ButtonGroup } from "@/components/ui/button-group";
 import type { BillingInterval } from "@/lib/billing";
 
 export type PickerPlan = {
@@ -22,11 +25,24 @@ export type PickerPlan = {
   prices: Record<BillingInterval, number>;
 };
 
-const money = (n: number) => `C$${n.toLocaleString("en-CA")}`;
+/** "C$49", or "C$82.50" when there are cents. */
+const money = (n: number) =>
+  `C$${n.toLocaleString("en-CA", {
+    minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+    maximumFractionDigits: 2,
+  })}`;
+
+const INTERVALS = [
+  { value: "monthly", label: "Monthly", note: null },
+  { value: "annual", label: "Annual", note: "2 months free" },
+] as const;
+
+/** Slides between the options instead of jumping. */
+const slide = { type: "spring", bounce: 0.15, visualDuration: 0.3 } as const;
 
 /**
  * Pick a plan (Starter / Pro) and a billing period, then one button to Stripe
- * Checkout for that choice.
+ * Checkout for that choice. The plans sit side by side on every screen.
  */
 export function PlanPicker({ plans }: { plans: PickerPlan[] }) {
   const [interval, setInterval] = useState<BillingInterval>("monthly");
@@ -36,17 +52,14 @@ export function PlanPicker({ plans }: { plans: PickerPlan[] }) {
   );
   const selected = plans.find((p) => p.id === planId) ?? plans[0];
   const per = interval === "monthly" ? "month" : "year";
+  const indicator = `${useId()}-interval`;
 
   return (
-    <div className="grid gap-3">
-      {/* Joined like the header's Report | Chat switch; the current one filled. */}
+    <div className="grid gap-5">
+      {/* Joined like the header's Report | Chat switch; the filled
+          background slides to the chosen period. */}
       <ButtonGroup aria-label="Billing period" className="justify-self-center">
-        {(
-          [
-            ["monthly", "Monthly"],
-            ["annual", "Annual · 2 months free"],
-          ] as const
-        ).map(([value, label]) => {
+        {INTERVALS.map(({ value, label, note }) => {
           const current = interval === value;
           return (
             <Button
@@ -57,13 +70,32 @@ export function PlanPicker({ plans }: { plans: PickerPlan[] }) {
               aria-pressed={current}
               onClick={() => setInterval(value)}
               className={cn(
-                // dark: too, over the outline button's own dark background.
-                "h-8 bg-card px-3 dark:bg-card dark:hover:bg-muted",
+                "relative h-9 bg-card px-4 transition-colors duration-200 dark:bg-card dark:hover:bg-muted",
                 current &&
-                  "bg-foreground text-background hover:bg-foreground/90 hover:text-background dark:bg-foreground dark:hover:bg-foreground/90",
+                  "text-background hover:bg-card hover:text-background dark:hover:bg-card",
               )}
             >
-              {label}
+              {current && (
+                <motion.span
+                  layoutId={indicator}
+                  transition={slide}
+                  aria-hidden
+                  className="absolute inset-0 bg-foreground"
+                />
+              )}
+              <span className="relative flex items-center gap-1.5">
+                {label}
+                {note && (
+                  <span
+                    className={cn(
+                      "text-xs font-normal transition-colors duration-200",
+                      current ? "text-background/70" : "text-emerald-700 dark:text-emerald-400",
+                    )}
+                  >
+                    {note}
+                  </span>
+                )}
+              </span>
             </Button>
           );
         })}
@@ -73,41 +105,88 @@ export function PlanPicker({ plans }: { plans: PickerPlan[] }) {
         aria-label="Plan"
         value={planId}
         onValueChange={(v) => setPlanId(v as PickerPlan["id"])}
-        className="gap-3 sm:grid-cols-2"
+        className="grid-cols-2 gap-3"
       >
-        {plans.map((plan) => (
-          <Item
-            key={plan.id}
-            variant="outline"
-            render={<label />}
-            className="cursor-pointer has-data-checked:border-primary has-data-checked:bg-primary/5"
-          >
-            <ItemContent>
-              <ItemTitle>
-                {plan.name}
-                <span className="font-normal text-foreground/60">
-                  {money(plan.prices[interval])} / {per}
+        {plans.map((plan) => {
+          const price = plan.prices[interval];
+          return (
+            <Item
+              key={plan.id}
+              variant="outline"
+              render={<label />}
+              className="relative cursor-pointer flex-col items-stretch gap-3 p-4 transition-colors has-data-checked:border-primary has-data-checked:bg-primary/5 sm:p-5"
+            >
+              {/* On the top edge, so both cards' rows line up. */}
+              {plan.id === "pro" && (
+                <Badge className="absolute -top-2.5 left-4 font-normal sm:left-5">
+                  Most popular
+                </Badge>
+              )}
+              <span className="flex items-start justify-between gap-2">
+                <ItemTitle className="text-base">{plan.name}</ItemTitle>
+                <RadioGroupItem value={plan.id} aria-label={plan.name} />
+              </span>
+
+              {/* The price rolls to the new period's figure. */}
+              <span className="block">
+                <span className="flex flex-wrap items-baseline gap-x-1">
+                  <span className="text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">
+                    <ModeSwap swapKey={`${plan.id}:${interval}`}>
+                      {money(price)}
+                    </ModeSwap>
+                  </span>
+                  <span className="text-sm text-foreground/55">
+                    <ModeSwap swapKey={per}>/ {per}</ModeSwap>
+                  </span>
                 </span>
-              </ItemTitle>
-              <ItemDescription>
-                {plan.reports} reports and {plan.chat} chat messages a month
-              </ItemDescription>
-            </ItemContent>
-            <ItemActions>
-              <RadioGroupItem value={plan.id} aria-label={plan.name} />
-            </ItemActions>
-          </Item>
-        ))}
+                <span className="mt-0.5 block h-4 text-xs text-foreground/55 tabular-nums">
+                  <ModeSwap swapKey={interval}>
+                    {interval === "annual"
+                      ? `≈ ${money(Math.round((price / 12) * 100) / 100)} / month`
+                      : "Billed monthly"}
+                  </ModeSwap>
+                </span>
+              </span>
+
+              <ItemContent className="gap-1.5 border-t pt-3">
+                {[
+                  `${plan.reports} reports a month`,
+                  `${plan.chat.toLocaleString("en-CA")} AI chat messages`,
+                ].map((feature) => (
+                  <ItemDescription
+                    key={feature}
+                    className="flex items-start gap-1.5 text-foreground/70"
+                  >
+                    <CheckIcon
+                      aria-hidden
+                      className="mt-0.5 size-3.5 shrink-0 text-emerald-600"
+                    />
+                    {feature}
+                  </ItemDescription>
+                ))}
+              </ItemContent>
+            </Item>
+          );
+        })}
       </RadioGroup>
 
       {selected && (
         // Plain <a>: the route creates a Stripe session, so no prefetch.
         <Button
           nativeButton={false}
-          render={<a href={`/billing/checkout?plan=${selected.id}&interval=${interval}`} />}
-          className="w-full"
+          render={
+            <a
+              href={`/billing/checkout?plan=${selected.id}&interval=${interval}`}
+            />
+          }
+          className="h-10 w-full"
         >
-          Continue with {selected.name} · {money(selected.prices[interval])} / {per}
+          <span className="flex items-center gap-1">
+            Continue with {selected.name} ·
+            <ModeSwap swapKey={`${selected.id}:${interval}`}>
+              {money(selected.prices[interval])} / {per}
+            </ModeSwap>
+          </span>
         </Button>
       )}
     </div>

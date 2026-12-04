@@ -63,6 +63,7 @@ import { ReportDashboard } from "@/components/globals/report/report-dashboard";
 import {
   formatDuration,
   formatNumericDate,
+  reportMapsUrl,
   type ReportData,
 } from "@/components/globals/report/report-format";
 import { getJob, isJobActive } from "@/components/globals/report/report-hooks";
@@ -223,15 +224,20 @@ export function CompareDocument({ comparisonId }: { comparisonId: string }) {
                         className="size-6 text-sm"
                       />
                       <span className="flex min-w-0 items-center gap-2.5">
-                        <span
-                          aria-hidden
+                        {/* Opens the address in Google Maps. */}
+                        <a
+                          href={reportMapsUrl(props[side].report)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Open in Google Maps"
+                          aria-label={`${props[side].street} in Google Maps`}
                           className={cn(
-                            "truncate text-2xl font-semibold tracking-tight transition-opacity sm:text-3xl",
+                            "truncate text-2xl font-semibold tracking-tight decoration-foreground/30 underline-offset-4 transition-opacity hover:underline focus-visible:underline focus-visible:outline-none sm:text-3xl",
                             !checked && "opacity-40",
                           )}
                         >
                           {props[side].street}
-                        </span>
+                        </a>
                         <Checkbox
                           checked={checked}
                           disabled={last}

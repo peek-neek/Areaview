@@ -58,7 +58,7 @@ import {
   RenameReportDialog,
   type ReportToRename,
 } from "./rename-report-dialog";
-import { SidebarUsage } from "./sidebar-usage";
+import { SidebarUsage, UsageDialogsProvider } from "./sidebar-usage";
 import { SidebarUser } from "./sidebar-user";
 
 // Motion versions of the shadcn pieces (React 19 passes `ref` through props).
@@ -488,87 +488,90 @@ export function DashboardSidebar({ history }: { history: React.ReactNode }) {
 
   return (
     // Collapses to an icon rail; the state persists in the `sidebar_state`
-    // cookie (see PersistedSidebarProvider).
-    <Sidebar collapsible="icon">
-      <SidebarHeader className="gap-3 p-3 group-data-[collapsible=icon]:gap-2 group-data-[collapsible=icon]:p-2">
-        <Logo
-          href="/dashboard"
-          className="px-1 py-1.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:[&>[data-slot=wordmark]]:hidden"
-        />
-        <SidebarMenu className="gap-2">
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              tooltip="New report"
-              render={
-                <Link
-                  href="/dashboard"
-                  onClick={closeOnMobile}
-                  onNavigate={startNavigationProgress}
-                />
-              }
-              className="h-10 flex items-center justify-center bg-primary px-4 text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground"
-            >
-              <PlusIcon />
-              {/* Removed when collapsed: its gap would push the icon off-centre. */}
-              <span className="group-data-[collapsible=icon]:hidden">
-                New report
-              </span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          {/* Every calculator, without opening a report. */}
-          {/* The path is runtime data, so it streams in; until then the same
-              link, just not highlighted (no layout shift). */}
-          <Suspense fallback={<CalculatorsLink onNavigate={closeOnMobile} />}>
-            <CalculatorsLinkLive onNavigate={closeOnMobile} />
-          </Suspense>
-          {/* Collapsed only: expand and jump straight into search. */}
-          <SidebarMenuItem className="hidden group-data-[collapsible=icon]:block">
-            <SidebarMenuButton
-              tooltip="Search reports"
-              onClick={() => {
-                setOpen(true);
-                // After the expand transition starts, so the input exists.
-                setTimeout(() => searchRef.current?.focus(), 220);
-              }}
-            >
-              <SearchIcon />
-              <span>Search reports</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-        <InputGroup className="h-9 bg-background group-data-[collapsible=icon]:hidden">
-          <InputGroupInput
-            ref={searchRef}
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search reports"
-            aria-label="Search reports"
-            className="pl-4"
+    // cookie (see PersistedSidebarProvider). The usage popups live beside
+    // it, so they open over the page once the sidebar has closed.
+    <UsageDialogsProvider>
+      <Sidebar collapsible="icon">
+        <SidebarHeader className="gap-3 p-3 group-data-[collapsible=icon]:gap-2 group-data-[collapsible=icon]:p-2">
+          <Logo
+            href="/dashboard"
+            className="px-1 py-1.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:[&>[data-slot=wordmark]]:hidden"
           />
-          <InputGroupAddon align="inline-end" className="pr-3">
-            <SearchIcon aria-hidden />
-          </InputGroupAddon>
-        </InputGroup>
-      </SidebarHeader>
+          <SidebarMenu className="gap-2">
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                tooltip="New report"
+                render={
+                  <Link
+                    href="/dashboard"
+                    onClick={closeOnMobile}
+                    onNavigate={startNavigationProgress}
+                  />
+                }
+                className="h-10 flex items-center justify-center bg-primary px-4 text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground"
+              >
+                <PlusIcon />
+                {/* Removed when collapsed: its gap would push the icon off-centre. */}
+                <span className="group-data-[collapsible=icon]:hidden">
+                  New report
+                </span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            {/* Every calculator, without opening a report. */}
+            {/* The path is runtime data, so it streams in; until then the same
+              link, just not highlighted (no layout shift). */}
+            <Suspense fallback={<CalculatorsLink onNavigate={closeOnMobile} />}>
+              <CalculatorsLinkLive onNavigate={closeOnMobile} />
+            </Suspense>
+            {/* Collapsed only: expand and jump straight into search. */}
+            <SidebarMenuItem className="hidden group-data-[collapsible=icon]:block">
+              <SidebarMenuButton
+                tooltip="Search reports"
+                onClick={() => {
+                  setOpen(true);
+                  // After the expand transition starts, so the input exists.
+                  setTimeout(() => searchRef.current?.focus(), 220);
+                }}
+              >
+                <SearchIcon />
+                <span>Search reports</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+          <InputGroup className="h-9 bg-background group-data-[collapsible=icon]:hidden">
+            <InputGroupInput
+              ref={searchRef}
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search reports"
+              aria-label="Search reports"
+              className="pl-4"
+            />
+            <InputGroupAddon align="inline-end" className="pr-3">
+              <SearchIcon aria-hidden />
+            </InputGroupAddon>
+          </InputGroup>
+        </SidebarHeader>
 
-      <SidebarContent className="pb-4 group-data-[collapsible=icon]:hidden">
-        <HistoryContext value={{ search, onNavigate: closeOnMobile }}>
-          {history}
-        </HistoryContext>
-      </SidebarContent>
+        <SidebarContent className="pb-4 group-data-[collapsible=icon]:hidden">
+          <HistoryContext value={{ search, onNavigate: closeOnMobile }}>
+            {history}
+          </HistoryContext>
+        </SidebarContent>
 
-      {/* The signed-in agent: name, email, account and sign out. mt-auto
+        {/* The signed-in agent: name, email, account and sign out. mt-auto
           keeps it at the bottom when collapsed (the history list is hidden
           then, so nothing else fills the space). */}
-      {/* Reports left this month (or a plan prompt), above the account menu. */}
-      <div className="mt-auto p-2 group-data-[collapsible=icon]:px-2">
-        <SidebarUsage />
-      </div>
-      <SidebarFooter className="border-t p-2">
-        <SidebarUser />
-      </SidebarFooter>
-      <SidebarRail />
-    </Sidebar>
+        {/* Reports left this month (or a plan prompt), above the account menu. */}
+        <div className="mt-auto p-2 group-data-[collapsible=icon]:px-2">
+          <SidebarUsage />
+        </div>
+        <SidebarFooter className="border-t p-2">
+          <SidebarUser />
+        </SidebarFooter>
+        <SidebarRail />
+      </Sidebar>
+    </UsageDialogsProvider>
   );
 }

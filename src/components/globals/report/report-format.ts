@@ -98,3 +98,15 @@ export function googleMapsUrl({
   if (placeId) url.searchParams.set("query_place_id", placeId);
   return url.toString();
 }
+
+/** The report's address in Google Maps (the picked place when there is one). */
+export function reportMapsUrl(
+  report: Pick<ReportData, "inputAddress" | "placeId" | "property">,
+) {
+  return googleMapsUrl({
+    address: report.property?.formattedAddress ?? report.inputAddress,
+    placeId: report.placeId ?? undefined,
+    lat: report.property?.latitude ?? 0,
+    lng: report.property?.longitude ?? 0,
+  });
+}

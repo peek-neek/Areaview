@@ -687,8 +687,8 @@ export function ReportPageSkeleton({
             {!readOnly && <Skeleton className="size-9" />}
           </div>
         </div>
-        <div className="space-y-2">
-          <div className="flex h-4 items-center">
+        <div className="space-y-1">
+          <div className="flex h-6 items-center">
             <Skeleton className="h-3 w-36" />
           </div>
           <div className="flex min-h-9 flex-wrap items-center gap-1.5">

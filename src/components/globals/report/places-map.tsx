@@ -16,6 +16,7 @@ import { createPortal } from "react-dom";
 import type { Popup as MaplibrePopup, StyleSpecification } from "maplibre-gl";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useMapReveal } from "./use-map-reveal";
 import { collapseAttribution, loadMapStyle } from "./map-style";
 import { useMapTheme } from "./use-map-theme";
 import Map, {
@@ -296,8 +297,8 @@ export function PlacesMap({
     return () => observer.disconnect();
   }, [shownId]);
 
-  // True once the style and first tiles are drawn (the map fades in).
-  const [loaded, setLoaded] = useState(false);
+  // Blurred while the first tiles stream in, then into focus.
+  const { drawn, reveal, mapProps } = useMapReveal();
 
   // Panned or zoomed so the home is off screen: highlight the recenter
   // button (under the zoom buttons).
@@ -345,13 +346,13 @@ export function PlacesMap({
         className,
       )}
     >
-      {/* Shimmer until the style and first tiles are in, then fade the map
-          (pins included) in over it: no blank box, no pop. */}
+      {/* Shimmer until the map's first frame, then the map (pins included)
+          blurred over it until its tiles are in: no blank box, no pop. */}
       <Skeleton
         aria-hidden
         className={cn(
           "absolute inset-0 transition-opacity duration-300",
-          loaded && "opacity-0",
+          drawn && "opacity-0",
         )}
       />
       {mapStyle && (
@@ -373,16 +374,11 @@ export function PlacesMap({
               );
             if (screen) screen.style.display = "none";
             collapseAttribution(e.target);
-            setLoaded(true);
+            reveal();
           }}
           onMoveEnd={checkHome}
           onClick={() => onSelect(null)}
-          style={{
-            width: "100%",
-            height: "100%",
-            opacity: loaded ? 1 : 0,
-            transition: "opacity 300ms ease-out",
-          }}
+          {...mapProps}
         >
           <NavigationControl position="top-right" showCompass={false} />
           <RecenterControl onClick={backToHome} away={!homeVisible} />

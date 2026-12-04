@@ -23,6 +23,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { ShortcutsFold } from "./shortcuts-pref";
 import {
   Alert,
   AlertAction,
@@ -62,6 +63,7 @@ import {
   formatDistance,
   formatDuration,
   formatNumericDate,
+  reportMapsUrl,
   type ReportData,
 } from "./report-format";
 import {
@@ -338,6 +340,7 @@ export function ReportDashboard({
   const full = report.property?.formattedAddress ?? report.inputAddress;
   const [street, ...rest] = full.split(",").map((s) => s.trim());
   const place = rest.filter((s) => s !== "Canada").join(", ");
+  const mapsUrl = reportMapsUrl(report);
 
   const tabState = (kinds: readonly JobKind[]) => {
     const states = kinds.map((k) => getJob(report, k));
@@ -360,8 +363,18 @@ export function ReportDashboard({
             ) : (
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">
-                    {street}
+                  {/* Opens the address in Google Maps. */}
+                  <h1 className="min-w-0 truncate text-2xl font-semibold tracking-tight sm:text-3xl">
+                    <a
+                      href={mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Open in Google Maps"
+                      className="underline-offset-4 decoration-foreground/30 transition-colors hover:underline focus-visible:underline focus-visible:outline-none"
+                    >
+                      {street}
+                      <span className="sr-only"> (opens Google Maps)</span>
+                    </a>
                   </h1>
                   {/* The agent's private note: never on a shared link. */}
                   {!readOnly && (
@@ -458,20 +471,19 @@ export function ReportDashboard({
           )}
         </div>
 
-        {/* "Within 15 min walk" on its own line, the tiles underneath.
+        {/* "Within 15 min walk" on its own line, the tiles underneath. The
+            line folds the tiles away (remembered in this browser).
             Instant tooltips; moving along the row switches them at once. */}
         {(tabVisible("amenities") || tabVisible("commute")) && (
           <TooltipProvider delay={0} closeDelay={0}>
-            <div className="space-y-2">
-              <p
-                id="reach-heading"
-                className="text-xs font-medium text-foreground/55"
-              >
-                {!shortcutsLoading &&
+            <ShortcutsFold
+              label={
+                !shortcutsLoading &&
                 amenityShortcuts.length + transitShortcuts.length === 0
                   ? `Nothing within ${REACH_MINUTES} min ${REACH_PHRASE[travel.mode]}`
-                  : `Within ${REACH_MINUTES} min ${REACH_PHRASE[travel.mode]}`}
-              </p>
+                  : `Within ${REACH_MINUTES} min ${REACH_PHRASE[travel.mode]}`
+              }
+            >
               <ul
                 aria-labelledby="reach-heading"
                 className="flex min-h-9 flex-wrap items-center gap-1.5"
@@ -590,7 +602,7 @@ export function ReportDashboard({
                     )}
                 </AnimatePresence>
               </ul>
-            </div>
+            </ShortcutsFold>
           </TooltipProvider>
         )}
       </header>
