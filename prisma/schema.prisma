@@ -47,6 +47,7 @@ model Report {
   comparisonsAsA Comparison[] @relation("ComparisonA")
   comparisonsAsB Comparison[] @relation("ComparisonB")
   share          ReportShare?
+  leads          ReportLead[]
 
   @@index([userId, createdAt(sort: Desc)])
 }
@@ -182,32 +183,32 @@ model School {
 /// the "import-canada-schools" task.
 model CanadaSchool {
   /// ODEF record index.
-  id           String  @id
-  name         String
-  boardName    String?
+  id          String   @id
+  name        String
+  boardName   String?
   /// "Public" or "Catholic".
-  type         String
+  type        String
   /// "English" or "French".
-  language     String
+  language    String
   /// Teaches the elementary grades (a K–12 school is both).
-  elementary   Boolean
+  elementary  Boolean
   /// Teaches the secondary grades (junior high included).
-  secondary    Boolean
-  street       String?
-  city         String?
+  secondary   Boolean
+  street      String?
+  city        String?
   /// Two-letter code, e.g. "BC".
-  province     String
-  postalCode   String?
-  latitude     Float
-  longitude    Float
+  province    String
+  postalCode  String?
+  latitude    Float
+  longitude   Float
   /// True when placed from its address (Google Geocoding) rather than the
   /// source's own coordinates.
-  geocoded     Boolean  @default(false)
+  geocoded    Boolean  @default(false)
   /// Rough position (a rural box address placed at its town).
-  approximate  Boolean  @default(false)
+  approximate Boolean  @default(false)
   /// Release of the source data, e.g. "ODEF 2.1 (2022)".
-  dataYear     String
-  updatedAt    DateTime @updatedAt
+  dataYear    String
+  updatedAt   DateTime @updatedAt
 
   @@index([latitude, longitude])
 }
@@ -362,11 +363,11 @@ model ChatMessageUsage {
 /// One report created by an agent, for the plan's monthly report allowance.
 /// Separate from Report so deleting a report doesn't give the allowance back.
 model ReportUsage {
-  reportId  String   @id
-  userId    String
+  reportId   String   @id
+  userId     String
   /// Paid with an extra-report credit (beyond the monthly allowance).
-  usedCredit Boolean @default(false)
-  createdAt DateTime @default(now())
+  usedCredit Boolean  @default(false)
+  createdAt  DateTime @default(now())
 
   @@index([userId, createdAt])
 }
@@ -411,4 +412,58 @@ model ReportShare {
   tabs      String[]    @default(["overview", "amenities", "commute", "schools", "safety", "neighbourhood", "upside", "calculators"])
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
+}
+
+/// A visitor to a Pro agent's shared report who asked for its PDF. They
+/// prove their email or phone with a one-time code first (LeadVerification).
+model ReportLead {
+  id              String    @id @default(uuid())
+  reportId        String
+  report          Report    @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  name            String
+  /// Lowercased.
+  email           String
+  /// E.164, e.g. +14165550123.
+  phone           String
+  /// Where they chose to get their code: "email" or "sms".
+  channel         String
+  emailVerifiedAt DateTime?
+  phoneVerifiedAt DateTime?
+  /// The consent wording they agreed to, as shown (CASL).
+  consentText     String
+  consentAt       DateTime
+  /// Random: the PDF download link, set once a code is verified.
+  downloadToken   String?   @unique
+  verifiedAt      DateTime?
+  ip              String?
+  userAgent       String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  verifications LeadVerification[]
+
+  @@unique([reportId, email])
+  @@index([reportId, createdAt(sort: Desc)])
+}
+
+/// One code sent to a lead. Email codes are stored hashed here; SMS codes
+/// live with Twilio Verify. Also the log the hourly rate limits count.
+model LeadVerification {
+  id         String     @id @default(uuid())
+  leadId     String
+  lead       ReportLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  /// "email" or "sms".
+  channel    String
+  /// The email or E.164 phone the code went to.
+  target     String
+  codeHash   String?
+  attempts   Int        @default(0)
+  ip         String?
+  expiresAt  DateTime
+  verifiedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@index([target, createdAt])
+  @@index([ip, createdAt])
+  @@index([leadId, createdAt])
 }

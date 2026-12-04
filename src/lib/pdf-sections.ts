@@ -1,3 +1,5 @@
+import type { ShareableTab } from "./report-share";
+
 /**
  * The PDF's optional sections, in PDF order: the download dialog's
  * checkboxes and the `?sections=` filter the PDF route accepts. The cover
@@ -36,4 +38,25 @@ export function parsePdfSections(
 ): ReadonlySet<PdfSectionId> | null {
   if (param == null) return null;
   return new Set(param.split(",").map((s) => s.trim()).filter(isPdfSectionId));
+}
+
+/** The PDF sections each shared tab adds (lib/report-share tab ids). */
+const SHARED_TAB_PDF: Record<ShareableTab, readonly PdfSectionId[]> = {
+  overview: ["overview", "story"],
+  amenities: ["amenities"],
+  commute: ["commute"],
+  schools: ["schools"],
+  safety: ["safety"],
+  neighbourhood: ["neighbourhood"],
+  upside: ["upside"],
+  calculators: ["finance"],
+};
+
+/**
+ * The PDF a visitor to a shared report gets: the shared tabs, plus the
+ * scores and property details. Never the agent's marketing, campaign or
+ * playbook.
+ */
+export function pdfSectionsForShare(tabs: readonly ShareableTab[]): Set<PdfSectionId> {
+  return new Set<PdfSectionId>(["scores", "details", ...tabs.flatMap((t) => SHARED_TAB_PDF[t])]);
 }

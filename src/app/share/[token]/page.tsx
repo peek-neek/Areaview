@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Logo } from "@/components/globals/homepage/logo";
+import { LeadCapture } from "@/components/globals/report/lead-capture";
 import { MadeWithAreaview } from "@/components/globals/report/made-with-areaview";
 import { SharedReportView } from "@/components/globals/report/shared-report-view";
 import { TravelModeToggle } from "@/components/globals/travel-mode";
@@ -21,7 +22,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { sharePath } from "@/lib/report-share";
 import { parseTravelMode, TRAVEL_MODE_COOKIE } from "@/lib/travel";
 import { brandingFor } from "@/server/branding";
+import { agentDisplayName } from "@/server/lead-share";
 import { checkShare, sharedReport } from "@/server/report-share";
+import { smsConfigured } from "@/server/twilio-verify";
 import { SwitchAccountButton } from "./switch-account-button";
 
 const shareDescription =
@@ -121,16 +124,38 @@ async function SharedReportLoader({ params }: { params: Promise<{ token: string 
     );
   }
   const travelMode = parseTravelMode((await cookies()).get(TRAVEL_MODE_COOKIE)?.value);
+  const view = (
+    <SharedReportView
+      report={report}
+      branding={branding}
+      travelMode={travelMode}
+      tabs={access.tabs}
+    />
+  );
+  if (branding.kind === "areaview") {
+    return (
+      <>
+        {view}
+        <MadeWithAreaview />
+      </>
+    );
+  }
+  // Pro: the agent's card, and the PDF for a confirmed email or phone (leads).
   return (
-    <>
-      <SharedReportView
-        report={report}
-        branding={branding}
-        travelMode={travelMode}
-        tabs={access.tabs}
-      />
-      {branding.kind === "areaview" && <MadeWithAreaview />}
-    </>
+    <LeadCapture
+      token={token}
+      smsAvailable={smsConfigured()}
+      agent={{
+        name: await agentDisplayName(access.ownerId, branding.brokerage),
+        brokerage: branding.brokerage,
+        phone: branding.phone,
+        email: branding.email,
+        website: branding.website,
+        logoSrc: branding.logoSrc,
+      }}
+    >
+      {view}
+    </LeadCapture>
   );
 }
 

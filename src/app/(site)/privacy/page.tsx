@@ -30,6 +30,8 @@ const providers = [
   ["Trigger.dev", "Running report steps, videos and AI chat in the background", "United States"],
   ["Google Maps Platform", "Address search, maps, places, routes, Street View, air quality", "United States"],
   ["Anthropic, OpenAI and Google (Gemini)", "Writing report text, listing copy, chat answers and video voiceovers", "United States"],
+  ["Resend", "Sending emails: help requests, verification codes and report links", "United States"],
+  ["Twilio", "Sending verification codes by text message", "United States"],
 ] as const;
 
 const sections: LegalSection[] = [
@@ -117,6 +119,15 @@ const sections: LegalSection[] = [
           we can check your verified email address against the agent’s list. We use a
           cookie to remember which share links you’ve opened (see{" "}
           <a href="#cookies">Cookies</a>).
+        </p>
+        <p>
+          Some agents let you get the full report as a PDF. To get it, you give your name,
+          email and phone number, agree that the agent may contact you about the property,
+          and confirm your email or phone with a one-time code. We send those details to
+          that agent (they can see them with the report, and we email them a copy), and
+          keep them with that report, along with when you agreed, your IP address and
+          browser, to prevent abuse. We don’t use them for anything else. To have them
+          removed, ask the agent or contact us.
         </p>
       </>
     ),
@@ -275,7 +286,9 @@ const sections: LegalSection[] = [
           <li>
             Account details, branding and reports: while your account is open. When you
             delete a report, its content, share link, video and voiceover files are
-            deleted. (PDFs are made when you download them and aren’t stored.)
+            deleted, along with any leads (details visitors gave to get its PDF). PDFs
+            you download aren’t stored; the PDF visitors get from a share link is kept until
+            the report changes or is deleted.
           </li>
           <li>
             Usage counts: we keep a small record (report ID and date) even after you delete a

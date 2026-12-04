@@ -68,7 +68,7 @@ import {
 import { getJob, isJobActive } from "@/components/globals/report/report-hooks";
 import {
   parseTab,
-  REPORT_TABS,
+  COMPARE_TABS,
   type TabId,
 } from "@/components/globals/report/report-tabs";
 import { WIDGET } from "@/components/globals/report/widget-styles";
@@ -358,7 +358,9 @@ function CompareDashboard({
   onOpen: (side: Side, tab: TabId) => void;
 }) {
   const searchParams = useSearchParams();
-  const tab = parseTab(searchParams.get("tab"));
+  const requested = parseTab(searchParams.get("tab"));
+  // Leads belong to a single report: not a comparison tab.
+  const tab = requested === "leads" ? "overview" : requested;
   const tabsTopRef = useRef<HTMLDivElement>(null);
   const props = { a, b };
 
@@ -453,7 +455,7 @@ function CompareDashboard({
           <div className="sticky top-14 z-[15] -mx-4 bg-background sm:-mx-8">
             <div className="border-b bg-muted/50 px-4 pt-1 sm:px-8">
               <TabsList className="relative h-auto w-full scroll-fade-x no-scrollbar justify-start gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain bg-transparent p-0 group-data-horizontal/tabs:h-auto">
-                {REPORT_TABS.map((t) => {
+                {COMPARE_TABS.map((t) => {
                   const state = tabState(t.kinds);
                   return (
                     <TabsTrigger
@@ -487,7 +489,7 @@ function CompareDashboard({
             </div>
           </div>
 
-          {REPORT_TABS.map((t) => (
+          {COMPARE_TABS.map((t) => (
             <TabsContent key={t.id} value={t.id}>
               <motion.div
                 initial={{ opacity: 0 }}

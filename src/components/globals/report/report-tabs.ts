@@ -2,6 +2,7 @@ import {
   CalculatorIcon,
   ClapperboardIcon,
   GraduationCapIcon,
+  InboxIcon,
   LayoutDashboardIcon,
   type LucideIcon,
   MegaphoneIcon,
@@ -69,6 +70,8 @@ export const REPORT_TABS = [
     icon: PresentationIcon,
     kinds: [JOB_KINDS.ai],
   },
+  // People who asked for the PDF from the share link (Pro). Never shared.
+  { id: "leads", label: "Leads", icon: InboxIcon, kinds: [] },
 ] as const satisfies readonly {
   id: string;
   label: string;
@@ -80,3 +83,6 @@ export type TabId = (typeof REPORT_TABS)[number]["id"];
 
 export const parseTab = (value: string | null): TabId =>
   REPORT_TABS.some((t) => t.id === value) ? (value as TabId) : "overview";
+
+/** A comparison's tabs: a report's, minus the per-report Leads. */
+export const COMPARE_TABS = REPORT_TABS.filter((t) => t.id !== "leads");

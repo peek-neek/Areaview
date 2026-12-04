@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { cn } from "cn";
 import { CompareDocument } from "@/components/globals/compare/compare-document";
 import { QueryBoundary } from "@/components/globals/query-boundary";
-import { REPORT_TABS } from "@/components/globals/report/report-tabs";
+import { COMPARE_TABS } from "@/components/globals/report/report-tabs";
 import { WIDGET } from "@/components/globals/report/widget-styles";
 import { LoadingSignal } from "@/components/globals/top-progress";
 import { TravelModeProvider } from "@/components/globals/travel-mode";
@@ -91,7 +91,7 @@ function CompareSkeleton() {
 
       <div className="-mx-4 border-b bg-muted/50 px-4 pt-1 sm:-mx-8 sm:px-8">
         <div className="flex gap-1 overflow-hidden">
-          {REPORT_TABS.map((t) => (
+          {COMPARE_TABS.map((t) => (
             <span
               key={t.id}
               className="flex h-11 flex-none items-center gap-2 px-3 text-sm text-foreground/30"

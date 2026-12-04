@@ -25,7 +25,7 @@ const asTabs = (tabs: string[]): ShareableTab[] =>
  * Only the data the shared tabs need, plus the home's details: notes,
  * marketing, playbook, video and every unshared tab's data stay out.
  */
-function visibleSections<S extends { key: string }>(sections: S[], tabs: ShareableTab[]) {
+export function visibleSections<S extends { key: string }>(sections: S[], tabs: ShareableTab[]) {
   const keep = new Set<string>([
     ...ALWAYS_SHARED_SECTIONS,
     ...tabs.flatMap((t) => SHARED_TAB_SECTIONS[t]),

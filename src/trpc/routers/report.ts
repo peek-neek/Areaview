@@ -16,7 +16,10 @@ import {
   queueReportVideo,
   queueVideoRender,
 } from "@/server/jobs";
-import { brandingVersion } from "@/server/branding";
+import { brandingVersion, isProAgent } from "@/server/branding";
+import { db } from "@/server/db";
+import { leadsForReport } from "@/server/leads";
+import { deleteSharedPdfs } from "@/server/shared-pdf";
 import { blobConfigured, deleteBlobs } from "@/server/video-store";
 import {
   currentRender,
@@ -189,6 +192,22 @@ export const reportRouter = createTRPCRouter({
     }),
 
   /**
+   * People who asked for this report's PDF from its share link (Pro). Not
+   * on Pro: `pro: false` and no leads, for the upgrade prompt.
+   */
+  leads: protectedProcedure
+    .input(z.object({ id: z.string().min(1).max(100) }))
+    .query(async ({ ctx, input }) => {
+      const report = await db.report.findFirst({
+        where: { id: input.id, userId: ctx.userId },
+        select: { id: true },
+      });
+      if (!report) throw new TRPCError({ code: "NOT_FOUND" });
+      const pro = await isProAgent(ctx.userId);
+      return { pro, leads: pro ? await leadsForReport(report.id) : [] };
+    }),
+
+  /**
    * The report's chat thread for the chat page: its chat id and messages,
    * plus a session token when the conversation exists, so the browser can
    * reconnect to an answer still being written (e.g. after a reload).
@@ -315,8 +334,8 @@ export const reportRouter = createTRPCRouter({
         ...(video?.render?.pathname ? [video.render.pathname] : []),
       ];
       await reportStore.deleteForUser(report.id, ctx.userId);
-      // Best effort: the voiceover clips and MP4 go with the report.
-      await deleteBlobs(files);
+      // Best effort: the voiceover clips, MP4 and visitors' PDFs go with it.
+      await Promise.all([deleteBlobs(files), deleteSharedPdfs(report.id)]);
       return { id: report.id };
     }),
 

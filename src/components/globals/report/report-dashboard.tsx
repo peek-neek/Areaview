@@ -75,6 +75,7 @@ import {
 import { TRANSIT_ICONS } from "./transit-icons";
 import { useTravelMode } from "@/components/globals/travel-mode";
 import type { TravelTimes } from "@/lib/travel";
+import { LeadsTab } from "./leads-tab";
 import { parseTab, REPORT_TABS, type TabId } from "./report-tabs";
 import { SafetyTab } from "./safety-tab";
 import { UpsideTab } from "./upside-tab";
@@ -944,6 +945,8 @@ export function ReportDashboard({
                 )}
 
                 {t.id === "video" && <VideoTab report={report} data={data} />}
+
+                {t.id === "leads" && <LeadsTab reportId={report.id} />}
 
                 {t.id === "playbook" && (
                   <PlaybookPanel

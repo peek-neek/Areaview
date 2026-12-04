@@ -1,7 +1,7 @@
 import { currentUser } from "@clerk/nextjs/server";
 import { TRPCError } from "@trpc/server";
-import { Resend } from "resend";
 import { z } from "zod";
+import { EmailNotConfigured, escapeHtml, sendEmail } from "@/server/email";
 import { createTRPCRouter, protectedProcedure } from "../init";
 
 export const SUPPORT_CATEGORIES = [
@@ -20,13 +20,6 @@ const CATEGORY_LABELS: Record<(typeof SUPPORT_CATEGORIES)[number], string> = {
   other: "Other",
 };
 
-const escapeHtml = (text: string) =>
-  text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-
 export const supportRouter = createTRPCRouter({
   /** Emails a help request from the dashboard to the support inbox. */
   send: protectedProcedure
@@ -40,10 +33,9 @@ export const supportRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const apiKey = process.env.RESEND_API_KEY;
       const to = process.env.SUPPORT_EMAIL_TO;
-      if (!apiKey || !to) {
-        console.error("Help request: RESEND_API_KEY or SUPPORT_EMAIL_TO is not set");
+      if (!to) {
+        console.error("Help request: SUPPORT_EMAIL_TO is not set");
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
           message: "Help requests aren't set up yet.",
@@ -63,29 +55,29 @@ export const supportRouter = createTRPCRouter({
         ["User ID", ctx.userId],
       ];
 
-      const { error } = await new Resend(apiKey).emails.send({
-        // onboarding@resend.dev only delivers to the Resend account's own
-        // address: set SUPPORT_EMAIL_FROM to a sender on a verified domain.
-        from:
-          process.env.SUPPORT_EMAIL_FROM ?? "Areaview Help <onboarding@resend.dev>",
-        to,
-        replyTo: email,
-        subject: `[${category}] ${firstLine}`,
-        text: `${details.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n${input.description}`,
-        html: `<table style="font:14px sans-serif;border-collapse:collapse">${details
-          .map(
-            ([k, v]) =>
-              `<tr><td style="padding:2px 12px 2px 0;color:#666">${k}</td><td>${escapeHtml(v)}</td></tr>`,
-          )
-          .join("")}</table><p style="font:14px sans-serif;white-space:pre-wrap">${escapeHtml(
-          input.description,
-        )}</p>`,
-      });
-      if (error) {
-        console.error("Help request: Resend failed", error);
+      try {
+        await sendEmail({
+          to,
+          replyTo: email,
+          subject: `[${category}] ${firstLine}`,
+          text: `${details.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n${input.description}`,
+          html: `<table style="font:14px sans-serif;border-collapse:collapse">${details
+            .map(
+              ([k, v]) =>
+                `<tr><td style="padding:2px 12px 2px 0;color:#666">${k}</td><td>${escapeHtml(v)}</td></tr>`,
+            )
+            .join("")}</table><p style="font:14px sans-serif;white-space:pre-wrap">${escapeHtml(
+            input.description,
+          )}</p>`,
+        });
+      } catch (error) {
+        console.error("Help request: email failed", error);
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
-          message: "We couldn't send your message.",
+          message:
+            error instanceof EmailNotConfigured
+              ? "Help requests aren't set up yet."
+              : "We couldn't send your message.",
         });
       }
       return { ok: true };
