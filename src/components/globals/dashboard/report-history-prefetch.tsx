@@ -11,6 +11,8 @@ export async function ReportHistoryPrefetch() {
   await connection();
   prefetch(trpc.report.list.queryOptions());
   prefetch(trpc.comparison.list.queryOptions());
+  // The sidebar's plan and usage, so it doesn't fetch after hydration.
+  prefetch(trpc.billing.status.queryOptions());
   return (
     <HydrateClient>
       <ReportHistory />

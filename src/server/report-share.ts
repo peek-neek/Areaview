@@ -11,7 +11,7 @@ import {
   type ShareableTab,
 } from "@/lib/report-share";
 import { db } from "./db";
-import { reportStore } from "./report-store";
+import { forBrowser, reportStore } from "./report-store";
 
 // Share links: a read-only view of a report at /share/{token}, open to
 // anyone with the link or only to people whose verified email the agent
@@ -112,7 +112,10 @@ export async function checkShare(token: string): Promise<ShareAccessResult> {
 export async function sharedReport(reportId: string, tabs: ShareableTab[]) {
   const report = await reportStore.findWithDetails(reportId);
   if (!report) return null;
-  const visible = { ...report, sections: visibleSections(report.sections, tabs) };
+  const visible = forBrowser({
+    ...report,
+    sections: visibleSections(report.sections, tabs),
+  });
   return JSON.parse(JSON.stringify(visible)) as typeof visible;
 }
 

@@ -7,11 +7,20 @@ import { Prisma, PrismaClient } from "../generated/prisma/client";
 // Prisma Postgres caps *direct* connections low (10 on Free/Starter, 5 kept
 // for the platform), and every process here (Next.js, each Trigger.dev run,
 // Vercel functions) opens its own pool. So:
-// - App traffic uses the pooled endpoint (pooled.db.prisma.io) when
-//   DATABASE_POOLED_URL is set; DATABASE_URL (direct) stays for migrations.
-// - Pools stay small and drop idle connections quickly, so a few parallel
-//   report steps can't exhaust the direct limit on their own.
-const pooledUrl = process.env.DATABASE_POOLED_URL;
+// - App traffic uses the pooled endpoint (pooled.db.prisma.io): from
+//   DATABASE_POOLED_URL, or else DATABASE_URL with its host swapped (same
+//   credentials). DATABASE_URL (direct) stays for migrations.
+//   DATABASE_POOLED_URL=off forces the direct connection.
+// - Direct pools stay small and drop idle connections quickly, so a few
+//   parallel report steps can't exhaust the direct limit on their own.
+const directUrl = process.env.DATABASE_URL ?? "";
+const pooledUrl =
+  process.env.DATABASE_POOLED_URL === "off"
+    ? undefined
+    : process.env.DATABASE_POOLED_URL ||
+      (directUrl.includes("@db.prisma.io")
+        ? directUrl.replace("@db.prisma.io", "@pooled.db.prisma.io")
+        : undefined);
 const connectionString = pooledUrl || process.env.DATABASE_URL!;
 const maxConnections =
   Number(process.env.DATABASE_POOL_MAX) || (pooledUrl ? 5 : 1);
@@ -44,8 +53,10 @@ export const db =
     adapter: new PrismaPg({
       connectionString,
       max: maxConnections,
-      // Give idle connections back fast (direct slots are scarce).
-      idleTimeoutMillis: 10_000,
+      // Direct slots are scarce, so give them back fast. Pooler slots are
+      // cheap, and opening one costs up to ~1 s, so keep them warm between
+      // requests.
+      idleTimeoutMillis: pooledUrl ? 300_000 : 10_000,
       connectionTimeoutMillis: 15_000,
     }),
   });

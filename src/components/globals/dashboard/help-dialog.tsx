@@ -187,7 +187,8 @@ function HelpForm({ onDone }: { onDone: () => void }) {
                 : "Tell us a bit more."
           }
           maxLength={MAX_DESCRIPTION}
-          className="min-h-32"
+          // Fixed size: no growing with the text, no drag handle; it scrolls.
+          className="h-32 resize-none field-sizing-fixed"
           aria-invalid={(submitted && descriptionInvalid) || undefined}
         />
         {submitted && descriptionInvalid ? (

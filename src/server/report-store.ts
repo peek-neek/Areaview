@@ -1,6 +1,6 @@
 // Shared by Next.js and Trigger.dev tasks, so no "server-only" import here.
 import type { Prisma } from "../generated/prisma/client";
-import { JOB_KINDS } from "../lib/report-sections";
+import { JOB_KINDS, SECTION_KEYS } from "../lib/report-sections";
 import { db } from "./db";
 
 export const reportModes = ["single", "compare", "bulk"] as const;
@@ -39,6 +39,48 @@ export type ChatThread = {
 export const newChatId = (reportId: string) =>
   `${reportId}.${crypto.randomUUID().slice(0, 8)}`;
 export const reportIdOfChat = (chatId: string) => chatId.split(".")[0] ?? "";
+
+/** Drops `photos` from each place; keeps the rest of the place as is. */
+const withoutPhotoList = (places: unknown) =>
+  Array.isArray(places)
+    ? places.map((place) => {
+        if (!place || typeof place !== "object") return place;
+        const rest = { ...(place as Record<string, unknown>) };
+        delete rest.photos;
+        return rest;
+      })
+    : places;
+
+/**
+ * The report as the browser gets it. Each nearby place keeps its first
+ * photo, but its full photo list (up to 4, used only by the PDF and the
+ * place-photo route on the server) stays behind: that list was about half
+ * of a report's size, sent again on every 2.5 s poll while it builds.
+ */
+export function forBrowser<
+  T extends { sections: { key: string; data: Prisma.JsonValue }[] },
+>(report: T): T {
+  return {
+    ...report,
+    sections: report.sections.map((section) => {
+      const data = section.data as Record<string, unknown> | null;
+      if (!data || typeof data !== "object") return section;
+      if (section.key === SECTION_KEYS.amenities && data.categories) {
+        const categories = Object.fromEntries(
+          Object.entries(data.categories as Record<string, unknown>).map(
+            ([id, places]) => [id, withoutPhotoList(places)],
+          ),
+        );
+        return { ...section, data: { ...data, categories } as Prisma.JsonValue };
+      }
+      if (section.key === SECTION_KEYS.commute && data.stations) {
+        const stations = withoutPhotoList(data.stations);
+        return { ...section, data: { ...data, stations } as Prisma.JsonValue };
+      }
+      return section;
+    }),
+  };
+}
 
 const reportInclude = {
   property: true,

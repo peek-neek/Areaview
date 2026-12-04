@@ -452,32 +452,6 @@ export const AMENITY_FILTERS: Partial<
   playgrounds: { name: /play|tot lot|splash/i },
 };
 
-/**
- * Categories added in December 2026. Reports list them, but the amenities
- * score and the overview's averages leave them out, so scores stay
- * comparable with reports made before them and rural addresses aren't
- * marked down for a university or ServiceOntario 10 km away.
- */
-const UNSCORED_AMENITY_IDS = new Set<AmenityCategoryId>([
-  "doctors",
-  "dentists",
-  "convenience",
-  "bakeries",
-  "playgrounds",
-  "recreation",
-  "trails",
-  "vets",
-  "evCharging",
-  "universities",
-  "laundromats",
-  "fireStations",
-  "governmentServices",
-]);
-
-export const SCORED_AMENITY_CATEGORIES = AMENITY_CATEGORIES.filter(
-  (c) => !UNSCORED_AMENITY_IDS.has(c.id),
-);
-
 const placePhotoSchema = z.object({
   /** Places photo resource name, served via our place-photo route. */
   name: z.string(),

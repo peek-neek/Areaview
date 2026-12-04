@@ -26,6 +26,7 @@ import {
   videoSectionSchema,
 } from "@/lib/video";
 import {
+  forBrowser,
   type IdentitySources,
   reportModes,
   reportStore,
@@ -182,7 +183,10 @@ export const reportRouter = createTRPCRouter({
 
   byId: protectedProcedure
     .input(z.object({ id: z.string().min(1).max(100) }))
-    .query(({ ctx, input }) => reportStore.findForUser(input.id, ctx.userId)),
+    .query(async ({ ctx, input }) => {
+      const report = await reportStore.findForUser(input.id, ctx.userId);
+      return report && forBrowser(report);
+    }),
 
   /**
    * The report's chat thread for the chat page: its chat id and messages,
