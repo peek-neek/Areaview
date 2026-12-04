@@ -1,7 +1,7 @@
 "use client";
 
 import { Show, SignInButton, SignUpButton } from "@clerk/nextjs";
-import { ArrowUpRightIcon, MenuIcon } from "lucide-react";
+import { ArrowRightIcon, ArrowUpRightIcon, MenuIcon } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -154,9 +154,14 @@ export function MobileNav() {
             </SignInButton>
           </Show>
           <Show when="signed-in">
-            <p className="text-center text-sm text-foreground/65">
-              You&apos;re signed in.
-            </p>
+            <Button
+              nativeButton={false}
+              render={linkFor("/dashboard", close)}
+              className="h-12 w-full bg-foreground text-background hover:bg-primary hover:text-primary-foreground"
+            >
+              Go to dashboard
+              <ArrowRightIcon data-icon="inline-end" aria-hidden />
+            </Button>
           </Show>
         </SheetFooter>
       </SheetContent>

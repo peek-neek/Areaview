@@ -6,7 +6,9 @@ import {
   SignUpButton,
   UserButton,
 } from "@clerk/nextjs";
+import { ArrowRightIcon } from "lucide-react";
 import * as motion from "motion/react-client";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -51,6 +53,17 @@ export function Header() {
               </SignUpButton>
             </Show>
             <Show when="signed-in">
+              {/* Signed-in visitors are redirected from / to the dashboard
+                  (proxy.ts); this is the way in when they land here anyway. */}
+              <Button
+                nativeButton={false}
+                render={<Link href="/dashboard" />}
+                // Phones: in the menu instead, like Get started.
+                className="hidden h-10 bg-foreground px-5 text-background hover:bg-primary hover:text-primary-foreground sm:inline-flex"
+              >
+                Dashboard
+                <ArrowRightIcon data-icon="inline-end" aria-hidden />
+              </Button>
               {/* Client-only, like the dashboard header: UserButton renders
                   differently on the server, which breaks hydration. */}
               <ClerkLoading>
