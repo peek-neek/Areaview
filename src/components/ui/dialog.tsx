@@ -58,9 +58,11 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-neutral-950/40 dark:bg-black/60 supports-backdrop-filter:backdrop-blur-[6px]",
+        "fixed inset-0 isolate z-50 bg-neutral-950/40 dark:bg-black/60",
         className
       )}
+      // A plain tint, no blur: blurring the page smears each card's edge
+      // and shadow into a grey outline.
       render={<motion.div {...backdropMotion} />}
       {...props}
     />
@@ -87,47 +89,51 @@ function DialogContent({
       {open && (
         <DialogPortal keepMounted>
           <DialogOverlay />
-          <DialogPrimitive.Popup
-            data-slot="dialog-content"
-            render={
-              <motion.div
-                {...dialogMotion}
-                animate={{ ...dialogMotion.animate, height }}
-                transition={{
-                  ...dialogMotion.transition,
-                  height: heightTransition,
-                }}
-              />
-            }
-            className={cn(
-              // Roomy by default: --dialog-pad is the inset the footer bleeds back
-              // out of, so a dialog that changes its padding keeps the footer flush.
-              "fixed top-1/2 left-1/2 z-50 grid w-full overflow-hidden max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-5 bg-popover p-(--dialog-pad) text-sm text-popover-foreground shadow-[0_24px_64px_-16px_rgb(0_0_0/0.35),0_2px_6px_rgb(0_0_0/0.06)] ring-1 ring-foreground/[0.07] outline-none [--dialog-pad:--spacing(5)] sm:max-w-md sm:[--dialog-pad:--spacing(6)]",
-              className
-            )}
-            {...props}
-          >
-            <div ref={observe} className={fitContentClass}>
-              <FitHeightContext.Provider value={hold}>
-                {children}
-              </FitHeightContext.Provider>
-            </div>
-            {showCloseButton && (
-              <DialogPrimitive.Close
-                data-slot="dialog-close"
-                render={
-                  <Button
-                    variant="ghost"
-                    className="absolute top-3 right-3 text-foreground/50 hover:text-foreground"
-                    size="icon-sm"
-                  />
-                }
-              >
-                <XIcon />
-                <span className="sr-only">Close</span>
-              </DialogPrimitive.Close>
-            )}
-          </DialogPrimitive.Popup>
+          {/* Scrolls when the dialog is taller than the screen (a phone, a
+              short laptop window); the dialog itself keeps its natural size. */}
+          <DialogPrimitive.Viewport className="fixed inset-0 z-50 flex flex-col items-center overflow-y-auto overscroll-contain px-4 py-4 sm:py-8">
+            <DialogPrimitive.Popup
+              data-slot="dialog-content"
+              render={
+                <motion.div
+                  {...dialogMotion}
+                  animate={{ ...dialogMotion.animate, height }}
+                  transition={{
+                    ...dialogMotion.transition,
+                    height: heightTransition,
+                  }}
+                />
+              }
+              className={cn(
+                // Roomy by default: --dialog-pad is the inset the footer bleeds back
+                // out of, so a dialog that changes its padding keeps the footer flush.
+                "relative my-auto grid w-full shrink-0 gap-5 overflow-hidden bg-popover p-(--dialog-pad) text-sm text-popover-foreground shadow-[0_24px_64px_-16px_rgb(0_0_0/0.35),0_2px_6px_rgb(0_0_0/0.06)] ring-1 ring-foreground/[0.07] outline-none [--dialog-pad:--spacing(5)] sm:max-w-md sm:[--dialog-pad:--spacing(6)]",
+                className
+              )}
+              {...props}
+            >
+              <div ref={observe} className={fitContentClass}>
+                <FitHeightContext.Provider value={hold}>
+                  {children}
+                </FitHeightContext.Provider>
+              </div>
+              {showCloseButton && (
+                <DialogPrimitive.Close
+                  data-slot="dialog-close"
+                  render={
+                    <Button
+                      variant="ghost"
+                      className="absolute top-3 right-3 text-foreground/50 hover:text-foreground"
+                      size="icon-sm"
+                    />
+                  }
+                >
+                  <XIcon />
+                  <span className="sr-only">Close</span>
+                </DialogPrimitive.Close>
+              )}
+            </DialogPrimitive.Popup>
+          </DialogPrimitive.Viewport>
         </DialogPortal>
       )}
     </AnimatePresence>

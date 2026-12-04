@@ -47,6 +47,11 @@ export const dialogMotion = {
   transition: { type: "spring", bounce: 0.2, visualDuration: 0.3 },
 } as const;
 
+/**
+ * A backdrop's tint fading in and out. Backdrops don't blur the page: a blur
+ * smears each card's edge into a grey outline, and fading a blurred layer
+ * shows the sharp and blurred page on top of each other.
+ */
 export const backdropMotion = {
   initial: { opacity: 0 },
   animate: { opacity: 1 },

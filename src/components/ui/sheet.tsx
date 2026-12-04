@@ -55,9 +55,11 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
     <SheetPrimitive.Backdrop
       data-slot="sheet-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-black/30 dark:bg-black/50 supports-backdrop-filter:backdrop-blur-sm",
+        "fixed inset-0 z-50 bg-black/30 dark:bg-black/50",
         className
       )}
+      // A plain tint, no blur: blurring the page smears each card's edge
+      // and shadow into a grey outline.
       render={<motion.div {...backdropMotion} />}
       {...props}
     />

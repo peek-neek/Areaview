@@ -57,9 +57,11 @@ function AlertDialogOverlay({
     <AlertDialogPrimitive.Backdrop
       data-slot="alert-dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-neutral-950/40 dark:bg-black/60 supports-backdrop-filter:backdrop-blur-[6px]",
+        "fixed inset-0 isolate z-50 bg-neutral-950/40 dark:bg-black/60",
         className
       )}
+      // A plain tint, no blur: blurring the page smears each card's edge
+      // and shadow into a grey outline.
       render={<motion.div {...backdropMotion} />}
       {...props}
     />
@@ -86,31 +88,35 @@ function AlertDialogContent({
       {open && (
         <AlertDialogPortal keepMounted>
           <AlertDialogOverlay />
-          <AlertDialogPrimitive.Popup
-            data-slot="alert-dialog-content"
-            render={
-              <motion.div
-                {...dialogMotion}
-                animate={{ ...dialogMotion.animate, height }}
-                transition={{
-                  ...dialogMotion.transition,
-                  height: heightTransition,
-                }}
-              />
-            }
-            data-size={size}
-            className={cn(
-              "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 overflow-hidden -translate-y-1/2 gap-5 bg-popover p-(--dialog-pad) text-popover-foreground shadow-[0_24px_64px_-16px_rgb(0_0_0/0.35),0_2px_6px_rgb(0_0_0/0.06)] ring-1 ring-foreground/[0.07] outline-none [--dialog-pad:--spacing(5)] data-[size=default]:max-w-[calc(100%-2rem)] data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-md sm:[--dialog-pad:--spacing(6)]",
-              className
-            )}
-            {...props}
-          >
-            <div ref={observe} className={fitContentClass}>
-              <FitHeightContext.Provider value={hold}>
-                {children}
-              </FitHeightContext.Provider>
-            </div>
-          </AlertDialogPrimitive.Popup>
+          {/* Scrolls when the dialog is taller than the screen; the dialog
+              itself keeps its natural size. */}
+          <AlertDialogPrimitive.Viewport className="fixed inset-0 z-50 flex flex-col items-center overflow-y-auto overscroll-contain px-4 py-4 sm:py-8">
+            <AlertDialogPrimitive.Popup
+              data-slot="alert-dialog-content"
+              render={
+                <motion.div
+                  {...dialogMotion}
+                  animate={{ ...dialogMotion.animate, height }}
+                  transition={{
+                    ...dialogMotion.transition,
+                    height: heightTransition,
+                  }}
+                />
+              }
+              data-size={size}
+              className={cn(
+                "group/alert-dialog-content relative my-auto grid w-full shrink-0 gap-5 overflow-hidden bg-popover p-(--dialog-pad) text-popover-foreground shadow-[0_24px_64px_-16px_rgb(0_0_0/0.35),0_2px_6px_rgb(0_0_0/0.06)] ring-1 ring-foreground/[0.07] outline-none [--dialog-pad:--spacing(5)] data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-md sm:[--dialog-pad:--spacing(6)]",
+                className
+              )}
+              {...props}
+            >
+              <div ref={observe} className={fitContentClass}>
+                <FitHeightContext.Provider value={hold}>
+                  {children}
+                </FitHeightContext.Provider>
+              </div>
+            </AlertDialogPrimitive.Popup>
+          </AlertDialogPrimitive.Viewport>
         </AlertDialogPortal>
       )}
     </AnimatePresence>

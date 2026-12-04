@@ -21,7 +21,6 @@ import {
   ZapIcon,
   ConstructionIcon,
   GaugeIcon,
-  RadarIcon,
   TimerIcon,
   BarChart3Icon,
   FileTextIcon,
@@ -259,35 +258,6 @@ function CardShell({
   );
 }
 
-/** The area profile (radar) card beside the overview tiles. */
-function ProfileCardSkeleton({ className }: { className?: string }) {
-  return (
-    <CardShell title="Area profile" icon={RadarIcon} accent={SECTION_ACCENT.overview} className={className}>
-      <svg viewBox="0 0 200 180" className="mx-auto h-[15.5rem] w-full max-w-md animate-pulse text-foreground/10">
-        {[1, 0.66, 0.33].map((k) => (
-          <polygon
-            key={k}
-            points={[0, 1, 2, 3, 4, 5]
-              .map((i) => {
-                const a = (Math.PI / 3) * i - Math.PI / 2;
-                return `${100 + Math.cos(a) * 70 * k},${92 + Math.sin(a) * 70 * k}`;
-              })
-              .join(" ")}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.5}
-          />
-        ))}
-        <polygon points="100,40 150,70 140,125 100,140 62,118 55,68" fill="currentColor" />
-      </svg>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <Skeleton className="h-12" />
-        <Skeleton className="h-12" />
-      </div>
-    </CardShell>
-  );
-}
-
 /** Rows of a chart: name on the left, a mark on a track. */
 function ChartRowsSkeleton({ rows, diverging = false }: { rows: number; diverging?: boolean }) {
   return (
@@ -346,14 +316,7 @@ function Busy({
 export function OverviewSkeleton({ readOnly = false }: { readOnly?: boolean }) {
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <ProfileCardSkeleton className="lg:col-span-5 xl:col-span-4" />
-        <TileGridSkeleton
-          count={6}
-          className="md:grid-cols-3 lg:col-span-7 lg:grid-cols-2 xl:col-span-8 xl:grid-cols-3"
-          visual="h-1.5"
-        />
-      </div>
+      <TileGridSkeleton count={6} className="md:grid-cols-3 xl:grid-cols-6" visual="h-1.5" />
       <div className="grid gap-4 lg:grid-cols-12">
         <CardShell
           title="Neighbourhood map"

@@ -195,7 +195,7 @@ function RingBadge({ reportId, side }: { reportId: string; side?: Side }) {
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="max-h-[min(42rem,calc(100svh-5rem))] w-[min(27rem,calc(100vw-1.5rem))] gap-4 overflow-y-auto p-4"
+        className="max-h-[min(42rem,var(--available-height))] w-[min(27rem,calc(100vw-1.5rem))] gap-4 overflow-y-auto p-4"
       >
         <MarketDetails score={score} side={side} mode={mode} />
       </PopoverContent>
