@@ -14,8 +14,12 @@ import {
   UsersIcon,
 } from "lucide-react";
 import { JOB_KINDS, type JobKind } from "@/lib/report-sections";
+import { ALL_SHAREABLE_TABS } from "@/lib/report-share";
 
-/** Report dashboard tabs, in the order buyers care about them. */
+/**
+ * Every report tab. This is also the comparison's order; a single report
+ * shows them as AGENT_TABS (the agent's page) or BUYER_TABS (a share link).
+ */
 export const REPORT_TABS = [
   { id: "overview", label: "Overview", icon: LayoutDashboardIcon, kinds: [] },
   {
@@ -83,6 +87,42 @@ export type TabId = (typeof REPORT_TABS)[number]["id"];
 
 export const parseTab = (value: string | null): TabId =>
   REPORT_TABS.some((t) => t.id === value) ? (value as TabId) : "overview";
+
+type ReportTab = (typeof REPORT_TABS)[number];
+const byId = new Map<TabId, ReportTab>(REPORT_TABS.map((t) => [t.id, t]));
+const inOrder = (ids: readonly TabId[]) => ids.map((id) => byId.get(id)!);
+
+/** The evidence a buyer weighs, in the order they weigh it (see SHAREABLE_TABS). */
+const BUYER_EVIDENCE = ALL_SHAREABLE_TABS.filter(
+  (id) => id !== "overview" && id !== "calculators",
+);
+
+/**
+ * The agent's own report page. The summary first, then what they came to
+ * use, ready-made (listing copy, the showing playbook, the video), then the
+ * evidence behind it in the order buyers will ask about it, the numbers for
+ * the financing talk, and Leads last: the follow-up once it's been shared.
+ */
+export const AGENT_TABS = inOrder([
+  "overview",
+  "marketing",
+  "playbook",
+  "video",
+  ...BUYER_EVIDENCE,
+  "calculators",
+  "leads",
+]);
+
+/**
+ * A share link: the buyer's order (SHAREABLE_TABS). A link only shows the
+ * shareable tabs; the rest follow so the list still names every tab.
+ */
+export const BUYER_TABS = inOrder([
+  ...ALL_SHAREABLE_TABS,
+  ...REPORT_TABS.map((t) => t.id).filter(
+    (id) => !(ALL_SHAREABLE_TABS as readonly string[]).includes(id),
+  ),
+]);
 
 /** A comparison's tabs: a report's, minus the per-report Leads. */
 export const COMPARE_TABS = REPORT_TABS.filter((t) => t.id !== "leads");

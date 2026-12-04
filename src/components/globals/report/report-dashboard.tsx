@@ -6,6 +6,7 @@ import {
   CheckIcon,
   GraduationCapIcon,
   LoaderCircleIcon,
+  LockIcon,
   type LucideIcon,
   MapPinIcon,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- used by the hidden Regenerate button (see the header)
@@ -79,12 +80,13 @@ import { TRANSIT_ICONS } from "./transit-icons";
 import { ModeSwap, useTravelMode } from "@/components/globals/travel-mode";
 import type { TravelTimes } from "@/lib/travel";
 import { LeadsTab } from "./leads-tab";
-import { parseTab, REPORT_TABS, type TabId } from "./report-tabs";
+import { AGENT_TABS, BUYER_TABS, parseTab, type TabId } from "./report-tabs";
 import { SafetyTab } from "./safety-tab";
 import { UpsideTab } from "./upside-tab";
 import { CalculatorsTab } from "./calculators/calculators-tab";
 import { StickyNote } from "./sticky-note";
-import { useReportAccess, useTabVisible } from "./report-access";
+import { useReportAccess, useTabLocked, useTabVisible } from "./report-access";
+import { LockedTabPanel } from "./locked-tab-panel";
 import { savedCalculatorsSchema } from "@/lib/finance/scenario";
 import { SchoolsTab } from "./schools-tab";
 import { VideoTab } from "./video-tab";
@@ -180,7 +182,15 @@ export function ReportDashboard({
   // and only the tabs the agent chose to share.
   const { readOnly } = useReportAccess();
   const tabVisible = useTabVisible();
-  const tabs = REPORT_TABS.filter((t) => tabVisible(t.id));
+  // Pro links: shared tabs held back until the buyer confirms their contact.
+  const tabLocked = useTabLocked();
+  // Ordered for whoever's looking: the agent's page, or the buyer's link
+  // (what they can open first, then the locked ones).
+  const ordered = readOnly ? BUYER_TABS : AGENT_TABS;
+  const tabs = [
+    ...ordered.filter((t) => tabVisible(t.id)),
+    ...ordered.filter((t) => tabLocked(t.id)),
+  ];
   const tab = tabs.some((t) => t.id === requestedTab)
     ? requestedTab
     : (tabs[0]?.id ?? "overview");
@@ -189,7 +199,7 @@ export function ReportDashboard({
   // Native history API: Next keeps useSearchParams in sync, with no
   // server round trip (the report data is already on the client).
   const goTo = (next: TabId, focus?: string) => {
-    if (!tabVisible(next)) return;
+    if (!tabs.some((t) => t.id === next)) return;
     const url = new URL(window.location.href);
     if (next === "overview") url.searchParams.delete("tab");
     else url.searchParams.set("tab", next);
@@ -712,7 +722,8 @@ export function ReportDashboard({
             <div className="border-b bg-muted/50 px-4 pt-1 sm:px-8">
               <TabsList className="relative h-auto w-full scroll-fade-x no-scrollbar justify-start gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain bg-transparent p-0 group-data-horizontal/tabs:h-auto">
                 {tabs.map((t) => {
-                  const state = tabState(t.kinds);
+                  const locked = tabLocked(t.id);
+                  const state = locked ? null : tabState(t.kinds);
                   return (
                     <TabsTrigger
                       key={t.id}
@@ -722,6 +733,12 @@ export function ReportDashboard({
                       <t.icon aria-hidden />
                       <span className="hidden sm:inline">{t.label}</span>
                       <span className="sr-only sm:hidden">{t.label}</span>
+                      {locked && (
+                        <LockIcon
+                          aria-label="Locked"
+                          className="-ml-0.5 size-3 text-foreground/45"
+                        />
+                      )}
                       {state === "active" && (
                         <LoaderCircleIcon
                           aria-label="Preparing"
@@ -754,6 +771,9 @@ export function ReportDashboard({
 
           {tabs.map((t) => (
             <TabsContent key={t.id} value={t.id}>
+              {tabLocked(t.id) ? (
+                <LockedTabPanel tab={t.id} label={t.label} />
+              ) : (
               <div>
                 {t.id === "overview" && (
                   <OverviewTab report={report} data={data} onNavigate={goTo} />
@@ -961,6 +981,7 @@ export function ReportDashboard({
                   />
                 )}
               </div>
+              )}
             </TabsContent>
           ))}
         </Tabs>

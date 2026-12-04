@@ -5,6 +5,7 @@ import {
   type ShareableTab,
   shareSettingsSchema,
 } from "@/lib/report-share";
+import { brandingFor } from "@/server/branding";
 import { reportStore } from "@/server/report-store";
 import { getShare, saveShare, stopSharing } from "@/server/report-share";
 import { createTRPCRouter, protectedProcedure } from "../init";
@@ -34,6 +35,15 @@ export const shareRouter = createTRPCRouter({
   get: protectedProcedure.input(reportInput).query(async ({ ctx, input }) => {
     await ownReport(input.reportId, ctx.userId);
     return view(await getShare(input.reportId));
+  }),
+
+  /**
+   * Whether this agent's links collect leads (Pro with branding): buyers then
+   * see the preview tabs until they confirm an email or phone.
+   */
+  collectsLeads: protectedProcedure.query(async ({ ctx }) => {
+    const branding = await brandingFor(ctx.userId, (pathname) => pathname);
+    return branding.kind === "agent";
   }),
 
   /** Creates the link, or changes who can open it (the link stays the same). */

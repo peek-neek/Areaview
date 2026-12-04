@@ -34,6 +34,7 @@ import { Spinner } from "@/components/ui/spinner";
 import {
   ALL_SHAREABLE_TABS,
   MAX_SHARE_EMAILS,
+  PREVIEW_TABS,
   SHAREABLE_TABS,
   type ShareAccess,
   type ShareableTab,
@@ -140,6 +141,7 @@ function ShareForm({ reportId }: { reportId: string }) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const shareQuery = useQuery({ ...trpc.share.get.queryOptions({ reportId }), staleTime: 0 });
+  const collectsLeads = useQuery(trpc.share.collectsLeads.queryOptions()).data === true;
   const refresh = () =>
     queryClient.invalidateQueries(trpc.share.get.queryFilter({ reportId }));
   const save = useMutation(trpc.share.save.mutationOptions({ onSuccess: refresh }));
@@ -262,6 +264,16 @@ function ShareForm({ reportId }: { reportId: string }) {
             </div>
             <Collapse open={needsTabs}>
               <p className="pt-2 text-xs text-destructive">Choose at least one tab.</p>
+            </Collapse>
+            {/* Pro: the lead form gates everything past the preview. */}
+            <Collapse
+              open={collectsLeads && value.tabs.some((t) => !PREVIEW_TABS.includes(t))}
+            >
+              <p className="flex gap-1.5 pt-2 text-xs text-foreground/60">
+                <LockIcon aria-hidden className="mt-px size-3.5 shrink-0" />
+                Buyers see Overview and Calculators right away. The other tabs unlock once
+                they confirm their email or phone, and they show up in your leads.
+              </p>
             </Collapse>
           </div>
 

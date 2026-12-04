@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheckIcon, MailIcon, MessageSquareIcon } from "lucide-react";
+import { CircleCheckIcon, FileDownIcon, MailIcon, MessageSquareIcon } from "lucide-react";
 import { useState } from "react";
 import { Collapse } from "@/components/globals/collapse";
 import { DialogSteps } from "@/components/globals/dialog-steps";
@@ -25,7 +25,7 @@ import type { LeadChannel } from "@/lib/lead-validation";
 type Step =
   | { kind: "form" }
   | { kind: "code"; leadId: string; sentTo: string }
-  | { kind: "done" };
+  | { kind: "done"; downloadUrl: string; unlocked: boolean };
 
 type ApiError = { error: string; code: string; field?: string };
 
@@ -46,12 +46,15 @@ const isError = (r: unknown): r is ApiError =>
 
 /**
  * "Get the full report" on a Pro agent's shared report: name, email and
- * phone, then a one-time code by text or email, then the PDF downloads.
+ * phone, then a one-time code by text or email. Then the locked tabs open
+ * (`purpose: "unlock"`, offering the PDF) or the PDF downloads.
  */
 export function LeadDialog({
   token,
   agentName,
   smsAvailable,
+  purpose,
+  onVerified,
   open,
   onOpenChange,
 }: {
@@ -59,6 +62,10 @@ export function LeadDialog({
   agentName: string;
   /** Text codes are set up (Twilio); otherwise email only. */
   smsAvailable: boolean;
+  /** Unlock the report's locked tabs, or download the PDF. */
+  purpose: "unlock" | "download";
+  /** After a correct code (which also unlocks the tabs in this browser). */
+  onVerified: () => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -105,9 +112,11 @@ export function LeadDialog({
       setCode("");
       return setError(result);
     }
-    setStep({ kind: "done" });
+    const unlocked = purpose === "unlock";
+    setStep({ kind: "done", downloadUrl: result.downloadUrl, unlocked });
     // An attachment: downloads without leaving the page.
-    window.location.assign(result.downloadUrl);
+    if (!unlocked) window.location.assign(result.downloadUrl);
+    onVerified();
   }
 
   return (
@@ -127,10 +136,14 @@ export function LeadDialog({
             }}
           >
             <DialogHeader>
-              <DialogTitle>Get the full report</DialogTitle>
+              <DialogTitle>
+                {purpose === "unlock" ? "See the full report" : "Get the full report"}
+              </DialogTitle>
               <DialogDescription>
-                A PDF of this report from {agentName}. We&apos;ll send you a code to confirm
-                it&apos;s you.
+                {purpose === "unlock"
+                  ? `Every section of this report from ${agentName}, and a PDF to keep. `
+                  : `A PDF of this report from ${agentName}. `}
+                We&apos;ll send you a code to confirm it&apos;s you.
               </DialogDescription>
             </DialogHeader>
 
@@ -322,14 +335,25 @@ export function LeadDialog({
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <CircleCheckIcon aria-hidden className="size-5 text-primary" />
-                Your report is downloading
+                {step.unlocked ? "The full report is open" : "Your report is downloading"}
               </DialogTitle>
               <DialogDescription>
-                We&apos;ve also emailed you the link. {agentName} will be in touch.
+                {step.unlocked && "Every section is unlocked on this device. "}
+                We&apos;ve also emailed you the PDF link. {agentName} will be in touch.
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
-              <DialogClose render={<Button />}>Done</DialogClose>
+              <Button
+                variant="outline"
+                nativeButton={false}
+                render={<a href={step.downloadUrl} />}
+              >
+                <FileDownIcon data-icon="inline-start" aria-hidden />
+                {step.unlocked ? "Download PDF" : "Download again"}
+              </Button>
+              <DialogClose render={<Button />}>
+                {step.unlocked ? "See the report" : "Done"}
+              </DialogClose>
             </DialogFooter>
           </div>
         )}

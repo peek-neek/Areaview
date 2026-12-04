@@ -200,11 +200,8 @@ function NoiseRow({
 }
 
 /** Neutral comparison of two index values (±15% counts as similar). */
-export function compareIndex(value: number | null, reference: number | null) {
-  if (value == null || reference == null || reference === 0) return null;
-  const ratio = value / reference;
-  return ratio < 0.85 ? "Lower" : ratio > 1.15 ? "Higher" : "Similar";
-}
+export { compareIndex } from "./section-tiles";
+import { compareIndex } from "./section-tiles";
 
 const POLICING_LABELS: Record<NonNullable<AreaCrimeData["policing"]>, string> = {
   opp: "Ontario Provincial Police",

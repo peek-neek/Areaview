@@ -5,6 +5,7 @@ import { useState } from "react";
 import { TravelModeProvider } from "@/components/globals/travel-mode";
 import type { Branding } from "@/lib/branding";
 import type { ShareableTab } from "@/lib/report-share";
+import type { LockedScores } from "@/server/report-share";
 import type { TravelMode } from "@/lib/travel";
 import { useTRPC } from "@/trpc/client";
 import { ReportAccessProvider } from "./report-access";
@@ -21,6 +22,8 @@ export function SharedReportView({
   branding,
   travelMode,
   tabs,
+  locked,
+  lockedScores,
 }: {
   /** From sharedReport() on the server: the same shape as report.byId. */
   report: unknown;
@@ -28,6 +31,10 @@ export function SharedReportView({
   travelMode: TravelMode;
   /** The tabs the agent chose to share. */
   tabs: ShareableTab[];
+  /** Shared tabs held back until the visitor confirms their contact. */
+  locked: ShareableTab[];
+  /** The locked tabs' scores, shown as a teaser. */
+  lockedScores: LockedScores | null;
 }) {
   const data = report as ReportData;
   const trpc = useTRPC();
@@ -46,7 +53,7 @@ export function SharedReportView({
 
   return (
     <TravelModeProvider mode={travelMode}>
-      <ReportAccessProvider value={{ readOnly: true, branding, tabs }}>
+      <ReportAccessProvider value={{ readOnly: true, branding, tabs, locked, lockedScores: lockedScores ?? undefined }}>
         <div className="mx-auto w-full max-w-[90rem]">
           <ReportDashboard report={data} />
         </div>

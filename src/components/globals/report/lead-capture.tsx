@@ -1,11 +1,13 @@
 "use client";
 
-import { FileDownIcon, GlobeIcon, MailIcon, PhoneIcon } from "lucide-react";
+import { FileDownIcon, GlobeIcon, LockOpenIcon, MailIcon, PhoneIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LeadDialog } from "./lead-dialog";
+import { ShareUnlockProvider } from "./share-unlock";
 
 export type LeadAgent = {
   name: string;
@@ -30,22 +32,34 @@ const websiteHref = (site: string) => (/^https?:\/\//i.test(site) ? site : `http
 /**
  * A Pro agent's shared report: who it's from at the top, the report, and a
  * way to get the full PDF (after confirming an email or phone) at both ends.
+ * Until the visitor confirms, only Overview and Calculators open (`locked`):
+ * the same form then unlocks the rest, and the page reloads its data.
  */
 export function LeadCapture({
   token,
   agent,
   smsAvailable,
+  locked,
   children,
 }: {
   token: string;
   agent: LeadAgent;
   smsAvailable: boolean;
+  /** Some shared tabs wait for the visitor to confirm their contact. */
+  locked: boolean;
   /** The shared report. */
   children: React.ReactNode;
 }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
-  const getReport = (
-    <Button onClick={() => setOpen(true)} className="h-10 px-4">
+  const openForm = () => setOpen(true);
+  const getReport = locked ? (
+    <Button onClick={openForm} className="h-10 px-4">
+      <LockOpenIcon data-icon="inline-start" aria-hidden />
+      Unlock the full report
+    </Button>
+  ) : (
+    <Button onClick={openForm} className="h-10 px-4">
       <FileDownIcon data-icon="inline-start" aria-hidden />
       Get the full report (PDF)
     </Button>
@@ -106,13 +120,25 @@ export function LeadCapture({
         </div>
       </Card>
 
-      {children}
+      <ShareUnlockProvider value={locked ? openForm : null}>{children}</ShareUnlockProvider>
 
       <Card className="mx-auto mt-6 w-full max-w-[90rem] flex-col items-center gap-3 p-6 text-center">
-        <p className="text-lg font-semibold">Want this report to keep?</p>
-        <p className="max-w-md text-sm text-muted-foreground">
-          Get every section as a PDF from {agent.name}, with photos, maps and the numbers.
-        </p>
+        {locked ? (
+          <>
+            <p className="text-lg font-semibold">See the rest of this report</p>
+            <p className="max-w-md text-sm text-muted-foreground">
+              Amenities, schools, commute, safety and more from {agent.name}. Confirm your email
+              or phone to unlock them, and get the PDF to keep.
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="text-lg font-semibold">Want this report to keep?</p>
+            <p className="max-w-md text-sm text-muted-foreground">
+              Get every section as a PDF from {agent.name}, with photos, maps and the numbers.
+            </p>
+          </>
+        )}
         {getReport}
       </Card>
 
@@ -120,6 +146,12 @@ export function LeadCapture({
         token={token}
         agentName={agent.name}
         smsAvailable={smsAvailable}
+        purpose={locked ? "unlock" : "download"}
+        // The verify call remembered the unlock (a cookie): reload the
+        // report with every tab.
+        onVerified={() => {
+          if (locked) router.refresh();
+        }}
         open={open}
         onOpenChange={setOpen}
       />

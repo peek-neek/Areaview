@@ -6,10 +6,18 @@ import {
   ALL_SHAREABLE_TABS,
   ALWAYS_SHARED_SECTIONS,
   parseShareCookie,
+  parseUnlockCookie,
+  PREVIEW_TABS,
   SHARE_COOKIE,
   SHARED_TAB_SECTIONS,
   type ShareableTab,
+  UNLOCK_COOKIE,
 } from "@/lib/report-share";
+import type { ReportData } from "@/components/globals/report/report-format";
+import { getReportSections } from "@/components/globals/report/section-data";
+import { sectionTiles } from "@/components/globals/report/section-tiles";
+import { travelModes, type TravelMode } from "@/lib/travel";
+import { brandingFor } from "./branding";
 import { db } from "./db";
 import { forBrowser, reportStore } from "./report-store";
 
@@ -105,6 +113,68 @@ export async function checkShare(token: string): Promise<ShareAccessResult> {
 }
 
 /**
+ * The shared tabs this visitor can't open yet. A link that collects leads
+ * (its agent is on Pro with branding: the lead form shows) opens only the
+ * preview tabs (Overview, Calculators) until the visitor confirms an email
+ * or phone, which this browser then remembers (UNLOCK_COOKIE). The agent
+ * viewing their own link, and links without the lead form, see every tab.
+ */
+export async function lockedTabs(share: {
+  token: string;
+  reportId: string;
+  ownerId: string;
+  tabs: ShareableTab[];
+}): Promise<ShareableTab[]> {
+  const locked = share.tabs.filter((t) => !PREVIEW_TABS.includes(t));
+  if (locked.length === 0) return [];
+  const { userId } = await auth();
+  if (userId === share.ownerId) return [];
+  const downloadToken = parseUnlockCookie(
+    (await cookies()).get(UNLOCK_COOKIE)?.value,
+  ).get(share.token);
+  if (downloadToken) {
+    const lead = await db.reportLead.findUnique({
+      where: { downloadToken },
+      select: { reportId: true, verifiedAt: true },
+    });
+    if (lead?.verifiedAt && lead.reportId === share.reportId) return [];
+  }
+  const branding = await brandingFor(share.ownerId, (pathname) => pathname);
+  return branding.kind === "agent" ? locked : [];
+}
+
+/** Locked tabs' 1–5 scores, per travel mode (the Overview tiles follow it). */
+export type LockedScores = Record<TravelMode, Partial<Record<ShareableTab, number>>>;
+
+/**
+ * The scores of the locked tabs, without their data: the hook that makes a
+ * buyer want the details. Only the numbers leave the server.
+ */
+export async function lockedScores(
+  reportId: string,
+  locked: ShareableTab[],
+): Promise<LockedScores | null> {
+  if (locked.length === 0) return null;
+  const full = await sharedReport(reportId, locked);
+  if (!full) return null;
+  const report = full as unknown as ReportData;
+  return Object.fromEntries(
+    travelModes.map((mode) => [
+      mode,
+      Object.fromEntries(
+        sectionTiles(getReportSections(report, mode), mode)
+          .filter((t) => t.score && (locked as string[]).includes(t.tab))
+          .map((t) => [t.tab, Math.round(t.score!.score * 10) / 10]),
+      ),
+    ]),
+  ) as LockedScores;
+}
+
+/** The shared tabs minus the locked ones: what this visitor may load. */
+export const openTabs = (tabs: ShareableTab[], locked: ShareableTab[]) =>
+  tabs.filter((t) => !locked.includes(t));
+
+/**
  * The report as a shared view sees it: everything the owner's page shows,
  * limited to the shared tabs' data. JSON round trip: dates as strings, the same
  * shape the app's tRPC queries return.
@@ -140,6 +210,13 @@ export async function findViewableReport(reportId: string) {
   const access = await checkShare(share.token);
   if (access.status !== "ok") return null;
   const report = await reportStore.findWithDetails(reportId);
-  // Only the shared tabs' data: a hidden tab's photos can't be fetched.
-  return report && { ...report, sections: visibleSections(report.sections, access.tabs) };
+  // Only the open tabs' data: a hidden or locked tab's photos can't be
+  // fetched.
+  const locked = await lockedTabs({ token: share.token, ...access });
+  return (
+    report && {
+      ...report,
+      sections: visibleSections(report.sections, openTabs(access.tabs, locked)),
+    }
+  );
 }

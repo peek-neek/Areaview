@@ -8,11 +8,8 @@ import {
   GraduationCapIcon,
   HardHatIcon,
   KeyRoundIcon,
-  type LucideIcon,
+  LockIcon,
   PlaneIcon,
-  RouteIcon,
-  ShieldCheckIcon,
-  StoreIcon,
   TrainFrontIcon,
   TrainTrackIcon,
   TrendingUpIcon,
@@ -26,43 +23,19 @@ import {
 import { motion } from "motion/react";
 import { Badge } from "@/components/ui/badge";
 import { ModeSwap, useTravelMode } from "@/components/globals/travel-mode";
-import { crimeTile } from "./safety-tab";
-import { MARKET_LEVELS } from "@/lib/market-score";
-import {
-  amenitiesScore,
-  commuteScore,
-  eqaoMean,
-  neighbourhoodScore,
-  safetyScore,
-  type SectionScore,
-  schoolsScore,
-  upsideScore,
-} from "@/lib/section-scores";
 import { ListSkeleton, ParagraphSkeleton } from "./report-skeletons";
 import {
-  destinationTime,
-  TRAVEL_MODES,
-  type TravelMode,
   type TravelTimes,
-  travelTime,
 } from "@/lib/travel";
 import {
-  AMENITY_CATEGORIES,
-  type AmenitiesData,
-  type CommuteData,
-  type DemographicsData,
-  type InsightsData,
   JOB_KINDS,
   type JobKind,
-  type ListingData,
-  type SafetyData,
-  type School,
-  type SchoolsData,
-  type UpsideData,
 } from "@/lib/report-sections";
 import { DashCard, GlanceRow, KpiTile } from "./dash-card";
 import { NeighbourhoodMap } from "./neighbourhood-map";
-import { useReportAccess, useTabVisible } from "./report-access";
+import { useLockedScore, useReportAccess, useTabLocked, useTabVisible } from "./report-access";
+import { useRequestUnlock } from "./share-unlock";
+import { LockedFactsCard, UnlockBanner } from "./locked-tab-panel";
 import { FastFactsCard, NeighbourhoodTourCard } from "./shared-overview-cards";
 import { formatDistance, formatPrice, type ReportData } from "./report-format";
 import { getJob, isJobActive } from "./report-hooks";
@@ -74,181 +47,18 @@ import {
 } from "./report-insights";
 import type { TabId } from "./report-tabs";
 
-export type ReportSectionsData = {
-  amenities: AmenitiesData | null;
-  commute: CommuteData | null;
-  schools: SchoolsData | null;
-  demographics: DemographicsData | null;
-  safety: SafetyData | null;
-  insights: InsightsData | null;
-  listing: ListingData | null;
-  upside: UpsideData | null;
-};
+export type { ReportSectionsData } from "./section-data";
+import type { ReportSectionsData } from "./section-data";
 
-/**
- * Five segments filled to the score, coloured like the market score.
- * Comparison tiles use it too (the A/B chip carries the side's colour).
- */
-export function ScoreBar({ score }: { score: number }) {
-  const color =
-    MARKET_LEVELS[
-      Math.min(5, Math.max(1, Math.round(score))) as 1 | 2 | 3 | 4 | 5
-    ].color;
-  return (
-    <span className="grid h-1.5 grid-cols-5 gap-0.5" aria-hidden>
-      {[1, 2, 3, 4, 5].map((i) => {
-        const fill = Math.max(0, Math.min(1, score - (i - 1)));
-        return (
-          <span key={i} className="bg-muted">
-            <span
-              className="block h-full origin-left transition-[transform,background-color] duration-500 ease-out motion-reduce:transition-none"
-              style={{ transform: `scaleX(${fill})`, backgroundColor: color }}
-            />
-          </span>
-        );
-      })}
-    </span>
-  );
-}
+export { ScoreBar } from "./score-bar";
+import { ScoreBar } from "./score-bar";
 
 const Muted = ({ children }: { children: React.ReactNode }) => (
   <p className="text-sm text-foreground/55">{children}</p>
 );
 
-export type SectionTile = {
-  id:
-    "amenities" | "commute" | "schools" | "safety" | "neighbourhood" | "upside";
-  label: string;
-  icon: LucideIcon;
-  accent: string;
-  tab: TabId;
-  job: JobKind;
-  score: SectionScore | null;
-  caption: string;
-  empty: string;
-};
-
-/**
- * The Overview's section tiles: one 1–5 score per section with a caption.
- * Score and caption both follow the travel mode. Shared with comparisons.
- */
-export function sectionTiles(
-  data: ReportSectionsData,
-  mode: TravelMode,
-): SectionTile[] {
-  const { amenities, commute, schools, demographics, safety, upside } = data;
-  const mins = (p: TravelTimes) => travelTime(p, mode).minutes;
-  const unit = `min ${TRAVEL_MODES[mode].verb}`;
-  const crimeKpi = safety ? crimeTile(safety) : null;
-  const nearbySchools = allSchools(schools).slice(0, 4);
-  const homeType = dominantHomeType(demographics);
-  const area = demographics?.area.values;
-  const fastest = (places: TravelTimes[]) =>
-    places.length ? Math.min(...places.map(mins)) : null;
-  const amenityTimes = amenities
-    ? AMENITY_CATEGORIES.map((c) =>
-        fastest(amenities.categories[c.id] ?? []),
-      ).filter((m): m is number => m != null)
-    : [];
-  // Faster of transit and the selected mode, per destination.
-  const tripTimes = (commute?.destinations ?? []).flatMap((d) => {
-    const options = [d.transitMinutes, destinationTime(d, mode).minutes].filter(
-      (m): m is number => m != null,
-    );
-    return options.length ? [Math.min(...options)] : [];
-  });
-  const schoolEqaos = nearbySchools
-    .map((s) => eqaoMean(s.results))
-    .filter((v): v is number => v != null);
-  const ontarioEqao = schools
-    ? eqaoMean(schools.provincialAverage as School["results"])
-    : null;
-  const average = (values: number[]) =>
-    Math.round(values.reduce((a, b) => a + b, 0) / values.length);
-  const applications = upside?.development?.applications.length ?? 0;
-
-  return [
-    {
-      id: "amenities",
-      label: "Amenities",
-      icon: StoreIcon,
-      accent: "#2563eb",
-      tab: "amenities",
-      job: JOB_KINDS.amenities,
-      score: amenitiesScore(amenities, mode),
-      caption: amenityTimes.length
-        ? `avg ${average(amenityTimes)} ${unit} · ${amenityTimes.filter((m) => m <= 15).length} of ${AMENITY_CATEGORIES.length} within 15`
-        : "Nothing found nearby",
-      empty: "No amenity data",
-    },
-    {
-      id: "commute",
-      label: "Commute",
-      icon: RouteIcon,
-      accent: "#0f766e",
-      tab: "commute",
-      job: JOB_KINDS.commute,
-      score: commuteScore(commute, mode),
-      caption: tripTimes.length
-        ? `avg ${average(tripTimes)} min to ${tripTimes.length} destinations`
-        : "Transit access nearby",
-      empty: "No commute data",
-    },
-    {
-      id: "schools",
-      label: "Schools",
-      icon: GraduationCapIcon,
-      accent: "#7c3aed",
-      tab: "schools",
-      job: JOB_KINDS.schools,
-      score: schoolsScore(schools, mode),
-      caption: schoolEqaos.length
-        ? `EQAO avg ${average(schoolEqaos)}%${ontarioEqao != null ? ` · Ontario ${Math.round(ontarioEqao)}%` : ""}`
-        : `${nearbySchools.length} schools nearby`,
-      empty: "No school data",
-    },
-    {
-      id: "safety",
-      label: "Safety",
-      icon: ShieldCheckIcon,
-      accent: "#16a34a",
-      tab: "safety",
-      job: JOB_KINDS.safety,
-      score: safetyScore(safety),
-      caption: crimeKpi
-        ? `${crimeKpi.label === "Lower crime than" ? `Less crime than ${crimeKpi.value}` : `Crime ${crimeKpi.caption.toLowerCase()}`}`
-        : "Crime, flood and noise",
-      empty: "No safety data",
-    },
-    {
-      id: "neighbourhood",
-      label: "Neighbourhood",
-      icon: UsersIcon,
-      accent: "#a16207",
-      tab: "neighbourhood",
-      job: JOB_KINDS.demographics,
-      score: neighbourhoodScore(demographics),
-      caption: [
-        area?.owners != null ? `${Math.round(area.owners)}% owners` : null,
-        homeType ? `mostly ${homeType.label.toLowerCase()}` : null,
-      ]
-        .filter(Boolean)
-        .join(" · "),
-      empty: "No census data",
-    },
-    {
-      id: "upside",
-      label: "Upside",
-      icon: TrendingUpIcon,
-      accent: "#ea580c",
-      tab: "upside",
-      job: JOB_KINDS.upside,
-      score: upsideScore(upside),
-      caption: `${upside?.projects.length ?? 0} projects · ${applications} applications`,
-      empty: "No project data",
-    },
-  ];
-}
+export { sectionTiles, type SectionTile } from "./section-tiles";
+import { sectionTiles, type SectionTile } from "./section-tiles";
 
 export function OverviewTab({
   report,
@@ -285,8 +95,13 @@ export function OverviewTab({
   // A shared link: only its tabs, and buyer-facing cards (no agent scripts).
   const { readOnly } = useReportAccess();
   const tabVisible = useTabVisible();
-  const tiles = sectionTiles(data, travel.mode).filter((t) =>
-    tabVisible(t.tab),
+  // Pro links before the buyer confirms: those tiles show a lock (their
+  // data isn't here) and open the unlock form.
+  const tabLocked = useTabLocked();
+  const requestUnlock = useRequestUnlock();
+  const lockedScore = useLockedScore();
+  const tiles = sectionTiles(data, travel.mode).filter(
+    (t) => tabVisible(t.tab) || tabLocked(t.tab),
   );
 
   return (
@@ -298,7 +113,16 @@ export function OverviewTab({
         variants={{ visible: { transition: { staggerChildren: 0.05 } } }}
         className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6"
       >
-        {tiles.map((t) => (
+        {tiles.map((t) =>
+          tabLocked(t.tab) ? (
+            // The score shows; why it's that score is what unlocking gives.
+            <LockedTile
+              key={t.id}
+              tile={t}
+              score={lockedScore(t.tab)}
+              onClick={requestUnlock ?? (() => onNavigate(t.tab))}
+            />
+          ) : (
           <KpiTile
             key={t.id}
             icon={t.icon}
@@ -311,8 +135,17 @@ export function OverviewTab({
             onClick={() => onNavigate(t.tab)}
             visual={t.score && <ScoreBar score={t.score.score} />}
           />
-        ))}
+          ),
+        )}
       </motion.div>
+
+      {tiles.some((t) => tabLocked(t.tab)) && (
+        <UnlockBanner
+          scores={tiles
+            .filter((t) => tabLocked(t.tab))
+            .map((t) => ({ label: t.label, score: lockedScore(t.tab) }))}
+        />
+      )}
 
       <div className="grid gap-4 lg:grid-cols-12">
         {/* The visual anchor: the home among what's around it (OpenFreeMap). */}
@@ -333,7 +166,12 @@ export function OverviewTab({
 
         {readOnly ? (
           <>
-            <FastFactsCard data={data} className="lg:col-span-7" />
+            {/* Its facts come from the locked tabs, when there are any. */}
+            {tiles.some((t) => tabLocked(t.tab)) ? (
+              <LockedFactsCard className="lg:col-span-7" />
+            ) : (
+              <FastFactsCard data={data} className="lg:col-span-7" />
+            )}
             <NeighbourhoodTourCard
               insights={insights}
               className="lg:col-span-5"
@@ -686,5 +524,40 @@ export function OverviewTab({
         )}
       </div>
     </div>
+  );
+}
+
+/** A locked section's tile: its real score, with the reasons locked. */
+function LockedTile({
+  tile,
+  score,
+  onClick,
+}: {
+  tile: SectionTile;
+  score: number | null;
+  onClick: () => void;
+}) {
+  return (
+    <KpiTile
+      icon={tile.icon}
+      accent={tile.accent}
+      label={tile.label}
+      value={
+        score != null ? (
+          score.toFixed(1)
+        ) : (
+          <LockIcon aria-label="Locked" className="my-1 size-6 text-foreground/30" />
+        )
+      }
+      unit={score != null ? "/ 5" : undefined}
+      caption={
+        <span className="inline-flex items-center gap-1 font-medium text-primary">
+          <LockIcon aria-hidden className="size-3" />
+          {score != null ? "See why" : "Unlock to see the score"}
+        </span>
+      }
+      onClick={onClick}
+      visual={score != null && <ScoreBar score={score} />}
+    />
   );
 }

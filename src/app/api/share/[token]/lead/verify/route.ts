@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { after } from "next/server";
 import { z } from "zod";
 import { site } from "@/components/globals/homepage/content";
@@ -10,6 +11,7 @@ import {
   verifyLeadCode,
 } from "@/server/leads";
 import { db } from "@/server/db";
+import { addUnlock, UNLOCK_COOKIE } from "@/lib/report-share";
 
 const bodySchema = z.object({
   leadId: z.string().uuid(),
@@ -18,7 +20,8 @@ const bodySchema = z.object({
 
 /**
  * Step 2: checks the code. Right: the PDF link, which is also emailed to the
- * visitor, and the agent hears about their new lead.
+ * visitor, the link's locked tabs open in this browser, and the agent hears
+ * about their new lead.
  */
 export async function POST(
   request: Request,
@@ -40,6 +43,15 @@ export async function POST(
       ...parsed.data,
     });
     const downloadPath = `/api/share/pdf/${downloadToken}`;
+    // Opens the locked tabs for this browser (each page load re-checks it).
+    const jar = await cookies();
+    jar.set(UNLOCK_COOKIE, addUnlock(jar.get(UNLOCK_COOKIE)?.value, token, downloadToken), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: new URL(request.url).protocol === "https:",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 30,
+    });
     if (firstVerification) {
       const { context } = lead;
       after(async () => {

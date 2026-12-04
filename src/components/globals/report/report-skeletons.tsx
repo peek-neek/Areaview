@@ -39,9 +39,15 @@ import { cn } from "cn";
 import { LoadingSignal } from "@/components/globals/top-progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AMENITY_CATEGORIES } from "@/lib/report-sections";
-import { REPORT_TABS } from "./report-tabs";
+import { ALL_SHAREABLE_TABS } from "@/lib/report-share";
+import { AGENT_TABS, BUYER_TABS } from "./report-tabs";
 import { DashCard } from "./dash-card";
 import { WIDGET } from "./widget-styles";
+
+/** A share link's tab bar while it loads: the tabs a link can show. */
+const SHARED_TABS = BUYER_TABS.filter((t) =>
+  (ALL_SHAREABLE_TABS as readonly string[]).includes(t.id),
+);
 
 /** Text-line placeholder that keeps the line's box height (no shrink). */
 function Line({
@@ -702,7 +708,7 @@ export function ReportPageSkeleton({
       {/* Tab bar. */}
       <div className="-mx-4 border-b bg-muted/50 px-4 pt-1 sm:-mx-8 sm:px-8">
         <div className="flex gap-1 overflow-hidden">
-          {REPORT_TABS.map((t) => (
+          {(readOnly ? SHARED_TABS : AGENT_TABS).map((t) => (
             <span
               key={t.id}
               className="flex h-11 flex-none items-center gap-2 px-3 text-sm text-foreground/30"

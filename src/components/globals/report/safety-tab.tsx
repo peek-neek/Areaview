@@ -23,7 +23,6 @@ import { formatDistance, formatShortDate } from "./report-format";
 import {
   AreaCrime,
   compare,
-  compareIndex,
   FLOOD_BADGES,
   MIN_COUNT_TO_COMPARE,
   Sparkline,
@@ -116,43 +115,8 @@ function ProximityMeter({
   );
 }
 
-/**
- * Headline crime tile: Toronto's neighbourhood ranking where we have it,
- * else the local police service's Crime Severity Index against its province.
- */
-export function crimeTile(safety: SafetyData) {
-  const { crime, areaCrime } = safety;
-  if (crime?.lowerRateThanShare != null) {
-    const share = crime.lowerRateThanShare;
-    return {
-      label: "Lower crime than",
-      value: `${Math.round(share * 100)}%`,
-      caption: "of Toronto areas",
-      color: share >= 0.5 ? "#16a34a" : "#d97706",
-      gauge: share,
-    };
-  }
-  if (areaCrime?.csi != null) {
-    const vs = compareIndex(areaCrime.csi, areaCrime.province.csi);
-    const province = areaCrime.level === "province";
-    return {
-      label: "Crime severity",
-      value: String(Math.round(areaCrime.csi)),
-      caption: province
-        ? `${areaCrime.province.name} overall`
-        : `${vs ?? "vs"} ${areaCrime.province.name} (${areaCrime.province.csi?.toFixed(0) ?? "—"})`,
-      color: province ? undefined : vs === "Higher" ? "#d97706" : "#16a34a",
-      gauge: null,
-    };
-  }
-  return {
-    label: "Crime",
-    value: "—",
-    caption: "Not available",
-    color: undefined,
-    gauge: null,
-  };
-}
+export { crimeTile } from "./section-tiles";
+import { crimeTile } from "./section-tiles";
 
 export function SafetyTab({ safety }: { safety: SafetyData }) {
   const { crime, areaCrime, flood, noise, airQuality } = safety;

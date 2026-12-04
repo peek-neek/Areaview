@@ -10,16 +10,22 @@ export type ShareAccess = (typeof SHARE_ACCESS)[number];
 export const MAX_SHARE_EMAILS = 50;
 
 /**
- * Tabs a share link can include, in the report's order. Marketing, Playbook
- * and Video are the agent's own tools and are never shared.
+ * Tabs a share link can include, in the order the buyer sees them (the
+ * share page and the share dialog). Marketing, Playbook and Video are the
+ * agent's own tools and are never shared.
+ *
+ * Ordered for a buyer: the first impression, then the life they'd have
+ * there (what's nearby, who lives there), then their must-haves (schools,
+ * the commute), reassurance (safety), why it's a sound buy (upside), and
+ * the price question last, once the home's value has been made.
  */
 export const SHAREABLE_TABS = [
   { id: "overview", label: "Overview" },
   { id: "amenities", label: "Amenities" },
-  { id: "commute", label: "Commute" },
-  { id: "schools", label: "Schools" },
-  { id: "safety", label: "Safety" },
   { id: "neighbourhood", label: "Neighbourhood" },
+  { id: "schools", label: "Schools" },
+  { id: "commute", label: "Commute" },
+  { id: "safety", label: "Safety" },
   { id: "upside", label: "Upside" },
   { id: "calculators", label: "Calculators" },
 ] as const;
@@ -75,6 +81,43 @@ export function parseShareCookie(value: string | undefined): string[] {
 export function addShareToken(value: string | undefined, token: string) {
   const tokens = parseShareCookie(value).filter((t) => t !== token);
   return [...tokens, token].slice(-MAX_REMEMBERED).join(".");
+}
+
+/**
+ * On a link that collects leads (a Pro agent's), the tabs anyone with the
+ * link sees. The rest of the shared tabs stay locked (and their data stays
+ * on the server) until the visitor confirms their email or phone.
+ */
+export const PREVIEW_TABS: readonly ShareableTab[] = ["overview", "calculators"];
+
+/**
+ * Share links this browser unlocked: `token~downloadToken` pairs. The
+ * download token is the confirmed lead's secret; each request checks it
+ * still belongs to a confirmed lead on that report.
+ */
+export const UNLOCK_COOKIE = "report_unlocks";
+
+const DOWNLOAD_TOKEN = /^[A-Za-z0-9_-]{16,64}$/;
+
+export function parseUnlockCookie(value: string | undefined): Map<string, string> {
+  const pairs = (value ?? "").split(".").map((pair) => pair.split("~"));
+  return new Map(
+    pairs.filter(
+      (p): p is [string, string] =>
+        p.length === 2 && isShareToken(p[0]!) && DOWNLOAD_TOKEN.test(p[1]!),
+    ),
+  );
+}
+
+/** The cookie value with `token` unlocked (most recent last). */
+export function addUnlock(value: string | undefined, token: string, downloadToken: string) {
+  const unlocks = parseUnlockCookie(value);
+  unlocks.delete(token);
+  unlocks.set(token, downloadToken);
+  return [...unlocks]
+    .slice(-MAX_REMEMBERED)
+    .map(([t, d]) => `${t}~${d}`)
+    .join(".");
 }
 
 /** The page a share link opens. */

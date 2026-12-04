@@ -1,4 +1,4 @@
-import { LockIcon, Link2OffIcon } from "lucide-react";
+import { LockIcon, Link2OffIcon, SearchIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
@@ -23,7 +23,13 @@ import { sharePath } from "@/lib/report-share";
 import { parseTravelMode, TRAVEL_MODE_COOKIE } from "@/lib/travel";
 import { brandingFor } from "@/server/branding";
 import { agentDisplayName } from "@/server/lead-share";
-import { checkShare, sharedReport } from "@/server/report-share";
+import {
+  checkShare,
+  lockedScores,
+  lockedTabs,
+  openTabs,
+  sharedReport,
+} from "@/server/report-share";
 import { smsConfigured } from "@/server/twilio-verify";
 import { SwitchAccountButton } from "./switch-account-button";
 import { FadeIn } from "@/components/globals/fade-in";
@@ -43,15 +49,36 @@ export const metadata: Metadata = {
 };
 
 /** A report someone shared: every tab, read-only. */
-export default function SharedReportPage({ params }: PageProps<"/share/[token]">) {
+export default function SharedReportPage({
+  params,
+}: PageProps<"/share/[token]">) {
   return (
     <div className="flex min-h-svh flex-col bg-muted/50">
       <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur-md sm:px-8">
         <Logo />
-        <Badge variant="outline" className="text-foreground/65">
+        {/* <Badge variant="outline" className="text-foreground/65"> 
           View only
-        </Badge>
-        <div className="ml-auto">
+        </Badge> */}
+        <div className="ml-auto flex items-center gap-2">
+          {/* For buyers who want a report on another home: a new tab, so
+              this one stays open. Tagged like the "Made with Areaview" link
+              (same source), with its own utm_content. */}
+          <Button
+            variant="outline"
+            size="sm"
+            nativeButton={false}
+            render={
+              <a
+                href="/?utm_source=shared-report&utm_medium=referral&utm_content=header-analyze"
+                target="_blank"
+                rel="noopener"
+              />
+            }
+          >
+            <SearchIcon data-icon="inline-start" aria-hidden />
+            <span className="sm:hidden">Analyze</span>
+            <span className="hidden sm:inline">Analyze a property</span>
+          </Button>
           <TravelModeToggle />
         </div>
       </header>
@@ -66,7 +93,11 @@ export default function SharedReportPage({ params }: PageProps<"/share/[token]">
   );
 }
 
-async function SharedReportLoader({ params }: { params: Promise<{ token: string }> }) {
+async function SharedReportLoader({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}) {
   const { token } = await params;
   await connection();
   const access = await checkShare(token);
@@ -89,7 +120,11 @@ async function SharedReportLoader({ params }: { params: Promise<{ token: string 
         action={
           <Button
             nativeButton={false}
-            render={<a href={`/sign-in?redirect_url=${encodeURIComponent(sharePath(token))}`} />}
+            render={
+              <a
+                href={`/sign-in?redirect_url=${encodeURIComponent(sharePath(token))}`}
+              />
+            }
           >
             Sign in
           </Button>
@@ -108,8 +143,13 @@ async function SharedReportLoader({ params }: { params: Promise<{ token: string 
     );
   }
 
-  const [report, branding] = await Promise.all([
-    sharedReport(access.reportId, access.tabs),
+  // Pro links show Overview and Calculators until the buyer confirms their
+  // email or phone; the locked tabs' data never leaves the server till then.
+  const locked = await lockedTabs({ token, ...access });
+  const [report, scores, branding] = await Promise.all([
+    sharedReport(access.reportId, openTabs(access.tabs, locked)),
+    // Their scores still show, as a teaser (just the numbers).
+    lockedScores(access.reportId, locked),
     // The agent's branding for the video's closing card (Pro: their own).
     brandingFor(
       access.ownerId,
@@ -126,13 +166,19 @@ async function SharedReportLoader({ params }: { params: Promise<{ token: string 
       />
     );
   }
-  const travelMode = parseTravelMode((await cookies()).get(TRAVEL_MODE_COOKIE)?.value);
+  const travelMode = parseTravelMode(
+    (await cookies()).get(TRAVEL_MODE_COOKIE)?.value,
+  );
   const view = (
     <SharedReportView
+      // A fresh view once unlocked: its seeded data now has every tab.
+      key={locked.length ? "locked" : "open"}
       report={report}
       branding={branding}
       travelMode={travelMode}
       tabs={access.tabs}
+      locked={locked}
+      lockedScores={scores}
     />
   );
   if (branding.kind === "areaview") {
@@ -148,6 +194,7 @@ async function SharedReportLoader({ params }: { params: Promise<{ token: string 
     <LeadCapture
       token={token}
       smsAvailable={smsConfigured()}
+      locked={locked.length > 0}
       agent={{
         name: await agentDisplayName(access.ownerId, branding.brokerage),
         brokerage: branding.brokerage,
@@ -184,4 +231,3 @@ function Notice({
     </Empty>
   );
 }
-
