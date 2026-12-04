@@ -1,6 +1,12 @@
 "use client";
 
-import { CircleCheckIcon, FileDownIcon, MailIcon, MessageSquareIcon } from "lucide-react";
+import {
+  CircleCheckIcon,
+  FileDownIcon,
+  LockOpenIcon,
+  MailIcon,
+  MessageSquareIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { Collapse } from "@/components/globals/collapse";
 import { DialogSteps } from "@/components/globals/dialog-steps";
@@ -13,14 +19,40 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogMedia,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Spinner } from "@/components/ui/spinner";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SegmentedChoice } from "@/components/globals/option-tiles";
 import type { LeadChannel } from "@/lib/lead-validation";
+import { IconTile } from "./dash-card";
+import type { LeadAgent } from "./lead-capture";
+import { REPORT_TABS, tabAccent } from "./report-tabs";
+
+const STEPS = ["form", "code", "done"] as const;
+const UNLOCKS = REPORT_TABS.filter((t) =>
+  ["amenities", "schools", "commute", "safety", "neighbourhood", "upside"].includes(t.id),
+);
+
+/** Where they are in the three steps, as three bars. */
+function StepBar({ step }: { step: (typeof STEPS)[number] }) {
+  const at = STEPS.indexOf(step);
+  return (
+    <div className="mr-9 mb-5 grid grid-cols-3 gap-1.5" aria-label={`Step ${at + 1} of 3`}>
+      {STEPS.map((s, i) => (
+        <span key={s} className="h-1 bg-muted">
+          <span
+            className="block h-full origin-left bg-primary transition-transform duration-500 ease-out"
+            style={{ transform: `scaleX(${i <= at ? 1 : 0})` }}
+          />
+        </span>
+      ))}
+    </div>
+  );
+}
 
 type Step =
   | { kind: "form" }
@@ -51,7 +83,7 @@ const isError = (r: unknown): r is ApiError =>
  */
 export function LeadDialog({
   token,
-  agentName,
+  agent,
   smsAvailable,
   purpose,
   onVerified,
@@ -59,7 +91,7 @@ export function LeadDialog({
   onOpenChange,
 }: {
   token: string;
-  agentName: string;
+  agent: LeadAgent;
   /** Text codes are set up (Twilio); otherwise email only. */
   smsAvailable: boolean;
   /** Unlock the report's locked tabs, or download the PDF. */
@@ -70,6 +102,7 @@ export function LeadDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   // Kept across closing, so reopening resumes where they left off.
+  const agentName = agent.name;
   const [step, setStep] = useState<Step>({ kind: "form" });
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -121,11 +154,13 @@ export function LeadDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
+        <div>
+        <StepBar step={step.kind} />
         <DialogSteps step={step.kind}>
         {step.kind === "form" && (
           <form
-            className="grid gap-4"
+            className="grid gap-5"
             onSubmit={(e) => {
               e.preventDefault();
               if (!consent) {
@@ -136,16 +171,35 @@ export function LeadDialog({
             }}
           >
             <DialogHeader>
+              <DialogMedia>
+                {purpose === "unlock" ? <LockOpenIcon /> : <FileDownIcon />}
+              </DialogMedia>
               <DialogTitle>
-                {purpose === "unlock" ? "See the full report" : "Get the full report"}
+                {purpose === "unlock" ? "Unlock the full report" : "Get the full report"}
               </DialogTitle>
               <DialogDescription>
-                {purpose === "unlock"
-                  ? `Every section of this report from ${agentName}, and a PDF to keep. `
-                  : `A PDF of this report from ${agentName}. `}
-                We&apos;ll send you a code to confirm it&apos;s you.
+                From {agentName}. We&apos;ll send a one-time code to confirm it&apos;s you.
               </DialogDescription>
             </DialogHeader>
+
+            {/* What opens, as the sections' own icons. */}
+            {purpose === "unlock" && (
+              <ul className="flex flex-wrap gap-1.5" aria-label="Sections you'll unlock">
+                {UNLOCKS.map((t) => (
+                  <li
+                    key={t.id}
+                    className="flex items-center gap-1.5 bg-muted/60 py-1 pr-2.5 pl-1 text-xs font-medium"
+                  >
+                    <IconTile icon={t.icon} accent={tabAccent(t.id)} size="sm" />
+                    {t.label}
+                  </li>
+                ))}
+                <li className="flex items-center gap-1.5 bg-muted/60 py-1 pr-2.5 pl-1 text-xs font-medium">
+                  <IconTile icon={FileDownIcon} accent="var(--primary)" size="sm" />
+                  PDF
+                </li>
+              </ul>
+            )}
 
             <Field data-invalid={Boolean(fieldError("name")) || undefined}>
               <FieldLabel htmlFor="lead-name">Full name</FieldLabel>
@@ -163,6 +217,7 @@ export function LeadDialog({
               </Collapse>
             </Field>
 
+            <div className="grid gap-4 sm:grid-cols-2">
             <Field data-invalid={Boolean(fieldError("email")) || undefined}>
               <FieldLabel htmlFor="lead-email">Email</FieldLabel>
               <Input
@@ -197,6 +252,7 @@ export function LeadDialog({
                 <FieldError className="pt-2">{fieldError("phone")}</FieldError>
               </Collapse>
             </Field>
+            </div>
 
             {/* Honeypot: off-screen and skipped by keyboards and screen
                 readers; only bots fill it in. */}
@@ -212,30 +268,15 @@ export function LeadDialog({
 
             <Field data-invalid={Boolean(fieldError("channel")) || undefined}>
               <FieldLabel id="lead-channel-label">Send my code by</FieldLabel>
-              <ToggleGroup
-                aria-labelledby="lead-channel-label"
-                value={[channel]}
-                onValueChange={(v) => v[0] && setChannel(v[0] as LeadChannel)}
-                variant="outline"
-                spacing={0}
-                className="w-full"
-              >
-                <ToggleGroupItem
-                  value="sms"
-                  disabled={!smsAvailable}
-                  className="flex-1 data-pressed:border-primary data-pressed:bg-primary/10 data-pressed:text-primary"
-                >
-                  <MessageSquareIcon data-icon="inline-start" aria-hidden />
-                  Text message
-                </ToggleGroupItem>
-                <ToggleGroupItem
-                  value="email"
-                  className="flex-1 data-pressed:border-primary data-pressed:bg-primary/10 data-pressed:text-primary"
-                >
-                  <MailIcon data-icon="inline-start" aria-hidden />
-                  Email
-                </ToggleGroupItem>
-              </ToggleGroup>
+              <SegmentedChoice
+                labelledBy="lead-channel-label"
+                options={[
+                  { id: "sms", label: "Text message", icon: MessageSquareIcon, disabled: !smsAvailable },
+                  { id: "email", label: "Email", icon: MailIcon },
+                ]}
+                value={channel}
+                onChange={(v) => setChannel(v as LeadChannel)}
+              />
             </Field>
 
             <Field
@@ -272,11 +313,16 @@ export function LeadDialog({
         )}
 
         {step.kind === "code" && (
-          <div className="grid gap-4">
+          <div className="grid gap-5">
             <DialogHeader>
-              <DialogTitle>Enter your code</DialogTitle>
+              <DialogMedia tone="info">
+                {channel === "sms" ? <MessageSquareIcon /> : <MailIcon />}
+              </DialogMedia>
+              <DialogTitle>Check your {channel === "sms" ? "phone" : "inbox"}</DialogTitle>
               <DialogDescription>
-                We sent a 6-digit code to {step.sentTo}. It expires in 10 minutes.
+                Enter the 6-digit code sent to{" "}
+                <span className="font-medium text-foreground">{step.sentTo}</span>. It expires in
+                10 minutes.
               </DialogDescription>
             </DialogHeader>
             <Field data-invalid={Boolean(fieldError("code") || generalError) || undefined}>
@@ -297,7 +343,7 @@ export function LeadDialog({
               >
                 <InputOTPGroup>
                   {[0, 1, 2, 3, 4, 5].map((i) => (
-                    <InputOTPSlot key={i} index={i} />
+                    <InputOTPSlot key={i} index={i} className="size-12 text-lg font-semibold sm:size-14" />
                   ))}
                 </InputOTPGroup>
               </InputOTP>
@@ -333,9 +379,11 @@ export function LeadDialog({
         {step.kind === "done" && (
           <div className="grid gap-4">
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <CircleCheckIcon aria-hidden className="size-5 text-primary" />
-                {step.unlocked ? "The full report is open" : "Your report is downloading"}
+              <DialogMedia tone="success">
+                <CircleCheckIcon />
+              </DialogMedia>
+              <DialogTitle>
+                {step.unlocked ? "You're in. The full report is open" : "Your report is downloading"}
               </DialogTitle>
               <DialogDescription>
                 {step.unlocked && "Every section is unlocked on this device. "}
@@ -358,6 +406,7 @@ export function LeadDialog({
           </div>
         )}
         </DialogSteps>
+        </div>
       </DialogContent>
     </Dialog>
   );

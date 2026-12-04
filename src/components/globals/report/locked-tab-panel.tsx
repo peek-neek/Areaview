@@ -4,7 +4,10 @@ import { LockIcon, LockOpenIcon, SparklesIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { DashCard } from "./dash-card";
+import { useContext } from "react";
+import { DashCard, IconTile, SectionAccentContext } from "./dash-card";
+import { REPORT_TABS, tabAccent, type TabId } from "./report-tabs";
+import { tint } from "./section-theme";
 import { useLockedScore, useReportAccess } from "./report-access";
 import {
   AmenitiesSkeleton,
@@ -46,7 +49,7 @@ const TEASERS: Record<string, { skeleton: React.ReactNode; blurb: string }> = {
   },
 };
 
-const REASSURANCE = "Free, no account needed. Just a one-time code.";
+const REASSURANCE = "Free · no account · one-time code";
 
 /** "2 of 8 sections open", as a bar: most of the report is one step away. */
 function SectionsOpen() {
@@ -72,9 +75,11 @@ export function LockedTabPanel({ tab, label }: { tab: string; label: string }) {
   const requestUnlock = useRequestUnlock();
   const score = useLockedScore()(tab);
   const teaser = TEASERS[tab];
+  const accent = useContext(SectionAccentContext);
+  const icon = REPORT_TABS.find((t) => t.id === tab)?.icon ?? LockIcon;
 
   return (
-    <div className="relative min-h-[34rem] overflow-hidden rounded-xl">
+    <div className="relative min-h-[34rem] overflow-hidden">
       {/* Decoration only: still, blurred and out of reach. */}
       <div
         aria-hidden
@@ -85,10 +90,13 @@ export function LockedTabPanel({ tab, label }: { tab: string; label: string }) {
       </div>
       <div className="absolute inset-0 bg-gradient-to-b from-transparent via-muted/20 to-muted/80" />
       <div className="absolute inset-x-0 top-8 flex justify-center px-4 sm:top-14">
-        <Card className="w-full max-w-sm items-center gap-3 px-6 py-6 text-center shadow-lg">
+        <Card className="relative w-full max-w-sm items-center gap-3 overflow-hidden px-6 pt-7 pb-6 text-center shadow-[0_24px_64px_-20px_rgb(0_0_0/0.35)]">
+          <span aria-hidden className="absolute inset-x-0 top-0 h-1" style={{ backgroundColor: accent }} />
+          <span aria-hidden className="pointer-events-none absolute -top-16 left-1/2 size-40 -translate-x-1/2 blur-3xl" style={{ backgroundColor: tint(accent, 25) }} />
+          <IconTile icon={icon} accent={accent} size="lg" className="relative ring-[6px] ring-current/[0.07]" />
           {score != null ? (
-            <div className="w-full space-y-2">
-              <p className="text-xs font-medium text-foreground/55">{label} score</p>
+            <div className="relative w-full space-y-2">
+              <p className="text-xs font-semibold" style={{ color: accent }}>{label} score</p>
               <p className="flex items-baseline justify-center gap-1.5">
                 <span className="text-4xl leading-none font-semibold tracking-tight tabular-nums">
                   {score.toFixed(1)}
@@ -99,11 +107,7 @@ export function LockedTabPanel({ tab, label }: { tab: string; label: string }) {
                 <ScoreBar score={score} />
               </div>
             </div>
-          ) : (
-            <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <LockIcon aria-hidden className="size-5" />
-            </span>
-          )}
+          ) : null}
           <h2 className="text-base font-semibold">
             {score != null ? "See what's behind the score" : `${label} is locked`}
           </h2>
@@ -132,29 +136,46 @@ export function UnlockBanner({
   scores: { label: string; score: number | null }[];
 }) {
   const requestUnlock = useRequestUnlock();
+  const tabs = scores.map((s) => ({
+    ...s,
+    tab: REPORT_TABS.find((t) => t.label === s.label),
+  }));
   const best = scores
     .filter((s): s is { label: string; score: number } => s.score != null)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 2);
+    .sort((a, b) => b.score - a.score)[0];
 
   return (
-    <Card className="flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:px-5">
-      <span className="hidden size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary sm:flex">
-        <SparklesIcon aria-hidden className="size-5" />
-      </span>
-      <div className="min-w-0 flex-1 space-y-1">
+    <Card className="relative flex-col gap-4 overflow-hidden px-4 py-4 sm:flex-row sm:items-center sm:px-5">
+      <span aria-hidden className="pointer-events-none absolute -top-20 -left-10 size-56 bg-primary/10 blur-3xl" />
+      {/* The locked sections, as their icons with a lock on each. */}
+      <ul className="relative flex gap-1" aria-label="Locked sections">
+        {tabs.map(({ label, tab }) =>
+          tab ? (
+            <li key={label} title={label} className="relative">
+              <span
+                className="grid size-9 place-items-center text-white"
+                style={{ backgroundColor: tabAccent(tab.id as TabId) }}
+              >
+                <tab.icon aria-hidden className="size-4" />
+              </span>
+              <LockIcon aria-hidden className="absolute -right-0.5 -bottom-0.5 size-3.5 bg-card p-0.5 text-foreground/70" />
+            </li>
+          ) : null,
+        )}
+      </ul>
+      <div className="relative min-w-0 flex-1">
         <p className="text-sm font-semibold sm:text-base">
-          {best.length
-            ? `Scores are in: ${best.map((s) => `${s.label} ${s.score.toFixed(1)}`).join(" · ")}`
-            : `${scores.length} more sections are ready for you`}
+          {scores.length} sections ready for you
+          {best && (
+            <span className="font-normal text-foreground/55">
+              {" "}· best is {best.label} {best.score.toFixed(1)}
+            </span>
+          )}
         </p>
-        <p className="text-sm text-muted-foreground">
-          See the evidence behind every score: the schools, the commute, the crime numbers and
-          more. {REASSURANCE}
-        </p>
+        <p className="mt-0.5 text-xs text-foreground/55">{REASSURANCE}</p>
       </div>
       {requestUnlock && (
-        <Button onClick={requestUnlock} className="h-10 shrink-0 px-4">
+        <Button onClick={requestUnlock} className="relative h-10 shrink-0 px-4">
           <LockOpenIcon data-icon="inline-start" aria-hidden />
           Unlock the full report
         </Button>
@@ -181,10 +202,9 @@ export function LockedFactsCard({ className }: { className?: string }) {
           <ListSkeleton rows={4} trailing />
         </div>
         <div className="absolute inset-0 flex items-center justify-center px-4">
-          <div className="flex max-w-xs flex-col items-center gap-3 rounded-lg bg-card/90 px-4 py-3 text-center">
+          <div className="flex max-w-xs flex-col items-center gap-3 bg-card/90 px-4 py-3 text-center shadow-sm">
             <p className="text-sm text-muted-foreground">
-              The nearest groceries, park and transit, the trip downtown, schools, safety and
-              more.
+              Nearest groceries, transit, schools and more.
             </p>
             {requestUnlock && (
               <Button onClick={requestUnlock} variant="outline">

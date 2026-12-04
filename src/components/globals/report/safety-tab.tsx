@@ -2,6 +2,7 @@
 
 import {
   CarIcon,
+  HouseIcon,
   PlaneIcon,
   ShieldCheckIcon,
   TrainTrackIcon,
@@ -20,97 +21,153 @@ import {
   TileGrid,
 } from "./dash-card";
 import { formatDistance, formatShortDate } from "./report-format";
+import { aqiColor, SECTION_ACCENT, tint } from "./section-theme";
+
+const ACCENT = SECTION_ACCENT.safety;
+const WARN = "#d97706";
 import {
   AreaCrime,
   compare,
   FLOOD_BADGES,
   MIN_COUNT_TO_COMPARE,
   Sparkline,
+  VerdictBadge,
 } from "./safety-section";
+import { VERDICT_COLOR, VersusDot, VersusLegend } from "./crime-visuals";
 
 const NOISE_RADIUS_M = 500;
 
-/** Two bars on a shared scale: this neighbourhood vs Toronto. */
-function RateBars({
-  rate,
-  cityRate,
-  max,
-}: {
-  rate: number | null;
-  cityRate: number | null;
-  max: number;
-}) {
-  const width = (v: number | null) =>
-    `${Math.min(100, ((v ?? 0) / Math.max(max, 1)) * 100)}%`;
+type NoiseSource = { id: string; label: string; icon: typeof CarIcon; meters: number | null };
+
+/**
+ * Home on the left, 500 m on the right: each noise source sits where it is.
+ * Inside the shaded first half you'd likely hear it; past it, rarely.
+ */
+function NoiseLadder({ sources, covered }: { sources: NoiseSource[]; covered: boolean }) {
+  const at = (m: number) => `${Math.min(1, m / NOISE_RADIUS_M) * 100}%`;
+  const placed = sources.filter((s) => s.meters != null && s.meters <= NOISE_RADIUS_M);
   return (
-    <span className="block space-y-1">
-      <span className="flex items-center gap-2">
-        <span className="h-2 flex-1 bg-muted">
-          <span
-            className="block h-full bg-primary"
-            style={{ width: width(rate) }}
-          />
+    <div>
+      <div className="relative mx-3 mt-9 mb-8 h-10">
+        {/* audible zone */}
+        <span
+          aria-hidden
+          className="absolute inset-y-0 left-0 w-1/2"
+          style={{ background: `linear-gradient(90deg, ${tint(WARN, 22)}, ${tint(WARN, 4)})` }}
+        />
+        <span aria-hidden className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-foreground/15" />
+        {[0, 100, 250, 500].map((m) => (
+          <span key={m} className={cn("absolute top-full mt-1.5 text-[10px] whitespace-nowrap text-foreground/45 tabular-nums", m === 500 ? "-translate-x-full" : "-translate-x-1/2")} style={{ left: at(m) }}>
+            {m === 0 ? "" : m === 500 ? "500 m" : `${m} m`}
+          </span>
+        ))}
+        <span className="absolute top-1/2 left-0 grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center bg-foreground text-background shadow-sm [&_svg]:size-4">
+          <HouseIcon aria-hidden />
         </span>
-        <span className="w-12 text-right text-xs font-semibold tabular-nums">
-          {rate ?? "—"}
-        </span>
-      </span>
-      <span className="flex items-center gap-2">
-        <span className="h-2 flex-1 bg-muted">
-          <span
-            className="block h-full bg-foreground/30"
-            style={{ width: width(cityRate) }}
-          />
-        </span>
-        <span className="w-12 text-right text-xs text-foreground/55 tabular-nums">
-          {cityRate ?? "—"}
-        </span>
-      </span>
-    </span>
+        {placed.map((s, i) => {
+          const near = s.meters! < NOISE_RADIUS_M / 2;
+          return (
+            <span
+              key={s.id}
+              className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
+              style={{ left: at(s.meters!) }}
+            >
+              <span
+                className="grid size-8 place-items-center text-white shadow-[0_2px_8px_-2px_rgb(0_0_0/0.35)] ring-2 ring-card [&_svg]:size-4"
+                style={{ backgroundColor: near ? WARN : "#64748b" }}
+              >
+                <s.icon aria-hidden />
+              </span>
+              <span
+                className={cn(
+                  "absolute left-1/2 -translate-x-1/2 text-[11px] font-semibold whitespace-nowrap tabular-nums",
+                  i % 2 ? "top-full mt-1" : "bottom-full mb-1",
+                )}
+              >
+                {s.label} · {formatDistance(s.meters!)}
+              </span>
+            </span>
+          );
+        })}
+      </div>
+      <ul className="flex flex-wrap gap-2">
+        {sources.map((s) => {
+          // Amber in the audible half, as on the ladder.
+          const inside = s.meters != null && s.meters < NOISE_RADIUS_M / 2;
+          return (
+            <li
+              key={s.id}
+              className="flex items-center gap-2 bg-muted/60 py-1.5 pr-3 pl-1.5 text-xs"
+            >
+              <span
+                className="grid size-6 place-items-center [&_svg]:size-3.5"
+                style={{ backgroundColor: tint(inside ? WARN : ACCENT, 14), color: inside ? WARN : ACCENT }}
+              >
+                <s.icon aria-hidden />
+              </span>
+              <span className="font-medium">{s.label}</span>
+              <span className="text-foreground/55 tabular-nums">
+                {s.meters != null
+                  ? formatDistance(s.meters)
+                  : covered
+                    ? "None within 500 m"
+                    : "Not checked"}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
-/** Closer = fuller bar, on a 0–500 m scale. */
-function ProximityMeter({
-  icon: Icon,
-  label,
-  meters,
-  covered,
-}: {
-  icon: typeof CarIcon;
-  label: string;
-  meters: number | null;
-  covered: boolean;
-}) {
-  const closeness =
-    meters == null ? 0 : Math.max(0.04, 1 - meters / NOISE_RADIUS_M);
+/** Three steps, the current one filled: clear → nearby → regulated. */
+function FloodScale({ status }: { status: SafetyData["flood"]["status"] }) {
+  const steps = [
+    { id: "clear", label: "Clear", color: ACCENT },
+    { id: "nearby", label: "Nearby", color: WARN },
+    { id: "inside", label: "Regulated", color: "#dc2626" },
+  ] as const;
   return (
-    <div className="flex flex-col gap-3 bg-muted/50 p-4">
-      <span className="flex items-center gap-2 text-sm font-medium">
-        <Icon aria-hidden className="size-4 text-foreground/55" />
-        {label}
-      </span>
-      <span className="text-2xl font-semibold tracking-tight tabular-nums">
-        {meters != null ? formatDistance(meters) : covered ? "500 m +" : "—"}
-      </span>
-      <span className="h-1.5 bg-muted" aria-hidden>
+    <div className="grid grid-cols-3 gap-1">
+      {steps.map((st) => {
+        const on = st.id === status;
+        return (
+          <div key={st.id} className="space-y-1.5">
+            <span
+              className="block h-2 transition-colors"
+              style={{ backgroundColor: on ? st.color : tint(st.color, 18) }}
+            />
+            <span
+              className={cn("block text-[11px]", on ? "font-semibold" : "text-foreground/45")}
+              style={on ? { color: st.color } : undefined}
+            >
+              {st.label}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** 0–100 Universal AQI (higher is cleaner) as a colour ramp with a marker. */
+function AqiScale({ aqi, color }: { aqi: number; color: string | null }) {
+  return (
+    <div className="pt-1">
+      <div
+        className="relative h-2.5"
+        style={{ background: "linear-gradient(90deg, #dc2626, #ea580c 25%, #ca8a04 50%, #65a30d 72%, #16a34a)" }}
+      >
         <span
-          className={cn(
-            "block h-full",
-            closeness > 0.5 ? "bg-amber-500" : "bg-foreground/40",
-          )}
-          style={{ width: `${closeness * 100}%` }}
+          className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 ring-2 ring-card shadow-md"
+          style={{ left: `${Math.min(100, Math.max(0, aqi))}%`, backgroundColor: color ?? "#16a34a" }}
         />
-      </span>
-      <span className="text-xs text-foreground/55">
-        {meters != null
-          ? closeness > 0.5
-            ? "Close enough to hear at times"
-            : "Within 500 m"
-          : covered
-            ? "None within 500 m"
-            : "Couldn't be checked"}
-      </span>
+      </div>
+      <div className="mt-1.5 flex justify-between text-[10px] text-foreground/45">
+        <span>Poor</span>
+        <span>Excellent</span>
+      </div>
     </div>
   );
 }
@@ -194,12 +251,12 @@ export function SafetyTab({ safety }: { safety: SafetyData }) {
           value={airQuality ? airQuality.aqi : "—"}
           unit={airQuality ? "/ 100" : undefined}
           caption={airQuality?.category ?? safety.airQualityNote ?? undefined}
-          accent={airQuality?.color ?? undefined}
+          accent={airQuality ? aqiColor(airQuality.aqi) : undefined}
           aside={
             airQuality && (
               <Gauge
                 value={airQuality.aqi / 100}
-                color={airQuality.color ?? "#16a34a"}
+                color={aqiColor(airQuality.aqi)}
               />
             )
           }
@@ -226,13 +283,10 @@ export function SafetyTab({ safety }: { safety: SafetyData }) {
                     {crime.population.toLocaleString("en-CA")} residents
                   </span>
                 )}
-                <span className="flex items-center gap-1.5">
-                  <span className="size-2.5 bg-primary" /> This neighbourhood
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="size-2.5 bg-foreground/30" /> Toronto
-                </span>
                 <span>Per 100,000 residents, {crime.year}</span>
+                <span className="ml-auto">
+                  <VersusLegend referenceLabel="Toronto" />
+                </span>
               </div>
               <ul className="divide-y">
                 {crime.types.map((t) => {
@@ -241,7 +295,7 @@ export function SafetyTab({ safety }: { safety: SafetyData }) {
                   return (
                     <li
                       key={t.id}
-                      className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_4.5rem_3.5rem] items-center gap-3 py-2.5 sm:grid-cols-[11rem_minmax(0,1fr)_5rem_3.5rem]"
+                      className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)_3.5rem_4.5rem] items-center gap-3 py-2.5 sm:grid-cols-[11rem_minmax(0,1fr)_3.5rem_4.5rem_3.5rem]"
                     >
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-medium">
@@ -251,44 +305,46 @@ export function SafetyTab({ safety }: { safety: SafetyData }) {
                           {t.count} reported
                         </span>
                       </span>
-                      <RateBars
-                        rate={t.rate}
-                        cityRate={t.cityRate}
+                      <VersusDot
+                        value={t.rate}
+                        reference={t.cityRate}
                         max={maxRate}
+                        verdict={vs}
+                        referenceLabel="Toronto"
                       />
+                      <span className="text-right leading-tight tabular-nums">
+                        <span
+                          className="block text-sm font-semibold"
+                          style={{ color: vs ? VERDICT_COLOR[vs] : undefined }}
+                        >
+                          {t.rate ?? "—"}
+                        </span>
+                        <span className="block text-[10px] text-foreground/50">
+                          vs {t.cityRate ?? "—"}
+                        </span>
+                      </span>
                       <span>
                         {vs ? (
-                          <Badge
-                            variant="outline"
-                            className={cn(
-                              "text-[11px]",
-                              vs === "Higher"
-                                ? "border-amber-500/40 bg-amber-500/10 text-amber-800"
-                                : "text-foreground/70",
-                            )}
-                          >
-                            {vs}
-                          </Badge>
+                          <VerdictBadge vs={vs} />
                         ) : (
                           <span className="text-xs text-foreground/40">
                             Too few
                           </span>
                         )}
                       </span>
+                      <span className="hidden sm:block">
                       <Sparkline
                         values={t.trend}
                         label={`${label} per year, ${crime.firstYear}–${crime.year}: ${t.trend.map((v) => v ?? "n/a").join(", ")}`}
                       />
+                      </span>
                     </li>
                   );
                 })}
               </ul>
               <p className="mt-3 text-xs leading-relaxed text-foreground/50">
-                {crime.source}. Bars share one scale; trend shows yearly counts{" "}
-                {crime.firstYear}–{crime.year}. Types with fewer than{" "}
-                {MIN_COUNT_TO_COMPARE} incidents aren&apos;t compared. Areas
-                with shops or nightlife can have high rates relative to
-                residents.
+                {crime.source}. Trend: {crime.firstYear}–{crime.year}. Under{" "}
+                {MIN_COUNT_TO_COMPARE} incidents isn&apos;t compared.
               </p>
             </>
           ) : null}
@@ -308,11 +364,19 @@ export function SafetyTab({ safety }: { safety: SafetyData }) {
         </DashCard>
 
         <div className="space-y-4 lg:col-span-4">
-          <DashCard title="Flood & erosion" icon={WavesIcon}>
-            <Badge variant="outline" className={cn("text-xs", flag.className)}>
-              {flag.label}
-            </Badge>
-            <p className="mt-2 text-sm text-foreground/75">{flood.note}</p>
+          <DashCard
+            title="Flood & erosion"
+            icon={WavesIcon}
+            action={
+              <Badge variant="outline" className={cn("text-xs", flag.className)}>
+                {flag.label}
+              </Badge>
+            }
+          >
+            {flood.status !== "unknown" && <FloodScale status={flood.status} />}
+            <p className="mt-3 line-clamp-3 text-sm text-foreground/70" title={flood.note}>
+              {flood.note}
+            </p>
             {flood.criteria.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {flood.criteria.map((c) => (
@@ -331,11 +395,12 @@ export function SafetyTab({ safety }: { safety: SafetyData }) {
 
           <DashCard title="Air quality" icon={WindIcon}>
             {airQuality ? (
+              <div className="space-y-4">
               <div className="flex items-center gap-4">
                 <span
                   className="grid size-16 shrink-0 place-items-center text-2xl font-semibold text-white tabular-nums"
                   style={{
-                    backgroundColor: airQuality.color ?? "var(--color-primary)",
+                    backgroundColor: aqiColor(airQuality.aqi),
                   }}
                 >
                   {airQuality.aqi}
@@ -348,10 +413,11 @@ export function SafetyTab({ safety }: { safety: SafetyData }) {
                     </p>
                   )}
                   <p className="mt-1 text-xs text-foreground/50">
-                    Universal AQI, higher is cleaner. Snapshot{" "}
-                    {formatShortDate(airQuality.observedAt)}.
+                    Snapshot {formatShortDate(airQuality.observedAt)}
                   </p>
                 </div>
+              </div>
+              <AqiScale aqi={airQuality.aqi} color={aqiColor(airQuality.aqi)} />
               </div>
             ) : (
               <p className="text-sm text-foreground/60">
@@ -366,35 +432,21 @@ export function SafetyTab({ safety }: { safety: SafetyData }) {
           icon={Volume2Icon}
           className="lg:col-span-12"
         >
-          <div className="grid gap-3 sm:grid-cols-3">
-            <ProximityMeter
-              icon={CarIcon}
-              label="Highway"
-              meters={noise.highway?.meters ?? null}
-              covered={noise.roadsCovered}
-            />
-            <ProximityMeter
-              icon={TrainTrackIcon}
-              label="Rail line"
-              meters={noise.railway?.meters ?? null}
-              covered={noise.roadsCovered}
-            />
-            <div className="flex flex-col gap-3 bg-muted/50 p-4">
-              <span className="flex items-center gap-2 text-sm font-medium">
-                <PlaneIcon aria-hidden className="size-4 text-foreground/55" />
-                Airport
-              </span>
-              <span className="text-2xl font-semibold tracking-tight tabular-nums">
-                {noise.airport ? `${noise.airport.km} km` : "—"}
-              </span>
-              <span className="text-xs text-foreground/55">
-                {noise.airport?.name ?? "No major airport close by"}
-              </span>
-            </div>
-          </div>
+          <NoiseLadder
+            covered={noise.roadsCovered}
+            sources={[
+              { id: "highway", label: "Highway", icon: CarIcon, meters: noise.highway?.meters ?? null },
+              { id: "rail", label: "Rail line", icon: TrainTrackIcon, meters: noise.railway?.meters ?? null },
+            ]}
+          />
+          {noise.airport && (
+            <p className="mt-3 flex items-center gap-2 text-xs text-foreground/65">
+              <PlaneIcon aria-hidden className="size-3.5" />
+              {noise.airport.name} · {noise.airport.km} km
+            </p>
+          )}
           <p className="mt-3 text-xs text-foreground/50">
-            Straight-line distances. Visit at rush hour to judge noise; flight
-            paths can matter more than distance.
+            Straight-line distances. Visit at rush hour to judge.
           </p>
         </DashCard>
       </div>

@@ -1,11 +1,29 @@
 "use client";
 
 import { cn } from "cn";
-import { AlertCircleIcon, DownloadIcon } from "lucide-react";
+import {
+  AlertCircleIcon,
+  BookOpenTextIcon,
+  CalculatorIcon,
+  DownloadIcon,
+  FileDownIcon,
+  GaugeIcon,
+  GraduationCapIcon,
+  HouseIcon,
+  LayoutDashboardIcon,
+  type LucideIcon,
+  MegaphoneIcon,
+  PresentationIcon,
+  RouteIcon,
+  SendIcon,
+  ShieldCheckIcon,
+  StoreIcon,
+  TrendingUpIcon,
+  UsersIcon,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTravelMode } from "@/components/globals/travel-mode";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogClose,
@@ -13,13 +31,13 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogMedia,
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
   AgentBrandingTab,
   useBrandingDraft,
 } from "@/components/globals/branding/agent-branding-tab";
-import { Label } from "@/components/ui/label";
 import { Progress, ProgressLabel } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -28,6 +46,28 @@ import {
   PDF_SECTIONS,
   type PdfSectionId,
 } from "@/lib/pdf-sections";
+import { ToggleTiles } from "@/components/globals/option-tiles";
+import { SECTION_ACCENT } from "./section-theme";
+
+/** Each PDF section's icon and colour: the same ones its tab uses. */
+const SECTION_LOOK: Record<PdfSectionId, { icon: LucideIcon; accent: string }> = {
+  scores: { icon: GaugeIcon, accent: SECTION_ACCENT.overview },
+  overview: { icon: LayoutDashboardIcon, accent: SECTION_ACCENT.overview },
+  story: { icon: BookOpenTextIcon, accent: SECTION_ACCENT.neighbourhood },
+  amenities: { icon: StoreIcon, accent: SECTION_ACCENT.amenities },
+  commute: { icon: RouteIcon, accent: SECTION_ACCENT.commute },
+  schools: { icon: GraduationCapIcon, accent: SECTION_ACCENT.schools },
+  safety: { icon: ShieldCheckIcon, accent: SECTION_ACCENT.safety },
+  neighbourhood: { icon: UsersIcon, accent: SECTION_ACCENT.neighbourhood },
+  upside: { icon: TrendingUpIcon, accent: SECTION_ACCENT.upside },
+  finance: { icon: CalculatorIcon, accent: SECTION_ACCENT.calculators },
+  marketing: { icon: MegaphoneIcon, accent: SECTION_ACCENT.marketing },
+  campaign: { icon: SendIcon, accent: SECTION_ACCENT.marketing },
+  playbook: { icon: PresentationIcon, accent: SECTION_ACCENT.playbook },
+  details: { icon: HouseIcon, accent: "#475569" },
+};
+
+const SECTION_TILES = PDF_SECTIONS.map((s) => ({ id: s.id, label: s.label, ...SECTION_LOOK[s.id] }));
 
 /**
  * Sections the agent left out last time. Stored as the left-out ones, so a
@@ -115,14 +155,6 @@ export function DownloadPdfButton({
     setTab("report");
     setOpen(true);
   };
-
-  const toggle = (id: PdfSectionId, checked: boolean) =>
-    setExcluded((prev) => {
-      const next = new Set(prev);
-      if (checked) next.delete(id);
-      else next.add(id);
-      return next;
-    });
 
   const download = async () => {
     if (included.length === 0) return;
@@ -242,10 +274,13 @@ export function DownloadPdfButton({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="grid-cols-1 sm:max-w-xl">
           <DialogHeader>
+            <DialogMedia>
+              <FileDownIcon />
+            </DialogMedia>
             <DialogTitle>Download PDF</DialogTitle>
             <DialogDescription>
               {tab === "report"
-                ? "Untick anything you don't want in the PDF. Your choice is remembered for next time. Sections without data yet are left out either way."
+                ? "Tap a section to leave it out. We remember your picks."
                 : "Who the PDF is from: shown at the bottom left of every page."}
             </DialogDescription>
           </DialogHeader>
@@ -256,20 +291,17 @@ export function DownloadPdfButton({
               <TabsTrigger value="agent">Agent / broker</TabsTrigger>
             </TabsList>
             <TabsContent value="report" className="space-y-3 pt-3">
-              <div className="flex flex-wrap gap-2">
-                {PDF_SECTIONS.map((s) => (
-                  <Label
-                    key={s.id}
-                    className="cursor-pointer gap-2 border bg-card px-3 py-2 font-normal transition-colors hover:bg-muted has-data-checked:border-foreground/30"
-                  >
-                    <Checkbox
-                      checked={!excluded.has(s.id)}
-                      onCheckedChange={(checked) => toggle(s.id, checked)}
-                    />
-                    {s.label}
-                  </Label>
-                ))}
-              </div>
+              <ToggleTiles
+                label="Sections in the PDF"
+                density="compact"
+                items={SECTION_TILES}
+                value={included.map((s) => s.id)}
+                onChange={(ids) => {
+                  const on = new Set(ids);
+                  setExcluded(new Set(PDF_SECTIONS.filter((s) => !on.has(s.id)).map((s) => s.id)));
+                }}
+                className="grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3"
+              />
 
               <div className="flex items-center gap-1 text-xs text-foreground/60">
                 <span className="mr-auto">

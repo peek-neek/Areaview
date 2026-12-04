@@ -10,6 +10,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogMedia,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -58,8 +59,10 @@ export function PinDropDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="gap-4 sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <MapPinnedIcon aria-hidden className="size-4 text-primary" />
+          <DialogMedia>
+            <MapPinnedIcon />
+          </DialogMedia>
+          <DialogTitle>
             Drop a pin on the property
           </DialogTitle>
           <DialogDescription>

@@ -23,6 +23,8 @@ import {
 } from "@/lib/report-sections";
 import { chipClass, MapsLink, Thumb } from "./amenities-tab";
 import { TileGrid } from "./dash-card";
+import { TripTimesChart } from "./charts";
+import { SECTION_ACCENT } from "./section-theme";
 import { InteractiveMap, type MapPin } from "./interactive-map";
 import {
   formatDistance,
@@ -170,7 +172,7 @@ function DestinationTile({
           transition: { duration: 0.3, ease: "easeOut" },
         },
       }}
-      style={solid ? { backgroundColor: "#1d4ed8" } : undefined}
+      style={solid ? { backgroundColor: SECTION_ACCENT.commute } : undefined}
       className={cn(
         WIDGET,
         "@container flex min-h-[8.5rem] min-w-0 flex-col p-4",
@@ -179,9 +181,10 @@ function DestinationTile({
     >
       <span
         className={cn(
-          "flex items-start gap-1.5 text-[13px] font-medium",
-          solid ? "text-white/85" : "text-primary",
+          "flex items-start gap-1.5 text-[13px] font-semibold",
+          solid && "text-white/85",
         )}
+        style={solid ? undefined : { color: SECTION_ACCENT.commute }}
         title={destination.label}
       >
         <Icon aria-hidden className="size-4 shrink-0" />
@@ -300,6 +303,20 @@ export function CommuteTab({
           ? `${commute.departureLabel}, with typical traffic.`
           : "Drive and transit times need the Google Routes API to be enabled."}
       </p>
+
+      {/* The same trips as one picture: which are quick, which aren't. */}
+      {destinations.length >= 2 && (
+        // Transit against the car: the choice people actually weigh for
+        // these trips (walking an hour-plus isn't one).
+        <TripTimesChart
+          otherLabel="Car"
+          rows={destinations.map((d) => ({
+            label: d.label,
+            transit: d.transitMinutes,
+            other: d.driveMinutes,
+          }))}
+        />
+      )}
 
       {allStops.length > 0 && (
         <>

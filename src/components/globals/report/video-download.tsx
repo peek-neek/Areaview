@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertCircleIcon, DownloadIcon } from "lucide-react";
+import { AlertCircleIcon, DownloadIcon, ClapperboardIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   AgentBrandingTab,
@@ -15,6 +15,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogMedia,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Progress, ProgressLabel } from "@/components/ui/progress";
@@ -159,6 +160,9 @@ export function VideoDownload({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="grid-cols-1 sm:max-w-xl">
           <DialogHeader>
+            <DialogMedia>
+              <ClapperboardIcon />
+            </DialogMedia>
             <DialogTitle>Download MP4</DialogTitle>
             <DialogDescription>
               Who the video is from: shown on its closing card.

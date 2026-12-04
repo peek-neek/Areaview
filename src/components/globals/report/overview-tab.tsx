@@ -33,6 +33,8 @@ import {
 } from "@/lib/report-sections";
 import { DashCard, GlanceRow, KpiTile } from "./dash-card";
 import { NeighbourhoodMap } from "./neighbourhood-map";
+import { AreaProfileCard, type ProfilePoint } from "./area-profile-card";
+import { SECTION_ACCENT } from "./section-theme";
 import { useLockedScore, useReportAccess, useTabLocked, useTabVisible } from "./report-access";
 import { useRequestUnlock } from "./share-unlock";
 import { LockedFactsCard, UnlockBanner } from "./locked-tab-panel";
@@ -103,15 +105,42 @@ export function OverviewTab({
   const tiles = sectionTiles(data, travel.mode).filter(
     (t) => tabVisible(t.tab) || tabLocked(t.tab),
   );
+  // The same scores as one shape (locked ones too: the score is the teaser).
+  const profile: ProfilePoint[] = tiles.flatMap((t) => {
+    const score = tabLocked(t.tab) ? lockedScore(t.tab) : (t.score?.score ?? null);
+    return score == null
+      ? []
+      : [
+          {
+            id: t.id,
+            label: t.label,
+            score,
+            accent: t.accent,
+            icon: t.icon,
+            onSelect: tabLocked(t.tab)
+              ? (requestUnlock ?? undefined)
+              : () => onNavigate(t.tab),
+          },
+        ];
+  });
+  const showProfile = profile.length >= 3;
 
   return (
     <div className="space-y-4">
-      {/* Glance: one 1–5 score per section, each an average of its parts. */}
+      {/* Glance: the scores as a shape, and one 1–5 tile per section. */}
+      <div className={showProfile ? "grid gap-4 lg:grid-cols-12" : undefined}>
+      {showProfile && (
+        <AreaProfileCard points={profile} className="lg:col-span-5 xl:col-span-4" />
+      )}
       <motion.div
         initial="hidden"
         animate="visible"
         variants={{ visible: { transition: { staggerChildren: 0.05 } } }}
-        className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6"
+        className={
+          showProfile
+            ? "grid grid-cols-2 gap-3 md:grid-cols-3 lg:col-span-7 lg:grid-cols-2 xl:col-span-8 xl:grid-cols-3"
+            : "grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6"
+        }
       >
         {tiles.map((t) =>
           tabLocked(t.tab) ? (
@@ -138,6 +167,7 @@ export function OverviewTab({
           ),
         )}
       </motion.div>
+      </div>
 
       {tiles.some((t) => tabLocked(t.tab)) && (
         <UnlockBanner
@@ -183,6 +213,7 @@ export function OverviewTab({
             <DashCard
               title="Selling points"
               icon={CircleCheckIcon}
+              accent={SECTION_ACCENT.marketing}
               onOpen={() => onNavigate("marketing")}
               className="lg:col-span-7"
             >
@@ -230,6 +261,7 @@ export function OverviewTab({
             <DashCard
               title="Buyers may ask"
               icon={TriangleAlertIcon}
+              accent={SECTION_ACCENT.playbook}
               onOpen={() => onNavigate("playbook")}
               className="lg:col-span-5"
             >
@@ -273,6 +305,7 @@ export function OverviewTab({
           <DashCard
             title="Neighbourhood"
             icon={UsersIcon}
+            accent={SECTION_ACCENT.neighbourhood}
             onOpen={() => onNavigate("neighbourhood")}
             className="lg:col-span-6 xl:col-span-3"
             bodyClassName="py-1"
@@ -329,6 +362,7 @@ export function OverviewTab({
           <DashCard
             title="Schools"
             icon={GraduationCapIcon}
+            accent={SECTION_ACCENT.schools}
             onOpen={() => onNavigate("schools")}
             className="lg:col-span-6 xl:col-span-3"
             bodyClassName="py-1"
@@ -381,6 +415,7 @@ export function OverviewTab({
           <DashCard
             title="Environment"
             icon={WavesIcon}
+            accent={SECTION_ACCENT.safety}
             onOpen={() => onNavigate("safety")}
             className="lg:col-span-6 xl:col-span-3"
             bodyClassName="py-1"
@@ -467,6 +502,7 @@ export function OverviewTab({
           <DashCard
             title="Coming soon"
             icon={TrendingUpIcon}
+            accent={SECTION_ACCENT.upside}
             onOpen={() => onNavigate("upside")}
             className="lg:col-span-6 xl:col-span-3"
             bodyClassName="py-1"

@@ -80,7 +80,14 @@ import { TRANSIT_ICONS } from "./transit-icons";
 import { ModeSwap, useTravelMode } from "@/components/globals/travel-mode";
 import type { TravelTimes } from "@/lib/travel";
 import { LeadsTab } from "./leads-tab";
-import { AGENT_TABS, BUYER_TABS, parseTab, type TabId } from "./report-tabs";
+import {
+  AGENT_TABS,
+  BUYER_TABS,
+  parseTab,
+  tabAccent,
+  type TabId,
+} from "./report-tabs";
+import { SectionAccentContext } from "./dash-card";
 import { SafetyTab } from "./safety-tab";
 import { UpsideTab } from "./upside-tab";
 import { CalculatorsTab } from "./calculators/calculators-tab";
@@ -728,9 +735,17 @@ export function ReportDashboard({
                     <TabsTrigger
                       key={t.id}
                       value={t.id}
-                      className="relative h-11 flex-none gap-2 border-0 px-3 text-foreground/60 transition-colors after:hidden hover:bg-transparent hover:text-foreground data-active:bg-transparent data-active:text-foreground data-active:shadow-none group-data-[variant=default]/tabs-list:data-active:shadow-none"
+                      className="group/tab relative h-12 flex-none gap-2 border-0 px-3 font-medium text-foreground/55 transition-colors after:hidden hover:bg-transparent hover:text-foreground data-active:bg-transparent data-active:text-foreground data-active:shadow-none group-data-[variant=default]/tabs-list:data-active:shadow-none"
+                      style={{ "--tab-accent": tabAccent(t.id) } as React.CSSProperties}
                     >
-                      <t.icon aria-hidden />
+                      {/* Always in the section's colour, so the colour
+                          becomes the section's name at a glance. */}
+                      <span
+                        aria-hidden
+                        className="grid size-6 place-items-center bg-[color-mix(in_oklch,var(--tab-accent)_10%,transparent)] text-(--tab-accent) opacity-75 transition-[opacity,background-color] group-hover/tab:opacity-100 group-data-active/tab:bg-(--tab-accent) group-data-active/tab:text-white group-data-active/tab:opacity-100 [&_svg]:size-3.5"
+                      >
+                        <t.icon />
+                      </span>
                       <span className="hidden sm:inline">{t.label}</span>
                       <span className="sr-only sm:hidden">{t.label}</span>
                       {locked && (
@@ -763,7 +778,8 @@ export function ReportDashboard({
                     jumps when the browser scrolls a focused tab into view. */}
                 <TabsPrimitive.Indicator
                   renderBeforeHydration
-                  className="absolute bottom-0 left-0 h-[3px] w-[calc(var(--active-tab-width)-16px)] translate-x-[calc(var(--active-tab-left)+8px)] bg-primary transition-[translate,width] duration-300 ease-out motion-reduce:transition-none"
+                  style={{ backgroundColor: tabAccent(tab) }}
+                  className="absolute bottom-0 left-0 h-[3px] w-[calc(var(--active-tab-width)-16px)] translate-x-[calc(var(--active-tab-left)+8px)] transition-[translate,width,background-color] duration-300 ease-out motion-reduce:transition-none"
                 />
               </TabsList>
             </div>
@@ -771,6 +787,7 @@ export function ReportDashboard({
 
           {tabs.map((t) => (
             <TabsContent key={t.id} value={t.id}>
+              <SectionAccentContext.Provider value={tabAccent(t.id)}>
               {tabLocked(t.id) ? (
                 <LockedTabPanel tab={t.id} label={t.label} />
               ) : (
@@ -947,6 +964,7 @@ export function ReportDashboard({
                     city={report.property?.city ?? null}
                     province={report.property?.province ?? null}
                     propertyType={data.listing?.propertyType ?? null}
+                    address={[street, place].filter(Boolean).join(", ")}
                     saved={
                       readOnly
                         ? null
@@ -982,6 +1000,7 @@ export function ReportDashboard({
                 )}
               </div>
               )}
+              </SectionAccentContext.Provider>
             </TabsContent>
           ))}
         </Tabs>

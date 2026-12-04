@@ -22,9 +22,9 @@ import type {
 } from "./calculators-tab";
 
 const COLORS: Record<string, string> = {
-  mortgage: "#1c1917",
-  tax: "#c4161c",
-  insurance: "#2563eb",
+  mortgage: "#2563eb",
+  tax: "#dc2626",
+  insurance: "#0891b2",
   utilities: "#d97706",
   condo: "#7c3aed",
   maintenance: "#16a34a",

@@ -87,7 +87,7 @@ export function ReportGateDialog({
       <AlertDialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogMedia>
+            <AlertDialogMedia className="text-primary">
               <SparklesIcon />
             </AlertDialogMedia>
             <AlertDialogTitle>Use an extra report?</AlertDialogTitle>
@@ -120,7 +120,7 @@ export function ReportGateDialog({
         >
           <AlertDialogContent className="sm:max-w-lg">
             <AlertDialogHeader>
-              <AlertDialogMedia>
+              <AlertDialogMedia className="text-amber-600">
                 <GaugeIcon />
               </AlertDialogMedia>
               <AlertDialogTitle>
@@ -195,7 +195,7 @@ export function ReportGateDialog({
     <AlertDialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent className="sm:max-w-lg">
         <AlertDialogHeader>
-          <AlertDialogMedia>
+          <AlertDialogMedia className="text-amber-600">
             <GaugeIcon />
           </AlertDialogMedia>
           <AlertDialogTitle>

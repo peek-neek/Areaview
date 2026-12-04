@@ -84,7 +84,7 @@ export function DeleteReportDialog({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogMedia className="bg-destructive/10 text-destructive">
+          <AlertDialogMedia className="text-destructive">
             <Trash2Icon />
           </AlertDialogMedia>
           <AlertDialogTitle>Delete this {noun}?</AlertDialogTitle>

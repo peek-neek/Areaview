@@ -147,7 +147,7 @@ export function CommissionCalculator({
                   amount: Math.max(0, r.net),
                   color: "#16a34a",
                 },
-                { label: "Brokerage", amount: r.brokerage, color: "#1c1917" },
+                { label: "Brokerage", amount: r.brokerage, color: "#475569" },
                 { label: "Referral fee", amount: r.referral, color: "#d97706" },
                 {
                   label: "Transaction fee",

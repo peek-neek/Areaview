@@ -7,10 +7,55 @@ import {
 } from "lucide-react";
 import { cn } from "cn";
 import { motion } from "motion/react";
+import { createContext, useContext } from "react";
 import { ModeSwap } from "@/components/globals/travel-mode";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SECTION_ACCENT, tint } from "./section-theme";
 import { WIDGET } from "./widget-styles";
+
+/**
+ * The accent of the section on screen (the report sets it per tab): cards
+ * inside a tab take its colour without each one passing it.
+ */
+export const SectionAccentContext = createContext<string>(
+  SECTION_ACCENT.overview,
+);
+
+/** An icon on a square tinted with its colour: how sections are recognised. */
+export function IconTile({
+  icon: Icon,
+  accent,
+  size = "md",
+  solid,
+  className,
+}: {
+  icon: LucideIcon;
+  accent: string;
+  size?: "sm" | "md" | "lg";
+  /** White icon on the full colour (on coloured backgrounds). */
+  solid?: boolean;
+  className?: string;
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "grid shrink-0 place-items-center",
+        size === "sm" && "size-6 [&_svg]:size-3.5",
+        size === "md" && "size-7 [&_svg]:size-4",
+        size === "lg" && "size-10 [&_svg]:size-5",
+        className,
+      )}
+      style={{
+        backgroundColor: solid ? "rgb(255 255 255 / 0.2)" : tint(accent, 13),
+        color: solid ? "#fff" : accent,
+      }}
+    >
+      <Icon />
+    </span>
+  );
+}
 
 // Apple-widget style (square corners): no outlines, a soft lift, a coloured
 // label, one big number, a short caption and an optional micro-visual.
@@ -74,14 +119,18 @@ function Widget({
     >
       <span
         className={cn(
-          "flex items-start gap-1.5 text-[13px] leading-tight font-medium xl:text-xs",
+          "flex items-start gap-2 text-[13px] leading-tight font-semibold xl:text-xs",
           solid ? "text-white/85" : !accent && "text-foreground/60",
         )}
         style={!solid && accent ? { color: accent } : undefined}
       >
-        <Icon aria-hidden className="size-4 shrink-0" />
+        {accent ? (
+          <IconTile icon={Icon} accent={accent} size="sm" solid={!!solid} className="-my-0.5" />
+        ) : (
+          <Icon aria-hidden className="size-4 shrink-0" />
+        )}
         {/* Wraps rather than cutting off with "…". */}
-        <span className="min-w-0 pt-px break-words">{label}</span>
+        <span className="min-w-0 pt-0.5 break-words">{label}</span>
         <span className="ml-auto flex shrink-0 items-center gap-1">
           {delta != null && Math.abs(delta) >= 0.05 && (
             <span
@@ -216,6 +265,7 @@ export function TileGrid({
 export function DashCard({
   title,
   icon: Icon,
+  accent,
   action,
   onOpen,
   openLabel = "Open",
@@ -225,6 +275,8 @@ export function DashCard({
 }: {
   title: string;
   icon: LucideIcon;
+  /** Icon colour; defaults to the section's (SectionAccentContext). */
+  accent?: string;
   action?: React.ReactNode;
   /** Adds an arrow button that jumps to the full section. */
   onOpen?: () => void;
@@ -233,11 +285,12 @@ export function DashCard({
   bodyClassName?: string;
   children: React.ReactNode;
 }) {
+  const sectionAccent = useContext(SectionAccentContext);
   return (
     <section className={cn(WIDGET, "flex min-w-0 flex-col", className)}>
-      <header className="flex h-12 items-center gap-2 px-4">
-        <Icon aria-hidden className="size-4 text-primary" />
-        <h2 className="text-sm font-semibold">{title}</h2>
+      <header className="flex h-14 items-center gap-2.5 px-4">
+        <IconTile icon={Icon} accent={accent ?? sectionAccent} />
+        <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
         <div className="ml-auto flex items-center gap-1">
           {action}
           {onOpen && (

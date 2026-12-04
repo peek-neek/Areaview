@@ -21,6 +21,8 @@ import {
 import { CRIME_TYPES, type SafetyData } from "@/lib/report-sections";
 import { formatDistance, formatShortDate } from "./report-format";
 import { FieldRow, ReportSubsection } from "./report-layout";
+import { aqiColor } from "./section-theme";
+import { TrendColumns, type Verdict, VERDICT_COLOR, VersusDot, VersusLegend } from "./crime-visuals";
 
 type Crime = NonNullable<SafetyData["crime"]>;
 export type AreaCrimeData = NonNullable<SafetyData["areaCrime"]>;
@@ -41,7 +43,7 @@ export function compare(
   return ratio < 0.85 ? "Lower" : ratio > 1.15 ? "Higher" : "Similar";
 }
 
-/** Tiny bar chart of yearly counts. */
+/** Tiny bar chart of yearly counts; the last bar green when falling, amber when rising. */
 export function Sparkline({
   values,
   label,
@@ -49,20 +51,23 @@ export function Sparkline({
   values: (number | null)[];
   label: string;
 }) {
-  const max = Math.max(1, ...values.map((v) => v ?? 0));
+  return <TrendColumns compact values={values} firstYear={0} label={label} />;
+}
+
+/** Higher / Lower / Similar as a tinted badge. */
+export function VerdictBadge({ vs }: { vs: Exclude<Verdict, null> }) {
   return (
-    <span className="flex h-5 items-end gap-0.5" role="img" aria-label={label}>
-      {values.map((v, i) => (
-        <span
-          key={i}
-          className={cn(
-            "w-1.5",
-            i === values.length - 1 ? "bg-foreground/70" : "bg-foreground/25",
-          )}
-          style={{ height: `${Math.max(8, ((v ?? 0) / max) * 100)}%` }}
-        />
-      ))}
-    </span>
+    <Badge
+      variant="outline"
+      className="text-[11px]"
+      style={{
+        color: VERDICT_COLOR[vs],
+        borderColor: `color-mix(in oklch, ${VERDICT_COLOR[vs]} 35%, transparent)`,
+        backgroundColor: `color-mix(in oklch, ${VERDICT_COLOR[vs]} 10%, transparent)`,
+      }}
+    >
+      {vs}
+    </Badge>
   );
 }
 
@@ -235,95 +240,68 @@ export function AreaCrime({ area }: { area: AreaCrimeData }) {
     ...rows.flatMap((r) => [r.value ?? 0, r.reference ?? 0]),
   );
   const region = area.province.name;
-  const width = (v: number | null) =>
-    `${Math.min(100, ((v ?? 0) / max) * 100)}%`;
   const province = area.level === "province";
 
   return (
-    <div className="space-y-3">
+    <div className="@container space-y-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground/60">
         <span className="font-medium text-foreground">
           {province ? `${region} overall` : area.service}
         </span>
         {!province && policingLabel(area) && <span>{policingLabel(area)}</span>}
         {area.municipality && <span>Covers {area.municipality}</span>}
-        {!province && (
-          <span className="flex items-center gap-1.5">
-            <span className="size-2.5 bg-primary" /> This area
-          </span>
-        )}
-        <span className="flex items-center gap-1.5">
-          <span className="size-2.5 bg-foreground/30" /> {region}
-        </span>
         <span>Crime Severity Index, {area.year}</span>
       </div>
 
-      <ul className="divide-y">
-        {rows.map((r) => {
-          const vs = province ? null : compareIndex(r.value, r.reference);
-          return (
-            <li
-              key={r.label}
-              className="grid grid-cols-[6.5rem_minmax(0,1fr)_4.5rem] items-center gap-3 py-2 break-inside-avoid"
-            >
-              <span className="text-sm font-medium">{r.label}</span>
-              <span className="block space-y-1">
-                {!province && (
-                  <span className="flex items-center gap-2">
-                    <span className="h-2 flex-1 bg-muted">
-                      <span
-                        className="block h-full bg-primary"
-                        style={{ width: width(r.value) }}
-                      />
-                    </span>
-                    <span className="w-10 text-right text-xs font-semibold tabular-nums">
-                      {r.value?.toFixed(0) ?? "—"}
-                    </span>
-                  </span>
-                )}
-                <span className="flex items-center gap-2">
-                  <span className="h-2 flex-1 bg-muted">
+      <div className="grid gap-x-8 gap-y-5 @2xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="min-w-0">
+          <div className="mb-1 flex justify-end">
+            <VersusLegend referenceLabel={region} area={!province} />
+          </div>
+          <ul className="divide-y">
+            {rows.map((r) => {
+              const vs = province ? null : compareIndex(r.value, r.reference);
+              const shown = province ? r.reference : r.value;
+              return (
+                <li
+                  key={r.label}
+                  className="grid grid-cols-[4.75rem_minmax(0,1fr)_2.75rem_4.25rem] sm:grid-cols-[5.5rem_minmax(0,1fr)_3rem_4.5rem] items-center gap-3 py-2.5 break-inside-avoid"
+                >
+                  <span className="text-sm font-medium">{r.label}</span>
+                  <VersusDot
+                    value={province ? null : r.value}
+                    reference={r.reference}
+                    max={max}
+                    verdict={vs}
+                    referenceLabel={region}
+                  />
+                  <span className="text-right leading-tight tabular-nums">
                     <span
-                      className="block h-full bg-foreground/30"
-                      style={{ width: width(r.reference) }}
-                    />
-                  </span>
-                  <span className="w-10 text-right text-xs text-foreground/55 tabular-nums">
-                    {r.reference?.toFixed(0) ?? "—"}
-                  </span>
-                </span>
-              </span>
-              <span>
-                {vs && (
-                  <Badge
-                    variant="outline"
-                    className={cn(
-                      "text-[11px]",
-                      vs === "Higher"
-                        ? "border-amber-500/40 bg-amber-500/10 text-amber-800"
-                        : "text-foreground/70",
+                      className="block text-sm font-semibold"
+                      style={{ color: vs ? VERDICT_COLOR[vs] : undefined }}
+                    >
+                      {shown?.toFixed(0) ?? "—"}
+                    </span>
+                    {!province && (
+                      <span className="block text-[10px] text-foreground/50">
+                        vs {r.reference?.toFixed(0) ?? "—"}
+                      </span>
                     )}
-                  >
-                    {vs}
-                  </Badge>
-                )}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-
-      <div className="flex items-center gap-3 text-xs text-foreground/60">
-        <Sparkline
+                  </span>
+                  <span>{vs && <VerdictBadge vs={vs} />}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        <TrendColumns
           values={area.trend}
+          firstYear={area.firstYear}
           label={`Crime Severity Index per year, ${area.firstYear}–${area.year}: ${area.trend.map((v) => v?.toFixed(0) ?? "n/a").join(", ")}`}
         />
-        <span>
-          Trend {area.firstYear}–{area.year}
-        </span>
       </div>
 
-      <p className="text-xs leading-relaxed text-foreground/50">
+      <p className="line-clamp-2 text-xs leading-relaxed text-foreground/50 hover:line-clamp-none">
         {province
           ? `Statistics Canada doesn't publish separate police figures for ${area.municipality ?? "this municipality"}, so this is ${region} overall. `
           : "Covers the whole police service area, not just this neighbourhood. "}
@@ -437,7 +415,7 @@ export function SafetySection({ safety }: { safety: SafetyData }) {
             <span
               className="grid size-14 shrink-0 place-items-center text-lg font-semibold text-white tabular-nums"
               style={{
-                backgroundColor: airQuality.color ?? "var(--color-primary)",
+                backgroundColor: aqiColor(airQuality.aqi),
               }}
             >
               {airQuality.aqi}

@@ -57,7 +57,7 @@ function AlertDialogOverlay({
     <AlertDialogPrimitive.Backdrop
       data-slot="alert-dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-black/30 dark:bg-black/50 supports-backdrop-filter:backdrop-blur-sm",
+        "fixed inset-0 isolate z-50 bg-neutral-950/40 dark:bg-black/60 supports-backdrop-filter:backdrop-blur-[6px]",
         className
       )}
       render={<motion.div {...backdropMotion} />}
@@ -100,7 +100,7 @@ function AlertDialogContent({
             }
             data-size={size}
             className={cn(
-              "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 overflow-hidden -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-popover-foreground ring-1 ring-foreground/10 outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-sm",
+              "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 overflow-hidden -translate-y-1/2 gap-5 bg-popover p-(--dialog-pad) text-popover-foreground shadow-[0_24px_64px_-16px_rgb(0_0_0/0.35),0_2px_6px_rgb(0_0_0/0.06)] ring-1 ring-foreground/[0.07] outline-none [--dialog-pad:--spacing(5)] data-[size=default]:max-w-[calc(100%-2rem)] data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-md sm:[--dialog-pad:--spacing(6)]",
               className
             )}
             {...props}
@@ -125,7 +125,7 @@ function AlertDialogHeader({
     <div
       data-slot="alert-dialog-header"
       className={cn(
-        "grid grid-rows-[auto_1fr] place-items-center gap-1.5 text-center has-data-[slot=alert-dialog-media]:grid-rows-[auto_auto_1fr] has-data-[slot=alert-dialog-media]:gap-x-4 sm:group-data-[size=default]/alert-dialog-content:place-items-start sm:group-data-[size=default]/alert-dialog-content:text-left sm:group-data-[size=default]/alert-dialog-content:has-data-[slot=alert-dialog-media]:grid-rows-[auto_1fr]",
+        "flex flex-col items-center gap-1.5 text-center group-data-[size=default]/alert-dialog-content:items-start group-data-[size=default]/alert-dialog-content:text-left",
         className
       )}
       {...props}
@@ -141,7 +141,7 @@ function AlertDialogFooter({
     <div
       data-slot="alert-dialog-footer"
       className={cn(
-        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end",
+        "-mx-(--dialog-pad) -mb-(--dialog-pad) mt-1 flex flex-col-reverse gap-2 border-t bg-muted/40 px-(--dialog-pad) py-4 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end",
         className
       )}
       {...props}
@@ -157,7 +157,9 @@ function AlertDialogMedia({
     <div
       data-slot="alert-dialog-media"
       className={cn(
-        "mb-2 inline-flex size-10 items-center justify-center rounded-md bg-muted sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[svg:not([class*='size-'])]:size-6",
+        // A soft halo around the icon (a ring in the icon's colour): colour it
+        // with a text colour, e.g. "text-destructive".
+        "mb-3 ml-1.5 mt-1.5 inline-flex size-10 shrink-0 items-center justify-center bg-current/12 text-foreground/70 ring-[6px] ring-current/[0.06] *:[svg:not([class*='size-'])]:size-5",
         className
       )}
       {...props}
@@ -173,7 +175,7 @@ function AlertDialogTitle({
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
       className={cn(
-        "font-heading text-base font-medium sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2",
+        "font-heading text-lg leading-tight font-semibold tracking-tight",
         className
       )}
       {...props}
@@ -189,7 +191,7 @@ function AlertDialogDescription({
     <AlertDialogPrimitive.Description
       data-slot="alert-dialog-description"
       className={cn(
-        "text-sm text-balance text-muted-foreground md:text-pretty *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
+        "text-sm leading-relaxed text-pretty text-foreground/60 *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
         className
       )}
       {...props}

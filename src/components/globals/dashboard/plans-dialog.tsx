@@ -1,5 +1,6 @@
 "use client";
 
+import { SparklesIcon } from "lucide-react";
 import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "@tanstack/react-query";
 import type { inferRouterOutputs } from "@trpc/server";
@@ -8,6 +9,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogHeader,
+  DialogMedia,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useTRPC } from "@/trpc/client";
@@ -50,6 +52,9 @@ export function PlansDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="gap-5 sm:max-w-3xl sm:p-6">
         <DialogHeader>
+          <DialogMedia>
+            <SparklesIcon />
+          </DialogMedia>
           <DialogTitle className="text-lg">Choose a plan for more reports</DialogTitle>
           <DialogDescription>
             Basic gives every account one free report to try. Plans add

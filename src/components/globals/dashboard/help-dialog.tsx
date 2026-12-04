@@ -2,7 +2,16 @@
 
 import { useUser } from "@clerk/nextjs";
 import { useMutation } from "@tanstack/react-query";
-import { CircleCheckIcon, HeadphonesIcon } from "lucide-react";
+import {
+  BugIcon,
+  CircleCheckIcon,
+  CreditCardIcon,
+  EllipsisIcon,
+  HeadphonesIcon,
+  LifeBuoyIcon,
+  LightbulbIcon,
+  MessageCircleQuestionIcon,
+} from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Collapse } from "@/components/globals/collapse";
@@ -15,6 +24,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogMedia,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -27,7 +37,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SegmentedChoice } from "@/components/globals/option-tiles";
 import {
   Tooltip,
   TooltipContent,
@@ -36,13 +46,13 @@ import {
 import { useTRPC } from "@/trpc/client";
 
 const CATEGORIES = [
-  ["bug", "Bug"],
-  ["feature", "Feature request"],
-  ["question", "Question"],
-  ["billing", "Billing"],
-  ["other", "Other"],
+  { id: "bug", label: "Bug", icon: BugIcon, color: "#dc2626" },
+  { id: "feature", label: "Idea", icon: LightbulbIcon, color: "#ca8a04" },
+  { id: "question", label: "Question", icon: MessageCircleQuestionIcon, color: "#2563eb" },
+  { id: "billing", label: "Billing", icon: CreditCardIcon, color: "#16a34a" },
+  { id: "other", label: "Other", icon: EllipsisIcon, color: "#7c3aed" },
 ] as const;
-type Category = (typeof CATEGORIES)[number][0];
+type Category = (typeof CATEGORIES)[number]["id"];
 
 const MIN_DESCRIPTION = 10;
 const MAX_DESCRIPTION = 5000;
@@ -101,8 +111,10 @@ function HelpForm({ onDone }: { onDone: () => void }) {
   const sent = (
     <div className="grid gap-4">
       <DialogHeader>
-        <DialogTitle className="flex items-center gap-2">
-          <CircleCheckIcon aria-hidden className="size-5 text-primary" />
+        <DialogMedia tone="success">
+          <CircleCheckIcon />
+        </DialogMedia>
+        <DialogTitle>
           Message sent
         </DialogTitle>
         <DialogDescription>
@@ -131,6 +143,9 @@ function HelpForm({ onDone }: { onDone: () => void }) {
       className="grid min-w-0 gap-4"
     >
       <DialogHeader>
+        <DialogMedia tone="info">
+          <LifeBuoyIcon />
+        </DialogMedia>
         <DialogTitle>How can we help?</DialogTitle>
         <DialogDescription>
           Report a bug, suggest a feature or ask a question. We&apos;ll reply by
@@ -155,24 +170,13 @@ function HelpForm({ onDone }: { onDone: () => void }) {
 
       <Field>
         <FieldLabel id="help-category-label">Category</FieldLabel>
-        <ToggleGroup
-          aria-labelledby="help-category-label"
-          value={[category]}
-          onValueChange={(v) => v[0] && setCategory(v[0] as Category)}
-          variant="outline"
-          size="sm"
-          className="flex-wrap"
-        >
-          {CATEGORIES.map(([value, label]) => (
-            <ToggleGroupItem
-              key={value}
-              value={value}
-              className="px-3 data-pressed:border-primary data-pressed:bg-primary/10 data-pressed:text-primary"
-            >
-              {label}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+        <SegmentedChoice
+          labelledBy="help-category-label"
+          layout="stacked"
+          options={CATEGORIES}
+          value={category}
+          onChange={setCategory}
+        />
       </Field>
 
       <Field data-invalid={(submitted && descriptionInvalid) || undefined}>

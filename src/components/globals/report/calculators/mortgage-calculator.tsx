@@ -1,7 +1,7 @@
 "use client";
 
 import { PROVINCE_NAMES } from "@/lib/finance/provinces";
-import { BarChart3Icon, ReceiptIcon } from "lucide-react";
+import { BarChart3Icon, PieChartIcon, ReceiptIcon } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +26,7 @@ import {
   MoneyField,
   Notice,
   Panel,
+  SplitBar,
   PercentField,
   pct,
   Segmented,
@@ -41,9 +42,9 @@ const chartConfig = {
   // Near-black vanishes on the dark card, so a lighter zinc there.
   principal: {
     label: "Principal",
-    theme: { light: "#1c1917", dark: "#a1a1aa" },
+    theme: { light: "#2563eb", dark: "#a1a1aa" },
   },
-  interest: { label: "Interest", color: "#c4161c" },
+  interest: { label: "Interest", color: "#f59e0b" },
 } satisfies ChartConfig;
 
 const DOWN_CHIPS = [
@@ -309,10 +310,38 @@ export function MortgageCalculator({
               </p>
             )}
           </Panel>
+          <Panel title="Where every dollar goes" icon={PieChartIcon}>
+            <SplitBar
+              segments={[
+                { label: "Down payment", amount: downPayment, color: "#0f766e" },
+                { label: "Mortgage principal", amount: price - downPayment, color: "#2563eb" },
+                {
+                  label: "Mortgage insurance",
+                  amount: ins.required && ins.available ? ins.premium : 0,
+                  color: "#7c3aed",
+                },
+                { label: `Interest over ${years(run.payoffYears)}`, amount: run.totalInterest, color: "#f59e0b" },
+              ]}
+              total={
+                downPayment +
+                (price - downPayment) +
+                (ins.required && ins.available ? ins.premium : 0) +
+                run.totalInterest
+              }
+            />
+          </Panel>
           <Panel
             title="Principal and interest, year by year"
             icon={BarChart3Icon}
           >
+            <div className="-mt-2 mb-3 flex gap-4 text-[11px] text-foreground/60">
+              {Object.entries(chartConfig).map(([key, c]) => (
+                <span key={key} className="flex items-center gap-1.5">
+                  <span aria-hidden className="size-2.5" style={{ backgroundColor: "color" in c ? c.color : c.theme.light }} />
+                  {c.label}
+                </span>
+              ))}
+            </div>
             <ChartContainer
               config={chartConfig}
               className="aspect-auto h-64 w-full"

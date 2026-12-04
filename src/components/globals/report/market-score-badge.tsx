@@ -1,5 +1,7 @@
 "use client";
 
+import { motion } from "motion/react";
+
 import { useQuery } from "@tanstack/react-query";
 import { GaugeIcon } from "lucide-react";
 import { cn } from "cn";
@@ -193,7 +195,7 @@ function RingBadge({ reportId, side }: { reportId: string; side?: Side }) {
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="max-h-[min(36rem,calc(100svh-5rem))] w-[min(20rem,calc(100vw-1.5rem))] gap-3 overflow-y-auto p-3"
+        className="max-h-[min(42rem,calc(100svh-5rem))] w-[min(27rem,calc(100vw-1.5rem))] gap-4 overflow-y-auto p-4"
       >
         <MarketDetails score={score} side={side} mode={mode} />
       </PopoverContent>
@@ -201,7 +203,93 @@ function RingBadge({ reportId, side }: { reportId: string; side?: Side }) {
   );
 }
 
-/** One score's breakdown: the 1–5 scale, each factor, and the caveats. */
+const tintOf = (color: string, percent: number) =>
+  `color-mix(in oklch, ${color} ${percent}%, transparent)`;
+
+/** A half-circle in five coloured bands, with a needle at the 0–1 ease. */
+function EaseGauge({ ease, level }: { ease: number; level: Score["level"] }) {
+  const R = 70;
+  const W = 14;
+  const cx = 90;
+  const cy = 84;
+  const point = (t: number, r: number) => {
+    const a = Math.PI * (1 - t);
+    return [cx + Math.cos(a) * r, cy - Math.sin(a) * r] as const;
+  };
+  const arc = (t0: number, t1: number) => {
+    const [x0, y0] = point(t0, R);
+    const [x1, y1] = point(t1, R);
+    return `M ${x0} ${y0} A ${R} ${R} 0 0 1 ${x1} ${y1}`;
+  };
+  const gap = 0.012;
+  const t = Math.min(1, Math.max(0, ease));
+  const [nx, ny] = point(t, R - W / 2 - 8);
+  return (
+    <svg viewBox="0 0 180 100" className="mx-auto w-full max-w-[15rem]" aria-hidden>
+      {LEVELS.map((l, i) => (
+        <path
+          key={l}
+          d={arc(i / 5 + gap, (i + 1) / 5 - gap)}
+          fill="none"
+          strokeWidth={W}
+          stroke={MARKET_LEVELS[l].color}
+          strokeOpacity={l === level ? 1 : 0.22}
+        />
+      ))}
+      <motion.line
+        x1={cx}
+        y1={cy}
+        initial={{ x2: point(0, R - W / 2 - 8)[0], y2: point(0, R - W / 2 - 8)[1] }}
+        animate={{ x2: nx, y2: ny }}
+        transition={{ type: "spring", bounce: 0.25, duration: 0.9 }}
+        stroke="currentColor"
+        strokeWidth={3}
+        className="text-foreground"
+      />
+      <rect x={cx - 5} y={cy - 5} width={10} height={10} className="fill-foreground" />
+      <text x={cx - R} y={cy + 12} textAnchor="middle" className="fill-foreground/45 text-[9px]">
+        Hard
+      </text>
+      <text x={cx + R} y={cy + 12} textAnchor="middle" className="fill-foreground/45 text-[9px]">
+        Easy
+      </text>
+    </svg>
+  );
+}
+
+/** A small ring filled to a factor's 0–1 score, its 1–5 rating inside. */
+function RatingRing({ score, color, rating }: { score: number; color: string; rating: number }) {
+  const r = 15;
+  const c = 2 * Math.PI * r;
+  return (
+    <span className="relative grid size-10 shrink-0 place-items-center">
+      <svg viewBox="0 0 40 40" className="absolute inset-0 size-full -rotate-90" aria-hidden>
+        <circle cx={20} cy={20} r={r} fill="none" strokeWidth={4} stroke={tintOf(color, 18)} />
+        <motion.circle
+          cx={20}
+          cy={20}
+          r={r}
+          fill="none"
+          strokeWidth={4}
+          stroke={color}
+          strokeDasharray={c}
+          initial={{ strokeDashoffset: c }}
+          animate={{ strokeDashoffset: c * (1 - Math.min(1, Math.max(0.04, score))) }}
+          transition={{ duration: 0.7, ease: "easeOut" }}
+        />
+      </svg>
+      <span className="relative text-sm font-semibold tabular-nums" style={{ color }}>
+        {rating}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * One score's breakdown: a gauge for the total, a bar showing how each
+ * factor adds to it (width = weight, filled = score), then each factor with
+ * its own rating ring.
+ */
 function MarketDetails({
   score,
   side,
@@ -213,74 +301,85 @@ function MarketDetails({
 }) {
   const hasPrice = score.factors.some((f) => f.id === "price");
   const factors = [...score.factors].sort((a, b) => b.weight - a.weight);
+  const totalWeight = factors.reduce((sum, f) => sum + f.weight, 0) || 1;
+  const levelColor = MARKET_LEVELS[score.level].color;
   return (
     <>
       <PopoverHeader>
         <PopoverTitle className="flex items-center gap-2">
-          <GaugeIcon aria-hidden className="size-4 text-primary" />
+          <span
+            aria-hidden
+            className="grid size-7 place-items-center [&_svg]:size-4"
+            style={{ backgroundColor: tintOf(levelColor, 14), color: levelColor }}
+          >
+            <GaugeIcon />
+          </span>
           {side && <SideChip side={side} className="size-4.5" />}
-          Market ease: {score.level}/5 · {score.label}
+          Market ease
         </PopoverTitle>
         <PopoverDescription className="text-xs">
-          How much the location and price point help or hinder selling or
-          renting. 1 is hard, 5 is easy.
+          How much location and price help a sale or rental.
         </PopoverDescription>
       </PopoverHeader>
 
-      {/* 1–5 scale with this home's level marked. */}
-      <div className="grid grid-cols-5 gap-0.5" aria-hidden>
-        {LEVELS.map((l) => (
-          <span key={l} className="space-y-1 text-center">
-            <span
-              className={cn(
-                "block h-1.5",
-                l === score.level ? "" : "opacity-25",
-              )}
-              style={{ backgroundColor: MARKET_LEVELS[l].color }}
-            />
-            <span
-              className={cn(
-                "block text-[10px] tabular-nums",
-                l === score.level
-                  ? "font-semibold text-foreground"
-                  : "text-foreground/45",
-              )}
-            >
-              {l}
-            </span>
+      <div className="relative">
+        <EaseGauge ease={score.ease} level={score.level} />
+        <div className="-mt-1 text-center">
+          <span className="text-3xl leading-none font-semibold tabular-nums" style={{ color: levelColor }}>
+            {score.level}
+            <span className="text-base text-foreground/35">/5</span>
           </span>
-        ))}
+          <span className="block text-sm font-medium">{score.label}</span>
+        </div>
       </div>
 
-      {/* Each factor rated 1–5 on the same scale (and colours) as the
-            total, as five segments filled up to its rating. */}
-      <ul className="space-y-2.5">
+      {/* How it adds up: each factor's slice is as wide as its weight and
+          filled as far as it scores. */}
+      <div className="space-y-1.5">
+        <span className="flex items-baseline justify-between text-[11px] text-foreground/55">
+          <span className="font-medium text-foreground/75">How it adds up</span>
+          <span className="tabular-nums">{Math.round(score.ease * 100)} of 100</span>
+        </span>
+        <span className="flex h-3 gap-0.5" role="img" aria-label="Each factor's share of the score">
+          {factors.map((f, i) => {
+            const color = MARKET_LEVELS[levelFor(f.score)].color;
+            return (
+              <span
+                key={f.id}
+                className="relative h-full"
+                style={{ flexGrow: f.weight, flexBasis: 0, backgroundColor: tintOf(color, 18) }}
+                title={`${f.label}: ${Math.round(f.score * 100)}% of its ${Math.round((f.weight / totalWeight) * 100)}% share`}
+              >
+                <motion.span
+                  className="absolute inset-y-0 left-0"
+                  style={{ backgroundColor: color }}
+                  initial={{ width: 0 }}
+                  animate={{ width: `${Math.round(f.score * 100)}%` }}
+                  transition={{ duration: 0.6, delay: 0.05 * i, ease: "easeOut" }}
+                />
+              </span>
+            );
+          })}
+        </span>
+      </div>
+
+      <ul className="grid grid-cols-1 gap-1.5 min-[400px]:grid-cols-2">
         {factors.map((f) => {
           const rating = levelFor(f.score);
           const color = MARKET_LEVELS[rating].color;
           return (
-            <li key={f.id} className="space-y-1">
-              <span className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-medium">{f.label}</span>
-                <span className="font-semibold tabular-nums" style={{ color }}>
-                  {rating}/5
+            <li key={f.id} className="flex items-start gap-2.5 bg-muted/50 p-2">
+              <RatingRing score={f.score} color={color} rating={rating} />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center justify-between gap-1">
+                  <span className="truncate text-xs font-semibold">{f.label}</span>
+                  <span className="shrink-0 text-[10px] text-foreground/45 tabular-nums">
+                    {Math.round((f.weight / totalWeight) * 100)}%
+                  </span>
                 </span>
-              </span>
-              <span
-                role="img"
-                aria-label={`${f.label}: ${rating} of 5`}
-                className="grid grid-cols-5 gap-0.5"
-              >
-                {LEVELS.map((l) => (
-                  <span
-                    key={l}
-                    className={cn("block h-1.5", l > rating && "bg-muted")}
-                    style={l <= rating ? { backgroundColor: color } : undefined}
-                  />
-                ))}
-              </span>
-              <span className="block text-[11px] leading-snug text-foreground/55">
-                {f.detail}
+                <span className="mt-0.5 line-clamp-2 block text-[11px] leading-snug text-foreground/55" title={f.detail}>
+                  {f.detail}
+                </span>
               </span>
             </li>
           );
@@ -290,10 +389,9 @@ function MarketDetails({
       <p className="border-t pt-2 text-[11px] leading-snug text-foreground/50">
         Uses {TRAVEL_PHRASE[mode]} times.{" "}
         {hasPrice
-          ? "The price point reflects how many buyers can afford the list price, not how it compares with recent sales."
-          : "Add a list price in the property details to include the price point."}{" "}
-        Condition, size and market conditions aren&apos;t included. Census facts
-        about residents are never used.
+          ? "Price point is affordability, not recent sales."
+          : "Add a list price to include the price point."}{" "}
+        Condition, size and market swings aren&apos;t included; census facts never are.
       </p>
     </>
   );

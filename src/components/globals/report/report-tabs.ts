@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { JOB_KINDS, type JobKind } from "@/lib/report-sections";
 import { ALL_SHAREABLE_TABS } from "@/lib/report-share";
+import { SECTION_ACCENT } from "./section-theme";
 
 /**
  * Every report tab. This is also the comparison's order; a single report
@@ -84,6 +85,9 @@ export const REPORT_TABS = [
 }[];
 
 export type TabId = (typeof REPORT_TABS)[number]["id"];
+
+/** Each tab's colour (see section-theme): its icon, underline and cards. */
+export const tabAccent = (id: TabId): string => SECTION_ACCENT[id];
 
 export const parseTab = (value: string | null): TabId =>
   REPORT_TABS.some((t) => t.id === value) ? (value as TabId) : "overview";

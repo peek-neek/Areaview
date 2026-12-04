@@ -1,8 +1,24 @@
 "use client";
 
 import { cn } from "cn";
-import { AlertTriangleIcon, InfoIcon, type LucideIcon } from "lucide-react";
-import { useId, useState } from "react";
+import { EXPORT_HIDE } from "./calc-export";
+import {
+  AlertTriangleIcon,
+  InfoIcon,
+  type LucideIcon,
+  SlidersHorizontalIcon,
+} from "lucide-react";
+import { motion } from "motion/react";
+import { createContext, useContext, useId, useState } from "react";
+import { Pie, PieChart } from "recharts";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
+import { SegmentedChoice } from "@/components/globals/option-tiles";
+import { IconTile } from "../dash-card";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import {
@@ -16,8 +32,23 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { WIDGET } from "../widget-styles";
+
+/** The open calculator's group colour, set by the tab around it. */
+export const CalcAccentContext = createContext("#2563eb");
+const useAccent = () => useContext(CalcAccentContext);
+const tintOf = (color: string, percent: number) =>
+  `color-mix(in oklch, ${color} ${percent}%, transparent)`;
+
+/** Stat tiles cycle through these, so neighbours never look alike. */
+const STAT_COLORS = [
+  "#2563eb",
+  "#0f766e",
+  "#7c3aed",
+  "#ea580c",
+  "#db2777",
+  "#65a30d",
+];
 
 // ---------------------------------------------------------------------------
 // Formatting
@@ -294,7 +325,7 @@ export function SwitchField({
   );
 }
 
-/** Two or three exclusive choices as a segmented control. */
+/** Two or three exclusive choices as a sliding segmented switch. */
 export function Segmented<T extends string>({
   label,
   value,
@@ -306,28 +337,16 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
   options: { value: T; label: string }[];
 }) {
+  const id = useId();
   return (
     <Field>
-      <FieldLabel>{label}</FieldLabel>
-      <ToggleGroup
-        variant="outline"
-        value={[value]}
-        onValueChange={(v) => {
-          const next = v[0] as T | undefined;
-          if (next) onChange(next);
-        }}
-        className="w-full"
-      >
-        {options.map((o) => (
-          <ToggleGroupItem
-            key={o.value}
-            value={o.value}
-            className="h-9 flex-1 bg-card aria-pressed:bg-foreground aria-pressed:text-background"
-          >
-            {o.label}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+      <FieldLabel id={id}>{label}</FieldLabel>
+      <SegmentedChoice
+        labelledBy={id}
+        options={options.map((o) => ({ id: o.value, label: o.label }))}
+        value={value}
+        onChange={onChange}
+      />
     </Field>
   );
 }
@@ -335,6 +354,9 @@ export function Segmented<T extends string>({
 // ---------------------------------------------------------------------------
 // Layout and results
 // ---------------------------------------------------------------------------
+
+/** Icon buttons for the inputs panel's header (download, reset, saved state). */
+export const CalcToolbarContext = createContext<React.ReactNode>(null);
 
 /** Inputs on the left, results on the right (stacked on small screens). */
 export function CalcLayout({
@@ -344,16 +366,24 @@ export function CalcLayout({
   inputs: React.ReactNode;
   results: React.ReactNode;
 }) {
+  const accent = useAccent();
+  const toolbar = useContext(CalcToolbarContext);
   return (
     <div className="grid items-start gap-4 lg:grid-cols-12">
       <section
         aria-label="Inputs"
-        className={cn(
-          WIDGET,
-          "space-y-5 p-5 lg:sticky lg:top-32 lg:col-span-5",
-        )}
+        className={cn(WIDGET, "lg:sticky lg:top-32 lg:col-span-5")}
       >
-        {inputs}
+        <header className="flex h-14 items-center gap-2.5 border-b px-5">
+          <IconTile icon={SlidersHorizontalIcon} accent={accent} />
+          <h3 className="text-sm font-semibold tracking-tight">Your numbers</h3>
+          {toolbar && (
+            <div {...EXPORT_HIDE} className="ml-auto flex items-center gap-0.5">
+              {toolbar}
+            </div>
+          )}
+        </header>
+        <div className="space-y-5 p-5">{inputs}</div>
       </section>
       <div className="space-y-4 lg:col-span-7">{results}</div>
     </div>
@@ -371,11 +401,12 @@ export function Panel({
   children: React.ReactNode;
   className?: string;
 }) {
+  const accent = useAccent();
   return (
     <section className={cn(WIDGET, "p-5", className)}>
       {title ? (
-        <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold">
-          {Icon ? <Icon aria-hidden className="size-4 text-primary" /> : null}
+        <h3 className="-mt-1 mb-4 flex items-center gap-2.5 text-sm font-semibold tracking-tight">
+          {Icon ? <IconTile icon={Icon} accent={accent} /> : null}
           {title}
         </h3>
       ) : null}
@@ -384,7 +415,7 @@ export function Panel({
   );
 }
 
-/** The headline result: label, one big number, a caption. */
+/** The headline result: label, one big number, a caption, in the group's colour. */
 export function BigResult({
   label,
   value,
@@ -396,18 +427,32 @@ export function BigResult({
   caption?: React.ReactNode;
   tone?: "default" | "good" | "bad";
 }) {
+  const accent = useAccent();
+  const color =
+    tone === "good" ? "#16a34a" : tone === "bad" ? "#dc2626" : accent;
   return (
-    <section className={cn(WIDGET, "p-5")}>
+    <section
+      className={cn(WIDGET, "relative overflow-hidden p-5 sm:p-6")}
+      style={{
+        backgroundImage: `linear-gradient(120deg, ${tintOf(color, 9)}, transparent 60%)`,
+      }}
+    >
+      <span
+        aria-hidden
+        className="absolute inset-y-0 left-0 w-1"
+        style={{ backgroundColor: color }}
+      />
       <p className="text-sm font-medium text-foreground/60">{label}</p>
-      <p
-        className={cn(
-          "mt-1 text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl",
-          tone === "good" && "text-emerald-600",
-          tone === "bad" && "text-primary",
-        )}
+      <motion.p
+        key={typeof value === "string" ? value : undefined}
+        initial={{ opacity: 0.4, y: 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25 }}
+        className="mt-1 text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl"
+        style={tone === "default" ? undefined : { color }}
       >
         {value}
-      </p>
+      </motion.p>
       {caption ? (
         <p className="mt-2 text-sm text-foreground/60">{caption}</p>
       ) : null}
@@ -423,10 +468,27 @@ export function StatGrid({
 }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      {items.map((it) => (
-        <div key={it.label} className={cn(WIDGET, "flex flex-col p-4")}>
-          <p className="text-xs font-medium text-foreground/55">{it.label}</p>
-          <p className="mt-1 text-lg font-semibold tabular-nums">{it.value}</p>
+      {items.map((it, i) => (
+        <div
+          key={it.label}
+          className={cn(WIDGET, "relative flex flex-col overflow-hidden p-4")}
+        >
+          <span
+            aria-hidden
+            className="absolute inset-x-0 top-0 h-0.5"
+            style={{ backgroundColor: STAT_COLORS[i % STAT_COLORS.length] }}
+          />
+          <p className="flex items-center gap-1.5 text-xs font-medium text-foreground/55">
+            <span
+              aria-hidden
+              className="size-2 shrink-0"
+              style={{ backgroundColor: STAT_COLORS[i % STAT_COLORS.length] }}
+            />
+            {it.label}
+          </p>
+          <p className="mt-1.5 text-xl font-semibold tracking-tight tabular-nums">
+            {it.value}
+          </p>
           {it.hint ? (
             <p className="mt-auto pt-1 text-xs text-foreground/55">{it.hint}</p>
           ) : null}
@@ -450,7 +512,7 @@ export function Breakdown({
         <div
           key={i}
           className={cn(
-            "flex items-baseline justify-between gap-4 border-b py-2.5 last:border-b-0",
+            "-mx-2 flex items-baseline justify-between gap-4 border-b px-2 py-2.5 transition-colors last:border-b-0 hover:bg-muted/50",
             r.muted && "text-foreground/55",
           )}
         >
@@ -459,7 +521,7 @@ export function Breakdown({
         </div>
       ))}
       {total ? (
-        <div className="mt-1 flex items-baseline justify-between gap-4 border-t-2 border-foreground pt-3 text-base font-semibold">
+        <div className="-mx-2 mt-2 flex items-baseline justify-between gap-4 bg-muted/60 px-2 py-3 text-base font-semibold">
           <dt>{total.label}</dt>
           <dd className="tabular-nums">{total.value}</dd>
         </div>
@@ -489,7 +551,7 @@ export function RatioBar({
         <span
           className={cn(
             "font-semibold tabular-nums",
-            over ? "text-primary" : "text-emerald-600",
+            over ? "text-red-600" : "text-emerald-600",
           )}
         >
           {pct(value, 1)}{" "}
@@ -498,11 +560,11 @@ export function RatioBar({
           </span>
         </span>
       </div>
-      <div className="relative mt-2 h-2.5 bg-muted">
+      <div className="relative mt-2 h-3 bg-muted">
         <div
           className={cn(
             "absolute inset-y-0 left-0",
-            over ? "bg-primary" : "bg-emerald-600",
+            over ? "bg-red-600" : "bg-emerald-600",
           )}
           style={{ width: `${Math.min(100, (value / scale) * 100)}%` }}
         />
@@ -518,8 +580,9 @@ export function RatioBar({
 }
 
 /**
- * One bar split into coloured segments with a legend: where a total goes
- * (the sale price, a monthly budget). Tiny segments still get a sliver.
+ * Where a total goes (the sale price, a monthly budget): a ring with the
+ * biggest share in the middle, a thin bar of the same split, and a legend
+ * with amounts and shares. Tiny segments still get a sliver.
  */
 export function SplitBar({
   segments,
@@ -529,35 +592,87 @@ export function SplitBar({
   total: number;
 }) {
   const shown = segments.filter((s) => s.amount > 0);
+  const config = Object.fromEntries(
+    shown.map((s, i) => [`s${i}`, { label: s.label, color: s.color }]),
+  ) satisfies ChartConfig;
+  const top = [...shown].sort((a, b) => b.amount - a.amount)[0];
   return (
-    <div>
-      <div className="flex h-4 w-full gap-px overflow-hidden bg-muted">
-        {shown.map((s) => (
-          <div
-            key={s.label}
-            title={`${s.label}: ${money(s.amount)}`}
-            className="h-full min-w-[3px]"
-            style={{
-              width: `${total > 0 ? (s.amount / total) * 100 : 0}%`,
-              backgroundColor: s.color,
-            }}
-          />
-        ))}
-      </div>
-      <ul className="mt-3 grid gap-x-4 gap-y-1.5 text-xs sm:grid-cols-2">
-        {shown.map((s) => (
-          <li key={s.label} className="flex items-center gap-2">
-            <span
-              aria-hidden
-              className="size-2.5 shrink-0"
-              style={{ backgroundColor: s.color }}
+    <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+      <div className="relative mx-auto shrink-0">
+        <ChartContainer config={config} className="aspect-square h-44">
+          <PieChart>
+            <ChartTooltip
+              content={
+                <ChartTooltipContent
+                  hideLabel
+                  formatter={(v, n) =>
+                    `${config[n as string]?.label ?? n}: ${money(Number(v))}`
+                  }
+                />
+              }
             />
-            <span className="min-w-0 flex-1 truncate text-foreground/70">
-              {s.label}
+            <Pie
+              data={shown.map((s, i) => ({
+                key: `s${i}`,
+                amount: s.amount,
+                fill: s.color,
+              }))}
+              dataKey="amount"
+              nameKey="key"
+              innerRadius="66%"
+              outerRadius="100%"
+              paddingAngle={1.5}
+              stroke="var(--color-card)"
+              strokeWidth={2}
+              animationDuration={700}
+            />
+          </PieChart>
+        </ChartContainer>
+        {top && total > 0 && (
+          <span className="pointer-events-none absolute inset-0 grid place-items-center text-center">
+            <span>
+              <span
+                className="block text-xl leading-none font-semibold tabular-nums"
+                style={{ color: top.color }}
+              >
+                {pct(top.amount / total, 0)}
+              </span>
+              <span className="mt-1 block max-w-[6rem] text-[10px] leading-tight text-foreground/55">
+                {top.label}
+              </span>
             </span>
-            <span className="font-medium tabular-nums">{money(s.amount)}</span>
-            <span className="w-10 text-right text-foreground/50 tabular-nums">
-              {total > 0 ? pct(s.amount / total, 0) : "—"}
+          </span>
+        )}
+      </div>
+      <ul className="w-full min-w-0 flex-1 space-y-1">
+        {shown.map((s) => (
+          <li key={s.label} className="space-y-1 py-1">
+            <span className="flex items-center gap-2 text-xs">
+              <span
+                aria-hidden
+                className="size-2.5 shrink-0"
+                style={{ backgroundColor: s.color }}
+              />
+              <span className="min-w-0 flex-1 truncate text-foreground/75">
+                {s.label}
+              </span>
+              <span className="font-semibold tabular-nums">
+                {money(s.amount)}
+              </span>
+              <span className="w-10 text-right text-foreground/50 tabular-nums">
+                {total > 0 ? pct(s.amount / total, 0) : "—"}
+              </span>
+            </span>
+            <span aria-hidden className="block h-1 bg-muted">
+              <motion.span
+                className="block h-full"
+                style={{ backgroundColor: s.color }}
+                initial={{ width: 0 }}
+                animate={{
+                  width: `${total > 0 ? Math.max(1, (s.amount / total) * 100) : 0}%`,
+                }}
+                transition={{ duration: 0.5, ease: "easeOut" }}
+              />
             </span>
           </li>
         ))}

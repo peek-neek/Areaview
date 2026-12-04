@@ -34,6 +34,7 @@ import {
   travelTime,
 } from "@/lib/travel";
 import { allSchools, dominantHomeType } from "./report-insights";
+import { SECTION_ACCENT } from "./section-theme";
 import type { TabId } from "./report-tabs";
 import type { ReportSectionsData } from "./section-data";
 
@@ -139,7 +140,7 @@ export function sectionTiles(
       id: "amenities",
       label: "Amenities",
       icon: StoreIcon,
-      accent: "#2563eb",
+      accent: SECTION_ACCENT.amenities,
       tab: "amenities",
       job: JOB_KINDS.amenities,
       score: amenitiesScore(amenities, mode),
@@ -152,7 +153,7 @@ export function sectionTiles(
       id: "commute",
       label: "Commute",
       icon: RouteIcon,
-      accent: "#0f766e",
+      accent: SECTION_ACCENT.commute,
       tab: "commute",
       job: JOB_KINDS.commute,
       score: commuteScore(commute, mode),
@@ -165,7 +166,7 @@ export function sectionTiles(
       id: "schools",
       label: "Schools",
       icon: GraduationCapIcon,
-      accent: "#7c3aed",
+      accent: SECTION_ACCENT.schools,
       tab: "schools",
       job: JOB_KINDS.schools,
       score: schoolsScore(schools, mode),
@@ -178,7 +179,7 @@ export function sectionTiles(
       id: "safety",
       label: "Safety",
       icon: ShieldCheckIcon,
-      accent: "#16a34a",
+      accent: SECTION_ACCENT.safety,
       tab: "safety",
       job: JOB_KINDS.safety,
       score: safetyScore(safety),
@@ -191,7 +192,7 @@ export function sectionTiles(
       id: "neighbourhood",
       label: "Neighbourhood",
       icon: UsersIcon,
-      accent: "#a16207",
+      accent: SECTION_ACCENT.neighbourhood,
       tab: "neighbourhood",
       job: JOB_KINDS.demographics,
       score: neighbourhoodScore(demographics),
@@ -207,7 +208,7 @@ export function sectionTiles(
       id: "upside",
       label: "Upside",
       icon: TrendingUpIcon,
-      accent: "#ea580c",
+      accent: SECTION_ACCENT.upside,
       tab: "upside",
       job: JOB_KINDS.upside,
       score: upsideScore(upside),

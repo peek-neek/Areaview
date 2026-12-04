@@ -5,6 +5,7 @@ import {
   BillingPanel,
   BillingPanelSkeleton,
 } from "@/components/globals/dashboard/billing-panel";
+import { DashboardOverview } from "@/components/globals/dashboard/dashboard-overview";
 import { AddressSearch } from "@/components/globals/homepage/address-search";
 import { fadeUp, stagger } from "@/components/globals/homepage/motion-presets";
 
@@ -17,12 +18,12 @@ export default function DashboardPage({
   searchParams,
 }: PageProps<"/dashboard">) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center px-4 py-12 sm:px-8">
+    <div className="flex flex-1 flex-col items-center gap-10 px-4 py-12 sm:px-8">
       <motion.div
         variants={stagger(0.08)}
         initial="hidden"
         animate="visible"
-        className="w-full max-w-2xl"
+        className="w-full max-w-2xl pt-[6vh]"
       >
         <motion.h1
           variants={fadeUp}
@@ -47,6 +48,9 @@ export default function DashboardPage({
           </Suspense>
         </motion.div> */}
       </motion.div>
+      <div className="w-full max-w-6xl">
+        <DashboardOverview />
+      </div>
     </div>
   );
 }

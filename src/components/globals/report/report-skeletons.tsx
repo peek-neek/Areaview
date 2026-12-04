@@ -20,6 +20,10 @@ import {
   UsersRoundIcon,
   ZapIcon,
   ConstructionIcon,
+  GaugeIcon,
+  RadarIcon,
+  TimerIcon,
+  BarChart3Icon,
   FileTextIcon,
   HardHatIcon,
   KeyRoundIcon,
@@ -40,8 +44,9 @@ import { LoadingSignal } from "@/components/globals/top-progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AMENITY_CATEGORIES } from "@/lib/report-sections";
 import { ALL_SHAREABLE_TABS } from "@/lib/report-share";
-import { AGENT_TABS, BUYER_TABS } from "./report-tabs";
+import { AGENT_TABS, BUYER_TABS, tabAccent } from "./report-tabs";
 import { DashCard } from "./dash-card";
+import { SECTION_ACCENT, tint } from "./section-theme";
 import { WIDGET } from "./widget-styles";
 
 /** A share link's tab bar while it loads: the tabs a link can show. */
@@ -78,7 +83,10 @@ const width = (i: number) => WIDTHS[i % WIDTHS.length];
 export function TileSkeleton({ visual }: { visual?: string }) {
   return (
     <div className={cn(WIDGET, "flex min-h-[8.5rem] flex-col p-4")}>
-      <Line box="h-4" bar="h-3.5 w-24" />
+      <span className="flex h-6 items-center gap-2">
+        <Skeleton className="size-6 shrink-0" />
+        <Skeleton className="h-3.5 w-24" />
+      </span>
       <Skeleton className="mt-2 h-8 w-16" />
       <span className="mt-1.5 flex h-[2.25rem] flex-col justify-center gap-1.5">
         <Skeleton className="h-3 w-28" />
@@ -118,13 +126,16 @@ const COMPARE_METER = "h-9"; // "Here" and "City" bars
 /** Filter chips (amenities, commute, schools): 38 px tall, varied widths. */
 export function ChipRowSkeleton({ count }: { count: number }) {
   return (
-    <div className="flex flex-wrap gap-1">
+    <div className="flex flex-wrap gap-1" aria-hidden>
       {Array.from({ length: count }, (_, i) => (
-        <Skeleton
+        <span
           key={i}
-          className="h-[2.375rem]"
-          style={{ width: `${5.5 + ((i * 37) % 5)}rem` }}
-        />
+          className="flex h-[2.375rem] items-center gap-2 border bg-card pr-3 pl-1.5"
+          style={{ width: `${6.5 + ((i * 37) % 5)}rem` }}
+        >
+          <Skeleton className="size-6 shrink-0" />
+          <Skeleton className="h-3 flex-1" />
+        </span>
       ))}
     </div>
   );
@@ -222,12 +233,15 @@ export function PlaceCardSkeleton({ index = 0 }: { index?: number }) {
 function CardShell({
   title,
   icon,
+  accent,
   className,
   bodyClassName,
   children,
 }: {
   title: string;
   icon: LucideIcon;
+  /** The section's colour (defaults to the surrounding tab's). */
+  accent?: string;
   className?: string;
   bodyClassName?: string;
   children: React.ReactNode;
@@ -236,11 +250,70 @@ function CardShell({
     <DashCard
       title={title}
       icon={icon}
+      accent={accent}
       className={className}
       bodyClassName={bodyClassName}
     >
       <div aria-hidden>{children}</div>
     </DashCard>
+  );
+}
+
+/** The area profile (radar) card beside the overview tiles. */
+function ProfileCardSkeleton({ className }: { className?: string }) {
+  return (
+    <CardShell title="Area profile" icon={RadarIcon} accent={SECTION_ACCENT.overview} className={className}>
+      <svg viewBox="0 0 200 180" className="mx-auto h-[15.5rem] w-full max-w-md animate-pulse text-foreground/10">
+        {[1, 0.66, 0.33].map((k) => (
+          <polygon
+            key={k}
+            points={[0, 1, 2, 3, 4, 5]
+              .map((i) => {
+                const a = (Math.PI / 3) * i - Math.PI / 2;
+                return `${100 + Math.cos(a) * 70 * k},${92 + Math.sin(a) * 70 * k}`;
+              })
+              .join(" ")}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.5}
+          />
+        ))}
+        <polygon points="100,40 150,70 140,125 100,140 62,118 55,68" fill="currentColor" />
+      </svg>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <Skeleton className="h-12" />
+        <Skeleton className="h-12" />
+      </div>
+    </CardShell>
+  );
+}
+
+/** Rows of a chart: name on the left, a mark on a track. */
+function ChartRowsSkeleton({ rows, diverging = false }: { rows: number; diverging?: boolean }) {
+  return (
+    <div className="space-y-3">
+      <div className="mb-4 flex items-center gap-4">
+        <Skeleton className="h-7 w-14" />
+        <Skeleton className="h-3 w-32" />
+      </div>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="grid grid-cols-[10rem_minmax(0,1fr)_3rem] items-center gap-3">
+          <Skeleton className={cn("h-3", width(i))} />
+          <div className="relative h-6">
+            <span className={cn("absolute inset-y-0 w-px bg-foreground/10", diverging ? "left-1/2" : "left-0")} />
+            <Skeleton
+              className="absolute top-1/2 h-3.5 -translate-y-1/2"
+              style={
+                diverging
+                  ? { left: "50%", width: `${12 + ((i * 23) % 30)}%` }
+                  : { left: `${10 + ((i * 17) % 25)}%`, width: `${20 + ((i * 29) % 35)}%` }
+              }
+            />
+          </div>
+          <Skeleton className="h-3 w-10 justify-self-end" />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -273,11 +346,14 @@ function Busy({
 export function OverviewSkeleton({ readOnly = false }: { readOnly?: boolean }) {
   return (
     <div className="space-y-4">
-      <TileGridSkeleton
-        count={6}
-        className="md:grid-cols-3 xl:grid-cols-6"
-        visual="h-1.5"
-      />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <ProfileCardSkeleton className="lg:col-span-5 xl:col-span-4" />
+        <TileGridSkeleton
+          count={6}
+          className="md:grid-cols-3 lg:col-span-7 lg:grid-cols-2 xl:col-span-8 xl:grid-cols-3"
+          visual="h-1.5"
+        />
+      </div>
       <div className="grid gap-4 lg:grid-cols-12">
         <CardShell
           title="Neighbourhood map"
@@ -361,6 +437,40 @@ export function AmenitiesSkeleton() {
   return (
     <Busy label="Finding nearby amenities">
       <ChipRowSkeleton count={AMENITY_CATEGORIES.length + 1} />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <CardShell title="What's close" icon={GaugeIcon} accent={SECTION_ACCENT.amenities} className="lg:col-span-5">
+          <div className="flex items-baseline gap-2">
+            <Skeleton className="h-8 w-16" />
+            <Skeleton className="h-3 w-40" />
+          </div>
+          <div className="mt-5 grid h-36 grid-cols-5 items-end gap-2">
+            {[55, 100, 30, 15, 40].map((h, i) => (
+              <Skeleton key={i} style={{ height: `${h}%` }} />
+            ))}
+          </div>
+          <div className="mt-1.5 grid grid-cols-5 gap-2 border-t pt-1.5">
+            {Array.from({ length: 5 }, (_, i) => (
+              <Skeleton key={i} className="mx-auto h-2.5 w-8" />
+            ))}
+          </div>
+        </CardShell>
+        <CardShell title="Everyday essentials" icon={SparklesIcon} accent={SECTION_ACCENT.amenities} className="lg:col-span-7">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {Array.from({ length: 8 }, (_, i) => (
+              <div key={i} className="flex h-[5.75rem] flex-col justify-between border p-3">
+                <span className="flex justify-between">
+                  <Skeleton className="size-7" />
+                  <Skeleton className="h-5 w-10" />
+                </span>
+                <span className="space-y-1">
+                  <Skeleton className="h-3 w-20" />
+                  <Skeleton className="h-2.5 w-24" />
+                </span>
+              </div>
+            ))}
+          </div>
+        </CardShell>
+      </div>
       <MapCardSkeleton height={MAP_TALL} />
     </Busy>
   );
@@ -371,6 +481,9 @@ export function CommuteSkeleton() {
     <Busy label="Calculating commute times">
       <TileGridSkeleton count={3} className="md:grid-cols-2 lg:grid-cols-3" />
       <Line box="h-4" bar="h-3 w-64" />
+      <CardShell title="Car vs transit" icon={TimerIcon} accent={SECTION_ACCENT.commute}>
+        <ChartRowsSkeleton rows={3} />
+      </CardShell>
       <Line box="mt-4 h-5" bar="h-3.5 w-32" />
       <ChipRowSkeleton count={6} />
       <div className="grid gap-4 lg:grid-cols-12">
@@ -391,6 +504,9 @@ export function SchoolsSkeleton() {
   return (
     <Busy label="Finding nearby schools">
       <ChipRowSkeleton count={5} />
+      <CardShell title="Schools vs Ontario average" icon={BarChart3Icon} accent={SECTION_ACCENT.schools}>
+        <ChartRowsSkeleton rows={6} diverging />
+      </CardShell>
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-5">
           <MapCardSkeleton height={MAP_SIDE} />
@@ -425,19 +541,27 @@ export function SafetySkeleton() {
         <CardShell
           title="Crime"
           icon={ShieldCheckIcon}
+          accent={SECTION_ACCENT.safety}
           className="lg:col-span-8"
         >
           <Line box="mb-3 h-4" bar="h-3 w-3/4" />
           <ListSkeleton rows={6} icon={false} trailing />
         </CardShell>
         <div className="space-y-4 lg:col-span-4">
-          <CardShell title="Flood & erosion" icon={WavesIcon}>
-            <Skeleton className="h-5 w-20" />
-            <div className="mt-2">
-              <ParagraphSkeleton lines={3} />
+          <CardShell title="Flood & erosion" icon={WavesIcon} accent={SECTION_ACCENT.safety}>
+            <div className="grid grid-cols-3 gap-1">
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="space-y-1.5">
+                  <Skeleton className="h-2" />
+                  <Skeleton className="h-2.5 w-12" />
+                </span>
+              ))}
+            </div>
+            <div className="mt-3">
+              <ParagraphSkeleton lines={2} />
             </div>
           </CardShell>
-          <CardShell title="Air quality" icon={WindIcon}>
+          <CardShell title="Air quality" icon={WindIcon} accent={SECTION_ACCENT.safety}>
             <div className="flex items-center gap-4">
               <Skeleton className="size-16 shrink-0" />
               <div className="flex-1">
@@ -445,6 +569,7 @@ export function SafetySkeleton() {
                 <Line box="h-4" bar="h-3 w-32" />
               </div>
             </div>
+            <Skeleton className="mt-4 h-2.5 w-full" />
           </CardShell>
         </div>
         <CardShell
@@ -452,10 +577,14 @@ export function SafetySkeleton() {
           icon={Volume2Icon}
           className="lg:col-span-12"
         >
-          <div className="grid gap-3 sm:grid-cols-3">
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-[8.25rem]" />
-            ))}
+          <div className="relative mx-3 mt-9 mb-8 h-10">
+            <span className="absolute inset-y-0 left-0 w-1/2 bg-muted/70" />
+            <span className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-foreground/10" />
+            <Skeleton className="absolute top-1/2 left-0 size-8 -translate-x-1/2 -translate-y-1/2" />
+          </div>
+          <div className="flex gap-2">
+            <Skeleton className="h-9 w-44" />
+            <Skeleton className="h-9 w-40" />
           </div>
         </CardShell>
       </div>
@@ -711,9 +840,15 @@ export function ReportPageSkeleton({
           {(readOnly ? SHARED_TABS : AGENT_TABS).map((t) => (
             <span
               key={t.id}
-              className="flex h-11 flex-none items-center gap-2 px-3 text-sm text-foreground/30"
+              className="flex h-12 flex-none items-center gap-2 px-3 text-sm font-medium text-foreground/35"
             >
-              <t.icon aria-hidden className="size-4" />
+              <span
+                aria-hidden
+                className="grid size-6 place-items-center opacity-60 [&_svg]:size-3.5"
+                style={{ backgroundColor: tint(tabAccent(t.id), 10), color: tabAccent(t.id) }}
+              >
+                <t.icon />
+              </span>
               <span className="hidden sm:inline">{t.label}</span>
             </span>
           ))}

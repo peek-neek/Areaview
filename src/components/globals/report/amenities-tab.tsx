@@ -26,6 +26,9 @@ import { TRAVEL_MODES } from "@/lib/travel";
 import { InteractiveMap, type MapPin } from "./interactive-map";
 import { formatDistance, googleMapsUrl } from "./report-format";
 import { WIDGET, WIDGET_SELECTED } from "./widget-styles";
+import { AmenitiesOverview } from "./amenity-visuals";
+import { IconTile } from "./dash-card";
+import { tint } from "./section-theme";
 
 export type AmenityFilter = AmenityCategoryId | "all";
 
@@ -294,16 +297,33 @@ export function AmenitiesTab({
         spacing={1}
         className="flex w-full flex-wrap justify-start"
       >
-        <ToggleGroupItem value="all" className={chipClass}>
-          <LayoutGridIcon aria-hidden />
+        <ToggleGroupItem value="all" className={cn(chipClass, "py-1.5 pl-1.5")}>
+          <span aria-hidden className="grid size-6 place-items-center bg-foreground text-background [&_svg]:size-3.5">
+            <LayoutGridIcon />
+          </span>
           All
         </ToggleGroupItem>
         {AMENITY_CATEGORIES.map((c, i) => {
           const Icon = AMENITY_ICONS[c.id];
           const nearest = places(c.id)[0];
           return (
-            <ToggleGroupItem key={c.id} value={c.id} className={chipClass}>
-              <Icon aria-hidden style={{ color: c.color }} />
+            <ToggleGroupItem
+              key={c.id}
+              value={c.id}
+              className={cn(chipClass, "py-1.5 pl-1.5 data-pressed:shadow-[0_4px_12px_-8px_rgb(0_0_0/0.4)]")}
+              style={
+                filter === c.id
+                  ? { borderColor: c.color, backgroundColor: tint(c.color, 6) }
+                  : undefined
+              }
+            >
+              <span
+                aria-hidden
+                className="grid size-6 place-items-center [&_svg]:size-3.5"
+                style={{ backgroundColor: tint(c.color, 14), color: c.color }}
+              >
+                <Icon />
+              </span>
               <span>{c.label}</span>
               <span className="text-xs text-foreground/50 tabular-nums">
                 <ModeSwap delay={Math.min(i, 20) * 0.012}>
@@ -314,6 +334,8 @@ export function AmenitiesTab({
           );
         })}
       </ToggleGroup>
+
+      {filter === "all" && <AmenitiesOverview amenities={amenities} onPick={choose} />}
 
       {/* Map on the left (kept in view while the list scrolls), list on the
           right, like Commute and Schools; stacked on phones. */}
@@ -373,7 +395,7 @@ export function AmenitiesTab({
                 return (
                   <section key={c.id} className="space-y-2">
                     <div className="flex items-center gap-2">
-                      <Icon aria-hidden className="size-4" style={{ color: c.color }} />
+                      <IconTile icon={Icon} accent={c.color} size="sm" />
                       <h3 className="text-sm font-semibold">{c.label}</h3>
                       {list.length > ALL_PER_CATEGORY && (
                         <Button

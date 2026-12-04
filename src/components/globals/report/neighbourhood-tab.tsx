@@ -17,11 +17,15 @@ import {
   type DemographicsData,
 } from "@/lib/report-sections";
 import { CompareMeter, DashCard, StatTile, TileGrid } from "./dash-card";
-import { CompareBar, field, formatValue } from "./demographics-section";
+import { field, formatValue } from "./demographics-section";
+import { ShareDonut } from "./charts";
+import { AgeColumns, TenureWaffle } from "./neighbourhood-visuals";
 import { dominantHomeType, versus } from "./report-insights";
+import { SECTION_ACCENT, tint } from "./section-theme";
+
+const ACCENT = SECTION_ACCENT.neighbourhood;
 
 const GROUPS: { title: string; icon: LucideIcon; ids: CensusFieldId[] }[] = [
-  { title: "Age", icon: UserIcon, ids: ["age0to14", "age15to64", "age65plus"] },
   {
     title: "Households",
     icon: UsersIcon,
@@ -46,11 +50,12 @@ function glanceNotes(data: DemographicsData) {
   const a = data.area.values;
   const c = data.city?.values;
   const city = data.city?.label ?? "the city";
-  const notes: { icon: LucideIcon; text: string }[] = [];
+  const notes: { icon: LucideIcon; text: string; color: string }[] = [];
 
   if (a.owners != null && a.renters != null) {
     notes.push({
       icon: KeyRoundIcon,
+      color: "#2563eb",
       text:
         a.owners >= 60
           ? `Mostly owner-occupied (${Math.round(a.owners)}% own)`
@@ -63,6 +68,7 @@ function glanceNotes(data: DemographicsData) {
   if (home) {
     notes.push({
       icon: HomeIcon,
+      color: ACCENT,
       text: `Most common home: ${home.label.toLowerCase()} (${Math.round(home.share)}%)`,
     });
   }
@@ -70,6 +76,7 @@ function glanceNotes(data: DemographicsData) {
   if (income != null && Math.abs(income) >= 0.1) {
     notes.push({
       icon: WalletIcon,
+      color: "#0f766e",
       text: `Median household income ${Math.round(Math.abs(income) * 100)}% ${income > 0 ? "above" : "below"} ${city}`,
     });
   }
@@ -77,6 +84,7 @@ function glanceNotes(data: DemographicsData) {
   if (density != null && Math.abs(density) >= 0.25) {
     notes.push({
       icon: LayersIcon,
+      color: "#ea580c",
       text:
         density > 0
           ? `Denser than ${city} on average`
@@ -152,7 +160,10 @@ export function NeighbourhoodTab({ data }: { data: DemographicsData }) {
           <ul className="space-y-3">
             {notes.map((n) => (
               <li key={n.text} className="flex items-start gap-3 text-sm">
-                <span className="grid size-8 shrink-0 place-items-center bg-muted text-foreground/60">
+                <span
+                  className="grid size-8 shrink-0 place-items-center"
+                  style={{ backgroundColor: tint(n.color, 13), color: n.color }}
+                >
                   <n.icon aria-hidden className="size-4" />
                 </span>
                 <span className="pt-1.5">{n.text}</span>
@@ -165,70 +176,42 @@ export function NeighbourhoodTab({ data }: { data: DemographicsData }) {
           </p>
         </DashCard>
 
-        <DashCard title="Tenure" icon={KeyRoundIcon} className="lg:col-span-8">
-          {(
-            [
-              { label: "This area", values: area },
-              ...(city && cityLabel
-                ? [{ label: cityLabel, values: city }]
-                : []),
-            ] as const
-          ).map((row) => (
-            <div key={row.label} className="mb-4 last:mb-0">
-              <div className="mb-1.5 flex justify-between text-xs text-foreground/60">
-                <span className="font-medium text-foreground/80">
-                  {row.label}
-                </span>
-                <span className="tabular-nums">
-                  {formatValue("owners", row.values.owners)} own ·{" "}
-                  {formatValue("renters", row.values.renters)} rent
-                </span>
-              </div>
-              <div className="flex h-4 bg-muted" aria-hidden>
-                <span
-                  className="block h-full bg-primary"
-                  style={{ width: `${row.values.owners ?? 0}%` }}
-                />
-                <span
-                  className="block h-full bg-foreground/25"
-                  style={{ width: `${row.values.renters ?? 0}%` }}
-                />
-              </div>
-            </div>
-          ))}
-          <p className="mt-3 flex gap-4 text-xs text-foreground/55">
-            <span className="flex items-center gap-1.5">
-              <span className="size-2.5 bg-primary" /> Owners
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="size-2.5 bg-foreground/25" /> Renters
-            </span>
-          </p>
-        </DashCard>
+        <TenureWaffle
+          area={area}
+          city={city}
+          areaLabel="This area"
+          cityLabel={cityLabel}
+          className="lg:col-span-8"
+        />
 
+        <AgeColumns
+          area={area}
+          city={city}
+          cityLabel={cityLabel}
+          className="lg:col-span-4"
+        />
+
+        {/* Shares of a whole: a ring reads faster than a list of bars. */}
         {GROUPS.map((group) => (
-          <DashCard
+          <ShareDonut
             key={group.title}
             title={group.title}
             icon={group.icon}
+            cityLabel={cityLabel}
             className="lg:col-span-4"
-          >
-            {group.ids.map((id) => (
-              <CompareBar
-                key={id}
-                label={field(id).label}
-                area={area[id]}
-                city={city?.[id]}
-                cityLabel={cityLabel}
-              />
-            ))}
-          </DashCard>
+            slices={group.ids.map((id) => ({
+              id,
+              label: field(id).label,
+              value: area[id] ?? 0,
+              city: city?.[id] ?? null,
+            }))}
+          />
         ))}
       </div>
 
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground/50">
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 bg-primary" /> This area
+          <span className="size-2.5" style={{ backgroundColor: ACCENT }} /> This area
         </span>
         {cityLabel && (
           <span className="flex items-center gap-1.5">

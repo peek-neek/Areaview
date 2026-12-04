@@ -10,7 +10,9 @@ import {
   ShieldIcon,
   SparklesIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { ChevronDownIcon } from "lucide-react";
+import { type ReactNode, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { useTravelMode } from "@/components/globals/travel-mode";
 import {
   type AmenityCategoryId,
@@ -19,12 +21,20 @@ import {
 } from "@/lib/report-sections";
 import { videoStats } from "@/lib/video-stats";
 import { AMENITY_ICONS } from "./amenity-icons";
-import { DashCard } from "./dash-card";
+import { DashCard, IconTile } from "./dash-card";
+import { SECTION_ACCENT } from "./section-theme";
 import type { ReportSectionsData } from "./overview-tab";
 import { allSchools } from "./report-insights";
 import { TRANSIT_ICONS } from "./transit-icons";
 
-type Fact = { icon: LucideIcon; label: string; value: string; hint?: string };
+type Fact = {
+  icon: LucideIcon;
+  label: string;
+  value: string;
+  hint?: string;
+  /** The section it comes from (its colour). */
+  accent: string;
+};
 
 /**
  * Buyer-facing facts for a shared link's Overview (in place of the agent's
@@ -63,6 +73,7 @@ export function FastFactsCard({
         label,
         value: time(p),
         hint: p.name,
+        accent: SECTION_ACCENT.amenities,
       });
   }
 
@@ -75,6 +86,7 @@ export function FastFactsCard({
       label: TRANSIT_KINDS[stop.kind].label,
       value: time(stop),
       hint: stop.name,
+      accent: SECTION_ACCENT.commute,
     });
   }
   const downtown = data.commute?.destinations[0];
@@ -93,6 +105,7 @@ export function FastFactsCard({
         downtown.transitMinutes != null && downtown.driveMinutes != null
           ? `${downtown.driveMinutes} min by car`
           : undefined,
+      accent: SECTION_ACCENT.commute,
     });
   }
 
@@ -105,6 +118,7 @@ export function FastFactsCard({
         label: `${level} school`,
         value: time(s),
         hint: s.name,
+        accent: SECTION_ACCENT.schools,
       });
     }
   }
@@ -123,13 +137,19 @@ export function FastFactsCard({
   );
   for (const item of stats.safety?.items ?? []) {
     if (item.label === "Crime severity" || item.label === "Crime rate") {
-      facts.push({ icon: ShieldIcon, label: item.label, value: item.value });
+      facts.push({
+        icon: ShieldIcon,
+        label: item.label,
+        value: item.value,
+        accent: SECTION_ACCENT.safety,
+      });
     }
     if (item.label === "Flood") {
       facts.push({
         icon: DropletsIcon,
         label: "Flood risk",
         value: item.value,
+        accent: SECTION_ACCENT.safety,
       });
     }
   }
@@ -145,6 +165,7 @@ export function FastFactsCard({
         homes.owners != null && homes.homes[0]
           ? `${homes.owners}% owned`
           : undefined,
+      accent: SECTION_ACCENT.neighbourhood,
     });
   }
   const projects = data.upside?.projects.length ?? 0;
@@ -154,6 +175,7 @@ export function FastFactsCard({
       label: "Planned nearby",
       value: `${projects} public project${projects === 1 ? "" : "s"}`,
       hint: data.upside.projects[0]?.name,
+      accent: SECTION_ACCENT.upside,
     });
   }
 
@@ -166,9 +188,7 @@ export function FastFactsCard({
             key={`${f.label}-${f.value}`}
             className="flex items-start gap-3 border-b py-2.5 last:border-b-0 sm:[&:nth-last-child(2):nth-child(odd)]:border-b-0"
           >
-            <span className="grid size-8 shrink-0 place-items-center bg-muted">
-              <f.icon aria-hidden className="size-4 text-foreground/65" />
-            </span>
+            <IconTile icon={f.icon} accent={f.accent} size="lg" className="size-9" />
             <span className="min-w-0">
               <span className="block text-xs text-foreground/55">
                 {f.label}
@@ -190,7 +210,7 @@ export function FastFactsCard({
   );
 }
 
-/** The report's neighbourhood write-up: a short summary and a day there. */
+/** The report's neighbourhood write-up: the gist, the rest on request. */
 export function NeighbourhoodTourCard({
   insights,
   className,
@@ -198,20 +218,36 @@ export function NeighbourhoodTourCard({
   insights: InsightsData | null;
   className?: string;
 }) {
+  const [more, setMore] = useState(false);
   if (!insights) return null;
   return (
     <DashCard
       title="A day in the neighbourhood"
       icon={FootprintsIcon}
+      accent={SECTION_ACCENT.neighbourhood}
       className={className}
     >
       <Paragraphs>
-        <p className="text-base leading-snug font-semibold text-balance">
+        <p className="border-l-[3px] border-[#b45309] pl-3 text-base leading-snug font-semibold text-balance text-foreground">
           {insights.headline}
         </p>
-        <p>{insights.summary}</p>
-        <p>{insights.dayInTheLife}</p>
+        <p className={more ? undefined : "line-clamp-3"}>{insights.summary}</p>
+        {more && <p className="animate-content-in">{insights.dayInTheLife}</p>}
       </Paragraphs>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => setMore((m) => !m)}
+        aria-expanded={more}
+        className="mt-2 -ml-2 text-foreground/70"
+      >
+        {more ? "Show less" : "Read more"}
+        <ChevronDownIcon
+          data-icon="inline-end"
+          aria-hidden
+          className={more ? "rotate-180 transition-transform" : "transition-transform"}
+        />
+      </Button>
     </DashCard>
   );
 }

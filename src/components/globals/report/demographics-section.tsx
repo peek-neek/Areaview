@@ -71,17 +71,27 @@ export function CompareBar({
   area,
   city,
   cityLabel,
+  color,
 }: {
   label: string;
   area: number | null | undefined;
   city: number | null | undefined;
   cityLabel: string | null;
+  /** The area's bar colour (the section's); the brand colour by default. */
+  color?: string;
 }) {
-  const bar = (value: number | null | undefined, className: string) => (
+  const bar = (
+    value: number | null | undefined,
+    className: string,
+    background?: string,
+  ) => (
     <span className="h-2 flex-1 overflow-hidden bg-muted">
       <span
         className={`block h-full ${className}`}
-        style={{ width: `${Math.min(100, Math.max(0, value ?? 0))}%` }}
+        style={{
+          width: `${Math.min(100, Math.max(0, value ?? 0))}%`,
+          backgroundColor: background,
+        }}
       />
     </span>
   );
@@ -90,7 +100,7 @@ export function CompareBar({
       <span className="text-sm text-foreground/75">{label}</span>
       <span className="space-y-1">
         <span className="flex items-center gap-2">
-          {bar(area, "bg-primary")}
+          {bar(area, color ? "" : "bg-primary", color)}
           <span className="w-10 text-right text-xs font-semibold tabular-nums">
             {area == null ? "—" : `${Math.round(area)}%`}
           </span>

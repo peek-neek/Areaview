@@ -24,8 +24,8 @@ import {
 import type { PurchaseState, RentVsBuyState } from "./calculators-tab";
 
 const chartConfig = {
-  buy: { label: "Buying", color: "#1c1917" },
-  rent: { label: "Renting", color: "#c4161c" },
+  buy: { label: "Buying", color: "#2563eb" },
+  rent: { label: "Renting", color: "#ea580c" },
 } satisfies ChartConfig;
 
 export function RentVsBuyCalculator({

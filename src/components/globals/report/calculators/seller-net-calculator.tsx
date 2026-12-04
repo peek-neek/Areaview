@@ -229,12 +229,12 @@ export function SellerNetCalculator({
                 {
                   label: "Mortgage payout",
                   amount: state.mortgageBalance,
-                  color: "#1c1917",
+                  color: "#475569",
                 },
                 {
                   label: `Commission + ${commissionTax}`,
                   amount: r.commission,
-                  color: "#c4161c",
+                  color: "#dc2626",
                 },
                 {
                   label: "Penalty",

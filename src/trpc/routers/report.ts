@@ -51,6 +51,7 @@ import {
   returnExtraReportCredit,
 } from "@/server/billing";
 import { recordReportUsage } from "@/server/entitlements";
+import { dashboardSummary } from "@/server/dashboard-summary";
 import { createTRPCRouter, protectedProcedure } from "../init";
 
 const token = (max: number) =>
@@ -183,6 +184,9 @@ export const reportRouter = createTRPCRouter({
   list: protectedProcedure.query(({ ctx }) =>
     reportStore.listForUser(ctx.userId),
   ),
+
+  /** The dashboard home: totals, weekly activity, latest reports, usage. */
+  summary: protectedProcedure.query(({ ctx }) => dashboardSummary(ctx.userId)),
 
   byId: protectedProcedure
     .input(z.object({ id: z.string().min(1).max(100) }))

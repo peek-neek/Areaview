@@ -1,5 +1,6 @@
 "use client";
 
+import { HouseIcon } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { cn } from "cn";
@@ -12,6 +13,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogMedia,
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
@@ -127,6 +129,9 @@ export function EditListingDialog({
       <DialogContent className="sm:max-w-lg">
         <form onSubmit={onSubmit} noValidate>
           <DialogHeader>
+            <DialogMedia>
+              <HouseIcon />
+            </DialogMedia>
             <DialogTitle>Property details</DialogTitle>
             <DialogDescription className="text-foreground/65">
               A few quick details make the AI copy specific to this listing. All

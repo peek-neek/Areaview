@@ -38,6 +38,8 @@ import {
 import { InteractiveMap, type MapPin } from "./interactive-map";
 import { formatDistance, formatShortDate } from "./report-format";
 import { WIDGET } from "./widget-styles";
+import { SECTION_ACCENT } from "./section-theme";
+import { UpsideOverview } from "./upside-visuals";
 
 /** A project category's label and colour (grey for unknown ones). Shared with comparisons. */
 export const projectCategory = (id: string) =>
@@ -194,12 +196,14 @@ export function UpsideTab({
           icon={ConstructionIcon}
           label="Public projects nearby"
           value={upside.projects.length}
+          accent={upside.projects.length ? SECTION_ACCENT.upside : undefined}
           caption={`${upside.projects.filter((p) => p.status === "Under construction").length} under construction`}
         />
         <StatTile
           icon={HardHatIcon}
           label="Development applications"
           value={upside.development ? apps.length : "—"}
+          accent={apps.length ? APPLICATION_STAGES.review.color : undefined}
           caption={
             upside.development
               ? `Within ${formatDistance(DEVELOPMENT_RADIUS_M)}`
@@ -209,6 +213,7 @@ export function UpsideTab({
         <StatTile
           icon={Building2Icon}
           label="Homes proposed"
+          accent={upside.development?.totalUnits ? "#b45309" : undefined}
           value={
             upside.development?.totalUnits
               ? upside.development.totalUnits.toLocaleString("en-CA")
@@ -221,6 +226,16 @@ export function UpsideTab({
           }
         />
       </TileGrid>
+
+      <UpsideOverview
+        projects={upside.projects}
+        applications={upside.development ? apps : null}
+        categoryOf={projectCategory}
+        onSelect={(id) => {
+          setSelectedId(id);
+          mapRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }}
+      />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {hasMap && (
@@ -245,9 +260,7 @@ export function UpsideTab({
               <Alert className="border-foreground/15 bg-card">
                 <InfoIcon />
                 <AlertDescription className="text-foreground/65">
-                  New transit and buildings can bring amenities and demand, and
-                  also construction. Plans change: confirm status with the
-                  municipality or project owner before quoting dates to buyers.
+                  Plans change. Confirm dates with the city before quoting them.
                 </AlertDescription>
               </Alert>
             </div>

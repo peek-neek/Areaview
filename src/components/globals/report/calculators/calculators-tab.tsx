@@ -21,7 +21,14 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { CalcAccentContext, CalcToolbarContext } from "./calc-ui";
+import { CalcExportButton } from "./calc-export";
 import { roundTo } from "@/lib/finance/defaults";
 import { minDownPayment } from "@/lib/finance/mortgage";
 import { RULES_CHECKED } from "@/lib/finance/ontario-rules";
@@ -78,6 +85,7 @@ type Calc = {
 const GROUPS = [
   {
     label: "Buying",
+    color: "#2563eb",
     items: [
       {
         id: "payment",
@@ -100,13 +108,15 @@ const GROUPS = [
       {
         id: "landTransfer",
         label: "Land transfer tax",
-        description: "Every province's transfer tax, with first-time buyer relief",
+        description:
+          "Every province's transfer tax, with first-time buyer relief",
         icon: LandmarkIcon,
       },
     ],
   },
   {
     label: "Owning",
+    color: "#0f766e",
     items: [
       {
         id: "ownership",
@@ -136,6 +146,7 @@ const GROUPS = [
   },
   {
     label: "Selling",
+    color: "#ea580c",
     items: [
       {
         id: "sellerNet",
@@ -153,6 +164,7 @@ const GROUPS = [
   },
   {
     label: "Investing",
+    color: "#7c3aed",
     items: [
       {
         id: "rental",
@@ -170,6 +182,7 @@ const GROUPS = [
   },
   {
     label: "Agent",
+    color: "#65a30d",
     items: [
       {
         id: "commission",
@@ -179,9 +192,16 @@ const GROUPS = [
       },
     ],
   },
-] as const satisfies readonly { label: string; items: readonly Calc[] }[];
+] as const satisfies readonly {
+  label: string;
+  color: string;
+  items: readonly Calc[];
+}[];
 export type CalculatorId = (typeof GROUPS)[number]["items"][number]["id"];
-const ALL: readonly Calc[] = GROUPS.flatMap((g): readonly Calc[] => g.items);
+const ALL: readonly (Calc & { color: string; group: string })[] =
+  GROUPS.flatMap((g) =>
+    g.items.map((i) => ({ ...i, color: g.color, group: g.label })),
+  );
 
 /**
  * Property calculators, prefilled from the report: the list price, the
@@ -198,6 +218,7 @@ export function CalculatorsTab({
   propertyType,
   saved,
   initialCalculator = "payment",
+  address,
 }: {
   /** The report to autosave to; omitted on the standalone page. */
   reportId?: string;
@@ -211,6 +232,8 @@ export function CalculatorsTab({
   saved: SavedCalculators | null;
   /** The calculator shown first (the public tool pages each open on theirs). */
   initialCalculator?: CalculatorId;
+  /** The home's address, for the downloaded image's header. */
+  address?: string | null;
 }) {
   const context = { listPrice, city, province, propertyType };
   const [active, setActive] = useState<CalculatorId>(initialCalculator);
@@ -236,6 +259,7 @@ export function CalculatorsTab({
     trpc.report.saveCalculators.mutationOptions(),
   );
   const dirty = useRef(false);
+  const captureRef = useRef<HTMLDivElement>(null);
   const [savedAt, setSavedAt] = useState<string | null>(saved?.savedAt ?? null);
   useEffect(() => {
     if (!dirty.current || (!reportId && !storageKey)) return;
@@ -263,7 +287,10 @@ export function CalculatorsTab({
       } else if (storageKey) {
         const at = new Date().toISOString();
         try {
-          localStorage.setItem(storageKey, JSON.stringify({ ...inputs, savedAt: at }));
+          localStorage.setItem(
+            storageKey,
+            JSON.stringify({ ...inputs, savedAt: at }),
+          );
           setSavedAt(at);
         } catch {
           // Storage blocked or full: the figures still work, just unsaved.
@@ -383,6 +410,63 @@ export function CalculatorsTab({
     },
   };
   const current = ALL.find((c) => c.id === active)!;
+  // Icon buttons in the "Your numbers" header: saved state, download, reset.
+  const savedLabel = saving
+    ? "Saving…"
+    : reportId
+      ? "Saved to this report, used in the PDF and chat"
+      : "Saved in this browser";
+  const toolbar = (
+    <>
+      {(saving || savedAt) && (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <span
+                role="status"
+                aria-label={savedLabel}
+                className="grid size-7 place-items-center text-foreground/50"
+              />
+            }
+          >
+            {saving ? (
+              <Spinner className="size-3.5" />
+            ) : (
+              <CheckIcon aria-hidden className="size-3.5 text-emerald-600" />
+            )}
+          </TooltipTrigger>
+          <TooltipContent>{savedLabel}</TooltipContent>
+        </Tooltip>
+      )}
+      <CalcExportButton
+        target={captureRef}
+        title={current.label}
+        group={current.group}
+        color={current.color}
+        icon={current.icon}
+        address={address}
+      />
+      {/* Standalone: nothing is saved, so reset is always on offer. */}
+      {(savedAt || !reportId) && (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={resetAll}
+                disabled={saving}
+                aria-label="Reset to defaults"
+              />
+            }
+          >
+            <RotateCcwIcon />
+          </TooltipTrigger>
+          <TooltipContent>Reset to defaults</TooltipContent>
+        </Tooltip>
+      )}
+    </>
+  );
 
   return (
     <div className="space-y-4">
@@ -395,7 +479,12 @@ export function CalculatorsTab({
           const ids: readonly string[] = g.items.map((i) => i.id);
           return (
             <div key={g.label} className="max-w-full min-w-0 space-y-1.5">
-              <p className="text-[11px] font-semibold tracking-wide text-foreground/45 uppercase">
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-foreground/50 uppercase">
+                <span
+                  aria-hidden
+                  className="size-2"
+                  style={{ backgroundColor: g.color }}
+                />
                 {g.label}
               </p>
               <ToggleGroup
@@ -411,180 +500,166 @@ export function CalculatorsTab({
                 // py-1/-my-1: room for the focus ring inside the scroller.
                 className="-my-1 max-w-full scroll-fade-x no-scrollbar overflow-x-auto overscroll-x-contain py-1"
               >
-                {g.items.map((c) => (
-                  <ToggleGroupItem
-                    key={c.id}
-                    value={c.id}
-                    aria-label={c.label}
-                    className="gap-1.5 bg-card px-2.5 data-pressed:bg-foreground data-pressed:text-background"
-                  >
-                    <c.icon aria-hidden />
-                    {c.label}
-                  </ToggleGroupItem>
-                ))}
+                {g.items.map((c) => {
+                  const on = active === c.id;
+                  return (
+                    <ToggleGroupItem
+                      key={c.id}
+                      value={c.id}
+                      aria-label={c.label}
+                      className="h-9 gap-2 bg-card pr-3 pl-1.5 data-pressed:text-white"
+                      style={
+                        on
+                          ? { backgroundColor: g.color, borderColor: g.color }
+                          : undefined
+                      }
+                    >
+                      <span
+                        aria-hidden
+                        className="grid size-6 place-items-center"
+                        style={
+                          on
+                            ? {
+                                backgroundColor: "rgb(255 255 255 / 0.18)",
+                                color: "#fff",
+                              }
+                            : {
+                                backgroundColor: `color-mix(in oklch, ${g.color} 12%, transparent)`,
+                                color: g.color,
+                              }
+                        }
+                      >
+                        <c.icon className="size-3.5" />
+                      </span>
+                      {c.label}
+                    </ToggleGroupItem>
+                  );
+                })}
               </ToggleGroup>
             </div>
           );
         })}
       </nav>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        {/* <p className="text-sm text-foreground/60">
-          <span className="font-semibold text-foreground">
-            {current.label}:
-          </span>{" "}
-          {current.description}.
-          {!reportId && !storageKey
-            ? " Try your own numbers; changes here aren't saved."
-            : !reportId
-            ? " These start from an example; your changes stay in this browser."
-            : listPrice == null
-              ? " No list price yet, so these start from an example; add it in the home details above and every calculator updates."
-              : ""}
-        </p> */}
-        {/* Fixed-height status, so saving never shifts the layout. */}
-        <div className="flex h-8 items-center gap-2 text-xs text-foreground/55">
-          {saving ? (
-            <span className="flex items-center gap-1.5">
-              <Spinner className="size-3.5" />
-              Saving…
-            </span>
-          ) : savedAt ? (
-            <span className="flex items-center gap-1.5">
-              <CheckIcon aria-hidden className="size-3.5 text-emerald-600" />
-              {reportId
-                ? "Saved to this report, used in the PDF and chat"
-                : "Saved in this browser"}
-            </span>
-          ) : null}
-          {/* Standalone: nothing is saved, so reset is always on offer. */}
-          {savedAt || !reportId ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={resetAll}
-              disabled={saving}
-              className="h-8 gap-1.5 text-xs"
-            >
-              <RotateCcwIcon data-icon="inline-start" />
-              Reset to defaults
-            </Button>
-          ) : null}
-        </div>
-      </div>
-
-      <div>
-        {active === "payment" && (
-          <MortgageCalculator
-            state={purchase}
-            set={patch(setPurchaseState)}
-            {...priceProps}
-          />
-        )}
-        {active === "affordability" && (
-          <AffordabilityCalculator
-            purchase={purchase}
-            setPurchase={patch(setPurchaseState)}
-            state={afford}
-            set={patch(setAffordState)}
-            listPrice={listPrice}
-          />
-        )}
-        {active === "closing" && (
-          <ClosingCostsCalculator
-            purchase={purchase}
-            setPurchase={patch(setPurchaseState)}
-            state={closing}
-            set={patch(setClosingState)}
-            {...priceProps}
-          />
-        )}
-        {active === "landTransfer" && (
-          <LandTransferCalculator
-            state={purchase}
-            set={patch(setPurchaseState)}
-            city={city}
-            {...priceProps}
-          />
-        )}
-        {active === "ownership" && (
-          <OwnershipCalculator
-            purchase={purchase}
-            setPurchase={patch(setPurchaseState)}
-            afford={afford}
-            setAfford={patch(setAffordState)}
-            state={own}
-            set={patch(setOwnState)}
-            {...priceProps}
-          />
-        )}
-        {active === "propertyTax" && (
-          <PropertyTaxCalculator
-            state={tax}
-            set={patch(setTaxState)}
-            price={purchase.price}
-            province={purchase.province}
-          />
-        )}
-        {active === "prepayment" && (
-          <PrepaymentCalculator state={prepay} set={patch(setPrepayState)} />
-        )}
-        {active === "refinance" && (
-          <RefinanceCalculator
-            state={refi}
-            set={patch(setRefiState)}
-            {...priceProps}
-          />
-        )}
-        {active === "sellerNet" && (
-          <SellerNetCalculator
-            state={seller}
-            set={patch(setSellerState)}
-            province={purchase.province}
-            {...priceProps}
-          />
-        )}
-        {active === "bridge" && (
-          <BridgeCalculator
-            state={bridge}
-            set={patch(setBridgeState)}
-            province={purchase.province}
-          />
-        )}
-        {active === "rental" && (
-          <RentalCalculator
-            state={rental}
-            set={patch(setRentalState)}
-            province={purchase.province}
-            {...priceProps}
-          />
-        )}
-        {active === "rentVsBuy" && (
-          <RentVsBuyCalculator
-            purchase={purchase}
-            setPurchase={patch(setPurchaseState)}
-            state={rvb}
-            set={patch(setRvbState)}
-            taxRate={afford.taxRate}
-            {...priceProps}
-          />
-        )}
-        {active === "commission" && (
-          <CommissionCalculator
-            province={purchase.province}
-            state={comm}
-            set={patch(setCommState)}
-            {...priceProps}
-          />
-        )}
+      <div ref={captureRef}>
+        <CalcToolbarContext.Provider value={toolbar}>
+          <CalcAccentContext.Provider value={current.color}>
+            {active === "payment" && (
+              <MortgageCalculator
+                state={purchase}
+                set={patch(setPurchaseState)}
+                {...priceProps}
+              />
+            )}
+            {active === "affordability" && (
+              <AffordabilityCalculator
+                purchase={purchase}
+                setPurchase={patch(setPurchaseState)}
+                state={afford}
+                set={patch(setAffordState)}
+                listPrice={listPrice}
+              />
+            )}
+            {active === "closing" && (
+              <ClosingCostsCalculator
+                purchase={purchase}
+                setPurchase={patch(setPurchaseState)}
+                state={closing}
+                set={patch(setClosingState)}
+                {...priceProps}
+              />
+            )}
+            {active === "landTransfer" && (
+              <LandTransferCalculator
+                state={purchase}
+                set={patch(setPurchaseState)}
+                city={city}
+                {...priceProps}
+              />
+            )}
+            {active === "ownership" && (
+              <OwnershipCalculator
+                purchase={purchase}
+                setPurchase={patch(setPurchaseState)}
+                afford={afford}
+                setAfford={patch(setAffordState)}
+                state={own}
+                set={patch(setOwnState)}
+                {...priceProps}
+              />
+            )}
+            {active === "propertyTax" && (
+              <PropertyTaxCalculator
+                state={tax}
+                set={patch(setTaxState)}
+                price={purchase.price}
+                province={purchase.province}
+              />
+            )}
+            {active === "prepayment" && (
+              <PrepaymentCalculator
+                state={prepay}
+                set={patch(setPrepayState)}
+              />
+            )}
+            {active === "refinance" && (
+              <RefinanceCalculator
+                state={refi}
+                set={patch(setRefiState)}
+                {...priceProps}
+              />
+            )}
+            {active === "sellerNet" && (
+              <SellerNetCalculator
+                state={seller}
+                set={patch(setSellerState)}
+                province={purchase.province}
+                {...priceProps}
+              />
+            )}
+            {active === "bridge" && (
+              <BridgeCalculator
+                state={bridge}
+                set={patch(setBridgeState)}
+                province={purchase.province}
+              />
+            )}
+            {active === "rental" && (
+              <RentalCalculator
+                state={rental}
+                set={patch(setRentalState)}
+                province={purchase.province}
+                {...priceProps}
+              />
+            )}
+            {active === "rentVsBuy" && (
+              <RentVsBuyCalculator
+                purchase={purchase}
+                setPurchase={patch(setPurchaseState)}
+                state={rvb}
+                set={patch(setRvbState)}
+                taxRate={afford.taxRate}
+                {...priceProps}
+              />
+            )}
+            {active === "commission" && (
+              <CommissionCalculator
+                province={purchase.province}
+                state={comm}
+                set={patch(setCommState)}
+                {...priceProps}
+              />
+            )}
+          </CalcAccentContext.Provider>
+        </CalcToolbarContext.Provider>
       </div>
 
       <p className="text-xs text-foreground/50">
-        Estimates for discussion, not financial or legal advice. Provincial
-        and federal rules last checked {RULES_CHECKED}; Ontario property tax
-        rates from the BMA 2025 Municipal Study (elsewhere a typical
-        provincial rate); typical costs are starting points to adjust.
-        Lenders, insurers and lawyers confirm the final figures.
+        Estimates for discussion, not financial or legal advice. Provincial and
+        federal rules last checked {RULES_CHECKED}; Ontario property tax rates
+        from the BMA 2025 Municipal Study (elsewhere a typical provincial rate);
+        typical costs are starting points to adjust. Lenders, insurers and
+        lawyers confirm the final figures.
       </p>
     </div>
   );

@@ -58,7 +58,7 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-black/30 dark:bg-black/50 supports-backdrop-filter:backdrop-blur-sm",
+        "fixed inset-0 isolate z-50 bg-neutral-950/40 dark:bg-black/60 supports-backdrop-filter:backdrop-blur-[6px]",
         className
       )}
       render={<motion.div {...backdropMotion} />}
@@ -100,7 +100,9 @@ function DialogContent({
               />
             }
             className={cn(
-              "fixed top-1/2 left-1/2 z-50 grid w-full overflow-hidden max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 outline-none sm:max-w-sm",
+              // Roomy by default: --dialog-pad is the inset the footer bleeds back
+              // out of, so a dialog that changes its padding keeps the footer flush.
+              "fixed top-1/2 left-1/2 z-50 grid w-full overflow-hidden max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-5 bg-popover p-(--dialog-pad) text-sm text-popover-foreground shadow-[0_24px_64px_-16px_rgb(0_0_0/0.35),0_2px_6px_rgb(0_0_0/0.06)] ring-1 ring-foreground/[0.07] outline-none [--dialog-pad:--spacing(5)] sm:max-w-md sm:[--dialog-pad:--spacing(6)]",
               className
             )}
             {...props}
@@ -116,7 +118,7 @@ function DialogContent({
                 render={
                   <Button
                     variant="ghost"
-                    className="absolute top-2 right-2"
+                    className="absolute top-3 right-3 text-foreground/50 hover:text-foreground"
                     size="icon-sm"
                   />
                 }
@@ -136,7 +138,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-2", className)}
+      className={cn("flex flex-col gap-1.5 pr-8", className)}
       {...props}
     />
   )
@@ -154,7 +156,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end",
+        "-mx-(--dialog-pad) -mb-(--dialog-pad) mt-1 flex flex-col-reverse gap-2 border-t bg-muted/40 px-(--dialog-pad) py-4 sm:flex-row sm:justify-end",
         className
       )}
       {...props}
@@ -169,12 +171,44 @@ function DialogFooter({
   )
 }
 
+/**
+ * The icon at the top of a dialog, in a soft halo (two tinted squares).
+ * Its colour comes from the text colour: pass e.g. "text-emerald-600", or
+ * `tone`. The halo is a ring, so it needs the dialog's padding around it.
+ */
+const MEDIA_TONES = {
+  primary: "text-primary",
+  success: "text-emerald-600 dark:text-emerald-400",
+  warning: "text-amber-600 dark:text-amber-400",
+  destructive: "text-destructive",
+  info: "text-blue-600 dark:text-blue-400",
+  neutral: "text-foreground/70",
+} as const
+
+function DialogMedia({
+  className,
+  tone = "primary",
+  ...props
+}: React.ComponentProps<"div"> & { tone?: keyof typeof MEDIA_TONES }) {
+  return (
+    <div
+      data-slot="dialog-media"
+      className={cn(
+        "mb-3 ml-1.5 mt-1.5 grid size-10 shrink-0 place-items-center bg-current/12 ring-[6px] ring-current/[0.06] *:[svg]:size-5",
+        MEDIA_TONES[tone],
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
 function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn(
-        "font-heading text-base leading-none font-medium",
+        "font-heading text-lg leading-tight font-semibold tracking-tight",
         className
       )}
       {...props}
@@ -190,7 +224,7 @@ function DialogDescription({
     <DialogPrimitive.Description
       data-slot="dialog-description"
       className={cn(
-        "text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
+        "text-sm leading-relaxed text-pretty text-foreground/60 *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
         className
       )}
       {...props}
@@ -205,6 +239,7 @@ export {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogMedia,
   DialogOverlay,
   DialogPortal,
   DialogTitle,

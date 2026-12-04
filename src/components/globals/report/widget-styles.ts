@@ -4,7 +4,7 @@
 
 /** White card surface with a soft shadow. */
 export const WIDGET =
-  "bg-card shadow-[0_1px_2px_rgb(0_0_0/0.05),0_8px_24px_-12px_rgb(0_0_0/0.14)]";
+  "bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-14px_rgb(0_0_0/0.16)] ring-1 ring-foreground/[0.045] dark:ring-foreground/[0.08]";
 
 /** Selected card: a crisp outline on top of the shadow. */
 export const WIDGET_SELECTED = "ring-2 ring-foreground";

@@ -25,7 +25,8 @@ import {
 import { MapsLink, Thumb } from "./amenities-tab";
 import { InteractiveMap, type MapPin } from "./interactive-map";
 import { formatDistance, googleMapsUrl } from "./report-format";
-import { allSchools, type NearbySchool } from "./report-insights";
+import { allSchools, eqaoAverage, type NearbySchool } from "./report-insights";
+import { SchoolScoresChart } from "./charts";
 import { WIDGET, WIDGET_SELECTED } from "./widget-styles";
 
 type Filter = SchoolSystemId | "all";
@@ -268,6 +269,13 @@ export function SchoolsTab({
   ];
   const average = schools.provincialAverage;
   const nearby = schools.coverage === "nearby";
+  // Each school's EQAO average, best first, for the chart.
+  const scoreRows = shown
+    .map((sc) => ({ name: sc.name, score: eqaoAverage(sc.results), color: sc.color }))
+    .filter((r): r is { name: string; score: number; color: string } => r.score != null)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 8);
+  const ontarioAverage = eqaoAverage(average as NearbySchool["results"]);
   // Statistics Canada's list: boards and languages, but no test results.
   const canada = schools.coverage === "canada";
   // Only the systems this report has (Ontario's four, or "Nearby schools").
@@ -328,6 +336,10 @@ export function SchoolsTab({
           );
         })}
       </ToggleGroup>
+
+      {!nearby && !canada && scoreRows.length >= 2 && (
+        <SchoolScoresChart rows={scoreRows} average={ontarioAverage} />
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-5">

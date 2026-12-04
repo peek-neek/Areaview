@@ -12,10 +12,8 @@ import {
   XIcon,
 } from "lucide-react";
 import { useState } from "react";
-import { cn } from "cn";
 import { Collapse } from "@/components/globals/collapse";
 import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,11 +22,11 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogMedia,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import {
@@ -41,67 +39,54 @@ import {
   sharePath,
 } from "@/lib/report-share";
 import { useTRPC } from "@/trpc/client";
+import { SegmentedChoice, ToggleTiles } from "@/components/globals/option-tiles";
+import { REPORT_TABS, tabAccent } from "./report-tabs";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const ACCESS_OPTIONS = [
-  {
-    id: "anyone",
-    icon: GlobeIcon,
-    title: "Anyone with the link",
-    note: "No sign-in needed.",
-  },
-  {
-    id: "restricted",
-    icon: LockIcon,
-    title: "Only people you invite",
-    note: "They sign in with Google, or with the invited email.",
-  },
-] as const;
+  { id: "anyone", icon: GlobeIcon, label: "Anyone with link" },
+  { id: "restricted", icon: LockIcon, label: "Invited only" },
+] as const satisfies readonly { id: ShareAccess; icon: unknown; label: string }[];
 
-const TAB_CHIP =
-  "cursor-pointer gap-2 border bg-card px-3 py-2 font-normal transition-colors hover:bg-muted has-data-checked:border-foreground/30";
-const ACCESS_CARD =
-  "cursor-pointer items-start gap-3 border bg-card p-3 font-normal has-data-checked:border-foreground/40";
+const ACCESS_NOTE: Record<ShareAccess, string> = {
+  anyone: "No sign-in needed.",
+  restricted: "They sign in with Google or the invited email.",
+};
 
-/**
- * The form's two sections at their real size while the saved share loads:
- * the same chips and option cards, with the labels kept (invisible) so
- * every box is as wide and tall as it will be.
- */
+/** Each shareable tab as a tile, in its section colour and icon. */
+const TAB_TILES = SHAREABLE_TABS.map((t) => ({
+  id: t.id,
+  label: t.label,
+  icon: REPORT_TABS.find((r) => r.id === t.id)!.icon,
+  accent: tabAccent(t.id),
+}));
+
+/** Same footprint as the form, so nothing jumps when it loads. */
 function ShareFormSkeleton() {
   return (
-    <div aria-hidden>
+    <div aria-hidden className="grid gap-x-8 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+      <div>
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-medium">What to share</p>
         <Skeleton className="h-3 w-16" />
       </div>
-      <div className="mt-2 flex flex-wrap gap-2">
+      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-3">
         {SHAREABLE_TABS.map((tab) => (
-          <Label key={tab.id} className={cn(TAB_CHIP, "pointer-events-none")}>
-            <Skeleton className="size-4" />
-            <span className="invisible">{tab.label}</span>
-          </Label>
+          <div key={tab.id} className="flex min-h-[4.75rem] flex-col justify-between border bg-card p-3">
+            <Skeleton className="size-7" />
+            <Skeleton className="h-3 w-16" />
+          </div>
         ))}
       </div>
-      <div className="space-y-2 pt-5">
+      </div>
+      <div className="space-y-2 pt-5 md:border-l md:pt-0 md:pl-8">
         <p className="text-sm font-medium">Who can view</p>
-        <div className="grid gap-2">
-          {ACCESS_OPTIONS.map((o) => (
-            <Label key={o.id} className={cn(ACCESS_CARD, "pointer-events-none")}>
-              <Skeleton className="mt-0.5 size-4 shrink-0" />
-              <span className="mt-0.5 size-4 shrink-0" />
-              <span className="min-w-0 space-y-0.5">
-                <span className="flex h-5 items-center">
-                  <Skeleton className="h-3.5 w-40" />
-                </span>
-                <span className="flex h-4 items-center">
-                  <Skeleton className="h-3 w-56 max-w-full" />
-                </span>
-              </span>
-            </Label>
-          ))}
+        <div className="grid grid-cols-2 gap-1 bg-muted p-1">
+          <Skeleton className="h-10 bg-card" />
+          <div className="h-10" />
         </div>
+        <Skeleton className="h-3 w-40" />
       </div>
     </div>
   );
@@ -128,7 +113,7 @@ export function ShareReportButton({ reportId }: { reportId: string }) {
         <span className="max-sm:sr-only">Share</span>
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="grid-cols-1 sm:max-w-lg">
+        <DialogContent className="grid-cols-1 sm:max-w-xl md:max-w-4xl">
           {/* Content mounts on each opening, so it starts from what's saved. */}
           <ShareForm reportId={reportId} />
         </DialogContent>
@@ -159,11 +144,6 @@ function ShareForm({ reportId }: { reportId: string }) {
     emails: share?.emails ?? [],
     tabs: share?.tabs ?? ALL_SHAREABLE_TABS,
   };
-  const toggleTab = (tab: ShareableTab, on: boolean) =>
-    setDraft({
-      ...value,
-      tabs: on ? [...value.tabs, tab] : value.tabs.filter((t) => t !== tab),
-    });
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -219,6 +199,9 @@ function ShareForm({ reportId }: { reportId: string }) {
   return (
     <>
       <DialogHeader>
+        <DialogMedia tone="info">
+          <Share2Icon />
+        </DialogMedia>
         <DialogTitle>Share report</DialogTitle>
         <DialogDescription>
           People with the link see the tabs you choose, view only. Marketing,
@@ -243,25 +226,40 @@ function ShareForm({ reportId }: { reportId: string }) {
           animate={{ opacity: 1, transition: { duration: 0.2, ease: "easeOut" } }}
         >
           {/* Spacing sits inside each section (pt-*), so sections that come
-              and go (Collapse) slide everything below instead of jumping. */}
+              and go (Collapse) slide everything below instead of jumping.
+              Wide screens: what on the left, who and the link on the right,
+              so the dialog grows sideways instead of down the screen. */}
+          <div className="grid gap-x-8 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <div>
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-medium">What to share</p>
-              <span className="text-xs text-foreground/55 tabular-nums">
-                {value.tabs.length} of {SHAREABLE_TABS.length} tabs
+              <span className="flex items-center gap-1 text-xs text-foreground/55 tabular-nums">
+                {value.tabs.length} of {SHAREABLE_TABS.length}
+                <Button
+                  variant="link"
+                  size="xs"
+                  className="h-auto px-1 text-xs"
+                  onClick={() =>
+                    setDraft({
+                      ...value,
+                      tabs:
+                        value.tabs.length === SHAREABLE_TABS.length
+                          ? ["overview"]
+                          : ALL_SHAREABLE_TABS,
+                    })
+                  }
+                >
+                  {value.tabs.length === SHAREABLE_TABS.length ? "Only overview" : "Select all"}
+                </Button>
               </span>
             </div>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {SHAREABLE_TABS.map((tab) => (
-                <Label key={tab.id} className={TAB_CHIP}>
-                  <Checkbox
-                    checked={value.tabs.includes(tab.id)}
-                    onCheckedChange={(on) => toggleTab(tab.id, on)}
-                  />
-                  {tab.label}
-                </Label>
-              ))}
-            </div>
+            <ToggleTiles
+              label="Tabs to share"
+              items={TAB_TILES}
+              value={value.tabs}
+              onChange={(tabs) => setDraft({ ...value, tabs })}
+              className="mt-2 sm:grid-cols-4 md:grid-cols-3"
+            />
             <Collapse open={needsTabs}>
               <p className="pt-2 text-xs text-destructive">Choose at least one tab.</p>
             </Collapse>
@@ -277,24 +275,16 @@ function ShareForm({ reportId }: { reportId: string }) {
             </Collapse>
           </div>
 
-          <div className="space-y-2 pt-5">
+          <div className="md:border-l md:pl-8">
+          <div className="space-y-2 pt-5 md:pt-0">
             <p className="text-sm font-medium">Who can view</p>
-            <RadioGroup
+            <SegmentedChoice
+              label="Who can view"
+              options={ACCESS_OPTIONS}
               value={value.access}
-              onValueChange={(v) => setDraft({ ...value, access: v as ShareAccess })}
-              className="gap-2"
-            >
-              {ACCESS_OPTIONS.map((o) => (
-                <Label key={o.id} className={ACCESS_CARD}>
-                  <RadioGroupItem value={o.id} className="mt-0.5" />
-                  <o.icon aria-hidden className="mt-0.5 size-4 shrink-0 text-foreground/55" />
-                  <span className="min-w-0 space-y-0.5">
-                    <span className="block text-sm font-medium">{o.title}</span>
-                    <span className="block text-xs text-foreground/60">{o.note}</span>
-                  </span>
-                </Label>
-              ))}
-            </RadioGroup>
+              onChange={(access) => setDraft({ ...value, access })}
+            />
+            <p className="text-xs text-foreground/55">{ACCESS_NOTE[value.access]}</p>
           </div>
 
           <Collapse open={value.access === "restricted"}>
@@ -381,6 +371,8 @@ function ShareForm({ reportId }: { reportId: string }) {
               </Collapse>
             </div>
           </Collapse>
+          </div>
+          </div>
 
           <Collapse open={Boolean(save.error || stop.error)}>
             <p className="pt-5 text-xs text-destructive">

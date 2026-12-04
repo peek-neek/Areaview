@@ -1,5 +1,6 @@
 "use client";
 
+import { PencilLineIcon } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogMedia,
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
@@ -113,6 +115,9 @@ function RenameForm({
       className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4"
     >
       <DialogHeader>
+        <DialogMedia tone="neutral">
+          <PencilLineIcon />
+        </DialogMedia>
         <DialogTitle>Rename {noun}</DialogTitle>
         <DialogDescription>
           The name only appears in your report list. Leave it empty to show{" "}
