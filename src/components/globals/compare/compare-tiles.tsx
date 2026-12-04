@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ScoreBar } from "@/components/globals/report/overview-tab";
 import { WIDGET } from "@/components/globals/report/widget-styles";
 import { CrownedChip, type Side, SIDES } from "./compare-shared";
+import { useReveal } from "@/hooks/use-presence-open";
 
 const rise = {
   hidden: { opacity: 0 },
@@ -45,6 +46,7 @@ export function DuelTile({
   onClick?: () => void;
 }) {
   const sides = { a, b };
+  const reveal = useReveal(Boolean(a.loading || b.loading));
   const Comp = onClick ? motion.button : motion.div;
   return (
     <Comp
@@ -88,15 +90,34 @@ export function DuelTile({
                   className={cn(
                     "text-2xl leading-none tracking-tight tabular-nums",
                     won ? "font-semibold" : "font-medium text-foreground/70",
+                    reveal,
                   )}
                 >
                   {s.value ?? (s.score != null ? s.score.toFixed(1) : "—")}
                 </span>
               )}
             </span>
-            {!s.loading && s.score != null && <ScoreBar score={s.score} />}
+            {/* Loading keeps the score bar's and caption's room. */}
+            {s.loading && (
+              <>
+                <Skeleton className="h-1.5 w-full" />
+                <span className="flex h-4 items-center">
+                  <Skeleton className="h-3 w-3/4" />
+                </span>
+              </>
+            )}
+            {!s.loading && s.score != null && (
+              <span className={cn("block", reveal)}>
+                <ScoreBar score={s.score} />
+              </span>
+            )}
             {!s.loading && s.caption && (
-              <span className="block text-xs leading-snug text-pretty text-foreground/55">
+              <span
+                className={cn(
+                  "block text-xs leading-snug text-pretty text-foreground/55",
+                  reveal,
+                )}
+              >
                 {s.caption}
               </span>
             )}

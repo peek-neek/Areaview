@@ -80,6 +80,15 @@
   --animate-char-in: char-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-marquee: marquee 45s linear infinite;
   --animate-ken-burns: ken-burns 24s ease-in-out infinite alternate;
+  /* Content replacing a skeleton. Opacity only: a transform or filter, even
+     an identity one, would re-anchor fixed descendants while it runs. */
+  --animate-content-in: content-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+
+  @keyframes content-in {
+    from {
+      opacity: 0;
+    }
+  }
 
   @keyframes ken-burns {
     from {
@@ -381,5 +390,37 @@
   }
   .legal-prose a {
     @apply font-medium text-foreground underline underline-offset-4 hover:text-primary;
+  }
+}
+
+/* Sidebar open/collapse: the parts shown in only one state (labels, search,
+   history, wordmark, the usage widget's two forms) switch display at once,
+   so they dissolve in as the width eases instead of popping. An element
+   restarts its animation each time it goes from hidden to shown. Only after
+   a toggle (data-toggled), not on page load. */
+[data-slot="sidebar"][data-toggled]
+  :is(
+    [class*="collapsible=icon]:hidden"],
+    [class*="collapsible=icon]:block"],
+    [data-slot="wordmark"]
+  ) {
+  animation: sidebar-swap-in 0.35s ease-out;
+}
+
+@keyframes sidebar-swap-in {
+  0%,
+  35% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="sidebar"][data-toggled]
+    :is(
+      [class*="collapsible=icon]:hidden"],
+      [class*="collapsible=icon]:block"],
+      [data-slot="wordmark"]
+    ) {
+    animation: none;
   }
 }

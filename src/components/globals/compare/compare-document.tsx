@@ -491,11 +491,7 @@ function CompareDashboard({
 
           {COMPARE_TABS.map((t) => (
             <TabsContent key={t.id} value={t.id}>
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.25, ease: "easeOut" }}
-              >
+              <div>
                 {t.id === "overview" && (
                   <CompareOverview a={a} b={b} onNavigate={goTo} />
                 )}
@@ -520,7 +516,7 @@ function CompareDashboard({
                 {t.id === "playbook" && (
                   <CompareCopy a={a} b={b} kind="playbook" />
                 )}
-              </motion.div>
+              </div>
             </TabsContent>
           ))}
         </Tabs>

@@ -217,19 +217,22 @@ const HistoryContext = createContext<{
 }>({ search: "", onNavigate: () => {} });
 
 export function HistorySkeleton() {
+  // Same box as a loaded row: p-2 around a size-9 icon beside the title
+  // (text-sm line) and the subtitle (text-xs line); groups are py-1.
   return (
-    <SidebarGroup>
+    <SidebarGroup className="py-1">
       <SidebarGroupLabel>Reports</SidebarGroupLabel>
       <SidebarMenu className="gap-2">
         {SKELETON_WIDTHS.map((width) => (
-          <SidebarMenuItem
-            key={width}
-            className="flex items-center gap-2 px-2 py-2.5"
-          >
-            <Skeleton className="size-4" />
-            <span className="flex-1 space-y-1.5">
-              <Skeleton className="h-3.5" style={{ width }} />
-              <Skeleton className="h-2.5 w-1/3" />
+          <SidebarMenuItem key={width} className="flex items-center gap-2 p-2">
+            <Skeleton className="size-9 shrink-0" />
+            <span className="min-w-0 flex-1">
+              <span className="flex h-5 items-center">
+                <Skeleton className="h-3.5" style={{ width }} />
+              </span>
+              <span className="flex h-4 items-center">
+                <Skeleton className="h-2.5 w-1/3" />
+              </span>
             </span>
           </SidebarMenuItem>
         ))}

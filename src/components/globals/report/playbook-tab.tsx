@@ -56,6 +56,7 @@ import { DashCard } from "./dash-card";
 import { InteractiveMap, type MapPin } from "./interactive-map";
 import { formatDistance, googleMapsUrl } from "./report-format";
 import { fastFacts, neighbourhoodTour } from "./showing-kit";
+import { useReveal } from "@/hooks/use-presence-open";
 
 // Checklist ticks are a per-agent convenience, kept in this browser only.
 const CHANGE_EVENT = "playbook-checklist";
@@ -156,6 +157,7 @@ function ShowingMissing({
   onGenerate: () => void;
 }) {
   const { readOnly } = useReportAccess();
+  const reveal = useReveal(pending);
   return (
     <DashCard
       title="Showing-day kit"
@@ -168,7 +170,7 @@ function ShowingMissing({
           <Skeleton className="h-24 w-full" />
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className={cn("flex flex-wrap items-center justify-between gap-4", reveal)}>
           <p className="max-w-2xl text-sm text-foreground/70">
             Three buyer personas with what to lead with, tough questions
             answered with numbers, an open house plan and follow-up messages,
@@ -213,6 +215,8 @@ export function PlaybookTab({
   };
   home: { lat: number; lng: number } | null;
 }) {
+  // Generated while you waited: the new cards ease in over the skeleton.
+  const reveal = useReveal(showingPending);
   const travel = useTravelMode();
   const checklist = useChecklist(reportId);
   const openHouse = useChecklist(reportId, "open-house");
@@ -386,7 +390,7 @@ export function PlaybookTab({
         <DashCard
           title="Buyer personas"
           icon={UsersRoundIcon}
-          className="lg:col-span-12"
+          className={cn("lg:col-span-12", reveal)}
         >
           <div className="grid gap-3 md:grid-cols-3">
             {showing.personas.map((p) => (

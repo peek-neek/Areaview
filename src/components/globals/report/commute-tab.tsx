@@ -30,7 +30,7 @@ import {
   formatMinutesShort,
   googleMapsUrl,
 } from "./report-format";
-import { useTravelMode } from "@/components/globals/travel-mode";
+import { ModeSwap, useTravelMode } from "@/components/globals/travel-mode";
 import { destinationTime, TRAVEL_MODES } from "@/lib/travel";
 import { TRANSIT_ICONS } from "./transit-icons";
 import { WIDGET, WIDGET_SELECTED } from "./widget-styles";
@@ -411,9 +411,11 @@ export function CommuteTab({
                           </Badge>
                         </div>
                         <p className="mt-0.5 flex items-center gap-1 text-xs text-foreground/65 tabular-nums">
-                          <travel.icon aria-hidden className="size-3.5" />
-                          {travel.minutes(s)} ·{" "}
-                          {formatDistance(s.distanceMeters)}
+                          <ModeSwap delay={Math.min(i, 8) * 0.03}>
+                            <travel.icon aria-hidden className="size-3.5" />
+                            {travel.minutes(s)}
+                          </ModeSwap>
+                          · {formatDistance(s.distanceMeters)}
                         </p>
                       </div>
                       <span onClick={(e) => e.stopPropagation()}>

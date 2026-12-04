@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { THEMES } from "@/components/globals/mode-toggle";
+import { useReveal } from "@/hooks/use-presence-open";
 
 const initials = (name: string) =>
   name
@@ -51,6 +52,7 @@ export function SidebarUser() {
   const { isLoaded, user } = useUser();
   const { openUserProfile, signOut } = useClerk();
   const { isMobile } = useSidebar();
+  const reveal = useReveal(!isLoaded || !user);
 
   if (!isLoaded || !user) {
     return (
@@ -89,7 +91,7 @@ export function SidebarUser() {
   );
 
   return (
-    <SidebarMenu>
+    <SidebarMenu className={reveal}>
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger

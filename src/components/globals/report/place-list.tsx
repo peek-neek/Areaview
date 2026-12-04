@@ -1,5 +1,5 @@
 import { StarIcon } from "lucide-react";
-import { useTravelMode } from "@/components/globals/travel-mode";
+import { ModeSwap, useTravelMode } from "@/components/globals/travel-mode";
 import type { NearbyPlace } from "@/lib/report-sections";
 import { formatDistance } from "./report-format";
 
@@ -33,8 +33,11 @@ export function PlaceList({
             </span>
             <span className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-foreground/60">
               <span className="flex items-center gap-1 tabular-nums">
-                <travel.icon aria-hidden className="size-3.5" />
-                {travel.minutes(place)} · {formatDistance(place.distanceMeters)}
+                <ModeSwap delay={Math.min(i, 8) * 0.03}>
+                  <travel.icon aria-hidden className="size-3.5" />
+                  {travel.minutes(place)}
+                </ModeSwap>
+                · {formatDistance(place.distanceMeters)}
               </span>
               {place.rating != null && (
                 <span className="flex items-center gap-1 tabular-nums">

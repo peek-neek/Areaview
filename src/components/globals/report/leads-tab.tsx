@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { cn } from "cn";
 import { BadgeCheckIcon, InboxIcon, LockIcon } from "lucide-react";
 import { SeePlansButton } from "@/components/globals/dashboard/see-plans-prompt";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +25,8 @@ import {
 } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useTRPC } from "@/trpc/client";
+import { useReveal } from "@/hooks/use-presence-open";
+import { CopyButton } from "./copy-button";
 
 const when = new Intl.DateTimeFormat("en-CA", {
   month: "short",
@@ -51,6 +54,8 @@ function Verified({ how }: { how: string }) {
   );
 }
 
+const LEAD_COLUMNS = ["Name", "Email", "Phone", "Requested", "Status"] as const;
+
 /**
  * People who asked for this report's PDF from its share link, with a check
  * on the email or phone they proved with a code (Pro).
@@ -62,19 +67,46 @@ export function LeadsTab({ reportId }: { reportId: string }) {
     // New leads arrive while the agent has the tab open.
     refetchInterval: 30_000,
   });
+  const reveal = useReveal(isPending);
 
   if (isPending) {
     return (
-      <div className="space-y-2 rounded-xl border bg-card p-4">
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-10 w-full" />
-        ))}
+      // The leads table itself: real headings, rows at their loaded height.
+      <div
+        className="overflow-hidden rounded-xl border bg-card"
+        aria-busy="true"
+        aria-label="Loading leads"
+      >
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {LEAD_COLUMNS.map((c) => (
+                <TableHead key={c}>{c}</TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {[0, 1, 2].map((i) => (
+              <TableRow key={i}>
+                {LEAD_COLUMNS.map((c, j) => (
+                  <TableCell key={c}>
+                    <span className="flex h-6 items-center">
+                      <Skeleton
+                        className={cn("h-3.5", ["w-24", "w-40", "w-28", "w-20", "w-16"][j])}
+                      />
+                    </span>
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </div>
     );
   }
   if (isError) {
     return (
-      <Empty className="border bg-card">
+      <Empty className={cn("border bg-card", reveal)}>
         <EmptyHeader>
           <EmptyTitle>We couldn&apos;t load your leads</EmptyTitle>
           <EmptyDescription>Refresh the page to try again.</EmptyDescription>
@@ -84,7 +116,7 @@ export function LeadsTab({ reportId }: { reportId: string }) {
   }
   if (!data.pro) {
     return (
-      <Empty className="border bg-card">
+      <Empty className={cn("border bg-card", reveal)}>
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <LockIcon />
@@ -103,7 +135,7 @@ export function LeadsTab({ reportId }: { reportId: string }) {
   }
   if (data.leads.length === 0) {
     return (
-      <Empty className="border bg-card">
+      <Empty className={cn("border bg-card", reveal)}>
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <InboxIcon />
@@ -119,15 +151,13 @@ export function LeadsTab({ reportId }: { reportId: string }) {
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border bg-card">
+    <div className={cn("overflow-hidden rounded-xl border bg-card", reveal)}>
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead>Email</TableHead>
-            <TableHead>Phone</TableHead>
-            <TableHead>Requested</TableHead>
-            <TableHead>Status</TableHead>
+            {LEAD_COLUMNS.map((c) => (
+              <TableHead key={c}>{c}</TableHead>
+            ))}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -145,6 +175,7 @@ export function LeadsTab({ reportId }: { reportId: string }) {
                     {lead.email}
                   </Button>
                   {lead.emailVerifiedAt && <Verified how="email" />}
+                  <CopyButton text={lead.email} label="" name="email" />
                 </span>
               </TableCell>
               <TableCell>
@@ -158,6 +189,7 @@ export function LeadsTab({ reportId }: { reportId: string }) {
                     {formatPhone(lead.phone)}
                   </Button>
                   {lead.phoneVerifiedAt && <Verified how="text" />}
+                  <CopyButton text={formatPhone(lead.phone)} label="" name="phone number" />
                 </span>
               </TableCell>
               <TableCell className="text-muted-foreground">

@@ -31,7 +31,8 @@ export function Mark({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background,
+        // Satori throws on a style set to undefined, so leave it out.
+        ...(background ? { background } : {}),
       }}
     >
       <svg width={inner} height={inner} viewBox="0 0 24 24" fill="none">

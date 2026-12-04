@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { cn } from "cn";
 import { useState } from "react";
+import { FadeIn } from "@/components/globals/fade-in";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -295,7 +296,7 @@ export function CopyBlock({
           ) : rewrite.error ? (
             <p className="text-sm text-destructive">{rewrite.error.message}</p>
           ) : result ? (
-            <>
+            <FadeIn>
               <FlaggedText
                 text={result}
                 findings={resultFindings}
@@ -308,7 +309,7 @@ export function CopyBlock({
                   <CopyButton text={result} />
                 </span>
               </div>
-            </>
+            </FadeIn>
           ) : null}
         </div>
       )}

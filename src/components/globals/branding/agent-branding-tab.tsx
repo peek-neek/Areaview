@@ -32,6 +32,8 @@ import {
   LOGO_TYPES,
 } from "@/lib/branding";
 import { useTRPC } from "@/trpc/client";
+import { useReveal } from "@/hooks/use-presence-open";
+import { cn } from "cn";
 
 /**
  * The "Agent / broker" tab's state, owned by the download dialog: the draft
@@ -80,12 +82,48 @@ export type BrandingDraft = ReturnType<typeof useBrandingDraft>;
 export function AgentBrandingTab({ draft }: { draft: BrandingDraft }) {
   const { query, value, setValue } = draft;
   const { data: billing } = useQuery(useTRPC().billing.status.queryOptions());
+  const reveal = useReveal(query.isPending);
 
   if (query.isPending) {
+    // Pro is known from billing (usually cached): its form, or the upgrade
+    // note, under the preview, each at its loaded size.
+    const pro = billing?.subscribed && billing.plan === "pro";
     return (
-      <div className="space-y-3">
-        <Skeleton className="h-16 w-full" />
-        <Skeleton className="h-40 w-full" />
+      <div className="space-y-4" aria-busy="true" aria-label="Loading branding">
+        <div className="space-y-1.5">
+          <span className="flex h-4 items-center">
+            <Skeleton className="h-3 w-48" />
+          </span>
+          <div className="flex gap-3 border bg-card px-3 py-2.5">
+            <Skeleton className="size-9 shrink-0" />
+            <span className="min-w-0 flex-1">
+              <span className="flex h-5 items-center">
+                <Skeleton className="h-3.5 w-40" />
+              </span>
+              <span className="flex h-4 items-center">
+                <Skeleton className="h-3 w-56 max-w-full" />
+              </span>
+            </span>
+          </div>
+        </div>
+        {pro ? (
+          <>
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-7 w-48" />
+              <Skeleton className="h-3 w-36" />
+            </div>
+            <FieldGroup className="grid gap-3 sm:grid-cols-2">
+              {["Brokerage", "Phone", "Email", "Website"].map((label) => (
+                <Field key={label}>
+                  <FieldLabel>{label}</FieldLabel>
+                  <Skeleton className="h-8 w-full" />
+                </Field>
+              ))}
+            </FieldGroup>
+          </>
+        ) : (
+          <Skeleton className="h-[6.5rem] w-full" />
+        )}
       </div>
     );
   }
@@ -103,7 +141,7 @@ export function AgentBrandingTab({ draft }: { draft: BrandingDraft }) {
   if (!pro) {
     const starter = billing?.subscribed && billing.plan === "starter";
     return (
-      <div className="space-y-4">
+      <div className={cn("space-y-4", reveal)}>
         <BrandPreview branding={null} logoUrl={null} />
         <Alert>
           <SparklesIcon />
@@ -149,7 +187,7 @@ export function AgentBrandingTab({ draft }: { draft: BrandingDraft }) {
   );
 
   return (
-    <div className="space-y-4">
+    <div className={cn("space-y-4", reveal)}>
       <BrandPreview branding={value} logoUrl={logoUrl} />
       {!hasAgentIdentity(value) && (
         <p className="text-xs text-foreground/60">

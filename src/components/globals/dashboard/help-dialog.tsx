@@ -5,6 +5,8 @@ import { useMutation } from "@tanstack/react-query";
 import { CircleCheckIcon, HeadphonesIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { Collapse } from "@/components/globals/collapse";
+import { DialogSteps } from "@/components/globals/dialog-steps";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -96,31 +98,29 @@ function HelpForm({ onDone }: { onDone: () => void }) {
 
   const mutation = useMutation(trpc.support.send.mutationOptions());
 
-  if (mutation.isSuccess) {
-    return (
-      <div className="grid gap-4">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <CircleCheckIcon aria-hidden className="size-5 text-primary" />
-            Message sent
-          </DialogTitle>
-          <DialogDescription>
-            Thanks! We read every message and will reply to your account email.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button onClick={onDone}>Done</Button>
-        </DialogFooter>
-      </div>
-    );
-  }
+  const sent = (
+    <div className="grid gap-4">
+      <DialogHeader>
+        <DialogTitle className="flex items-center gap-2">
+          <CircleCheckIcon aria-hidden className="size-5 text-primary" />
+          Message sent
+        </DialogTitle>
+        <DialogDescription>
+          Thanks! We read every message and will reply to your account email.
+        </DialogDescription>
+      </DialogHeader>
+      <DialogFooter>
+        <Button onClick={onDone}>Done</Button>
+      </DialogFooter>
+    </div>
+  );
 
   const nameMissing = name.trim().length === 0;
   const descriptionLength = description.trim().length;
   const descriptionInvalid =
     descriptionLength < MIN_DESCRIPTION || descriptionLength > MAX_DESCRIPTION;
 
-  return (
+  const form = (
     <form
       onSubmit={(e) => {
         e.preventDefault();
@@ -133,8 +133,8 @@ function HelpForm({ onDone }: { onDone: () => void }) {
       <DialogHeader>
         <DialogTitle>How can we help?</DialogTitle>
         <DialogDescription>
-          Report a bug, suggest a feature or ask a question. We&apos;ll reply
-          by email.
+          Report a bug, suggest a feature or ask a question. We&apos;ll reply by
+          email.
         </DialogDescription>
       </DialogHeader>
 
@@ -148,7 +148,9 @@ function HelpForm({ onDone }: { onDone: () => void }) {
           autoComplete="name"
           aria-invalid={(submitted && nameMissing) || undefined}
         />
-        {submitted && nameMissing && <FieldError>Add your name.</FieldError>}
+        <Collapse open={submitted && nameMissing} className="-mt-2">
+          <FieldError className="pt-2">Add your name.</FieldError>
+        </Collapse>
       </Field>
 
       <Field>
@@ -222,5 +224,11 @@ function HelpForm({ onDone }: { onDone: () => void }) {
         </Button>
       </DialogFooter>
     </form>
+  );
+
+  return (
+    <DialogSteps step={mutation.isSuccess ? "sent" : "form"}>
+      {mutation.isSuccess ? sent : form}
+    </DialogSteps>
   );
 }

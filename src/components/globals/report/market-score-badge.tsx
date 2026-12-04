@@ -32,6 +32,7 @@ import {
   SideChip,
   type Side,
 } from "@/components/globals/compare/compare-shared";
+import { useReveal } from "@/hooks/use-presence-open";
 
 const LEVELS = [1, 2, 3, 4, 5] as const;
 const TRAVEL_PHRASE = {
@@ -126,6 +127,7 @@ type Score = NonNullable<ReturnType<typeof marketScore>>;
  */
 function RingBadge({ reportId, side }: { reportId: string; side?: Side }) {
   const { score, loading, mode } = useMarketScore(reportId);
+  const reveal = useReveal(loading && !score);
   if (!score) {
     return loading ? (
       <Skeleton className="size-7" aria-label="Scoring this location" />
@@ -139,7 +141,10 @@ function RingBadge({ reportId, side }: { reportId: string; side?: Side }) {
           <Button
             variant="ghost"
             size="icon-sm"
-            className="relative size-7 bg-card p-0 hover:bg-card dark:bg-muted dark:hover:bg-accent"
+            className={cn(
+              "relative size-7 bg-card p-0 hover:bg-card dark:bg-muted dark:hover:bg-accent",
+              reveal,
+            )}
             aria-label={`${side ? `Property ${SIDE[side].letter}: ` : ""}Market ease ${score.level} of 5: ${score.label}. Show details`}
           />
         }

@@ -154,7 +154,13 @@ export function ReportView({ report }: { report: ReportData }) {
     render: (data: T) => React.ReactNode,
   ) {
     return (
-      <SectionGate report={report} kind={kind} data={data} labels={labels}>
+      <SectionGate
+        report={report}
+        kind={kind}
+        data={data}
+        labels={labels}
+        contentClassName="space-y-8"
+      >
         {render}
       </SectionGate>
     );

@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { useState } from "react";
 import { type BillingStatus, PlansDialog } from "./plans-dialog";
+import { useRetained } from "@/hooks/use-presence-open";
 
 export type { BillingStatus };
 
@@ -68,8 +69,11 @@ export function ReportGateDialog({
 }) {
   const keepAddress = () => savePendingAddress(address);
   const [plansOpen, setPlansOpen] = useState(false);
+  // The last gate stays on screen while the dialog animates closed.
+  const shown = useRetained(gate);
+  const isOpen = gate !== null;
 
-  if (!status || !gate) return null;
+  if (!status || !shown) return null;
   const basic = !status.subscribed;
 
   const resets = status.reportsResetAt
@@ -77,10 +81,10 @@ export function ReportGateDialog({
     : null;
   const pro = status.plans.find((p) => p.id === "pro");
 
-  if (gate === "credit") {
+  if (shown === "credit") {
     const credits = status.extraReportCredits;
     return (
-      <AlertDialog open onOpenChange={(open) => !open && onClose()}>
+      <AlertDialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogMedia>
@@ -111,7 +115,7 @@ export function ReportGateDialog({
     return (
       <>
         <AlertDialog
-          open={!plansOpen}
+          open={isOpen && !plansOpen}
           onOpenChange={(open) => !open && onClose()}
         >
           <AlertDialogContent className="sm:max-w-lg">
@@ -188,7 +192,7 @@ export function ReportGateDialog({
   }
 
   return (
-    <AlertDialog open onOpenChange={(open) => !open && onClose()}>
+    <AlertDialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent className="sm:max-w-lg">
         <AlertDialogHeader>
           <AlertDialogMedia>

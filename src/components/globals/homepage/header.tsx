@@ -70,7 +70,9 @@ export function Header() {
                 <Skeleton className="size-7" />
               </ClerkLoading>
               <ClerkLoaded>
-                <UserButton />
+                <span className="inline-flex animate-content-in motion-reduce:animate-none">
+                  <UserButton />
+                </span>
               </ClerkLoaded>
             </Show>
           </Suspense>

@@ -7,6 +7,7 @@ import {
   savedCalculatorsSchema,
 } from "@/lib/finance/scenario";
 import { type CalculatorId, CalculatorsTab } from "./calculators-tab";
+import { FadeIn } from "@/components/globals/fade-in";
 
 /** Bump the suffix if the stored shape ever changes incompatibly. */
 const STORAGE_KEY = "calculators:standalone:v1";
@@ -45,16 +46,24 @@ export function StandaloneCalculators({
   const [saved] = useState(() =>
     typeof window === "undefined" ? null : readStored(),
   );
-  if (!inBrowser) return <Skeleton className="h-[40rem] w-full" />;
+  // The calculators' measured height at each breakpoint (stacked on
+  // phones, two columns from lg), so the page doesn't jump on mount.
+  if (!inBrowser) {
+    return (
+      <Skeleton className="h-[134rem] w-full sm:h-[113.5rem] lg:h-[77rem] xl:h-[67rem]" />
+    );
+  }
   return (
-    <CalculatorsTab
-      storageKey={STORAGE_KEY}
-      listPrice={null}
-      city={null}
-      province={null}
-      propertyType={null}
-      saved={saved}
-      initialCalculator={initialCalculator}
-    />
+    <FadeIn>
+      <CalculatorsTab
+        storageKey={STORAGE_KEY}
+        listPrice={null}
+        city={null}
+        province={null}
+        propertyType={null}
+        saved={saved}
+        initialCalculator={initialCalculator}
+      />
+    </FadeIn>
   );
 }

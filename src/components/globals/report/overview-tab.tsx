@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 import { Badge } from "@/components/ui/badge";
-import { useTravelMode } from "@/components/globals/travel-mode";
+import { ModeSwap, useTravelMode } from "@/components/globals/travel-mode";
 import { crimeTile } from "./safety-tab";
 import { MARKET_LEVELS } from "@/lib/market-score";
 import {
@@ -101,8 +101,8 @@ export function ScoreBar({ score }: { score: number }) {
         return (
           <span key={i} className="bg-muted">
             <span
-              className="block h-full"
-              style={{ width: `${fill * 100}%`, backgroundColor: color }}
+              className="block h-full origin-left transition-[transform,background-color] duration-500 ease-out motion-reduce:transition-none"
+              style={{ transform: `scaleX(${fill})`, backgroundColor: color }}
             />
           </span>
         );
@@ -377,7 +377,7 @@ export function OverviewTab({
                 </>
               ) : busy(JOB_KINDS.ai) ? (
                 <>
-                  <ParagraphSkeleton lines={2} />
+                  <ParagraphSkeleton lines={2} box="h-[1.375rem]" bar="h-4" />
                   <div className="mt-3">
                     <ListSkeleton rows={5} />
                   </div>
@@ -420,7 +420,7 @@ export function OverviewTab({
                   ))}
                 </ul>
               ) : busy(JOB_KINDS.ai) ? (
-                <ListSkeleton rows={3} />
+                <ListSkeleton rows={3} detailLines={2} />
               ) : (
                 <Muted>
                   Likely questions appear once the AI copy is written.
@@ -515,7 +515,9 @@ export function OverviewTab({
                       </span>
                       <span className="shrink-0 text-right">
                         <span className="block text-sm font-semibold tabular-nums">
-                          {dist.value} {dist.unit === "km" ? "km" : "min"}
+                          <ModeSwap>
+                            {dist.value} {dist.unit === "km" ? "km" : "min"}
+                          </ModeSwap>
                         </span>
                         {eqao != null && (
                           <span className="block text-[11px] text-foreground/55 tabular-nums">

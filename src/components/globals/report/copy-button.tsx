@@ -7,10 +7,13 @@ import { Button } from "@/components/ui/button";
 export function CopyButton({
   text,
   label = "Copy",
+  name,
 }: {
   text: string;
   /** Visible text; "" for an icon-only button (still named for readers). */
   label?: string;
+  /** What's copied, for the icon-only button's name ("Copy email"). */
+  name?: string;
 }) {
   const [copied, setCopied] = useState(false);
   const iconOnly = label === "";
@@ -18,7 +21,10 @@ export function CopyButton({
     <Button
       variant="ghost"
       size={iconOnly ? "icon-xs" : "xs"}
-      aria-label={iconOnly ? (copied ? "Copied" : "Copy") : undefined}
+      aria-label={
+        iconOnly ? (copied ? "Copied" : name ? `Copy ${name}` : "Copy") : undefined
+      }
+      title={iconOnly && name ? `Copy ${name}` : undefined}
       onClick={async () => {
         await navigator.clipboard.writeText(text);
         setCopied(true);

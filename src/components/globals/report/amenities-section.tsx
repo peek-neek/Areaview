@@ -1,5 +1,5 @@
 import { MapIcon } from "lucide-react";
-import { useTravelMode } from "@/components/globals/travel-mode";
+import { ModeSwap, useTravelMode } from "@/components/globals/travel-mode";
 import { TRAVEL_MODES } from "@/lib/travel";
 import {
   AMENITY_CATEGORIES,
@@ -66,7 +66,10 @@ export function AmenitiesSection({
               {category.label}
               {places[0] && (
                 <span className="ml-auto text-xs font-normal text-foreground/60">
-                  Nearest: {travel.minutes(places[0])} {travel.verb}
+                  Nearest:{" "}
+                  <ModeSwap>
+                    {travel.minutes(places[0])} {travel.verb}
+                  </ModeSwap>
                 </span>
               )}
             </h3>

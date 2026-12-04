@@ -12,6 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { DashCard } from "@/components/globals/report/dash-card";
+import { ModeSwap } from "@/components/globals/travel-mode";
 import {
   type CompareProperty,
   SIDE,
@@ -21,6 +22,7 @@ import {
   type SideState,
   SIDES,
 } from "./compare-shared";
+import { useReveal } from "@/hooks/use-presence-open";
 
 /** One side's value: the figure, plus an optional detail line under it. */
 export type CompareCell = { value: React.ReactNode; sub?: React.ReactNode };
@@ -158,6 +160,7 @@ function Cell({
   state: SideState;
   won: boolean;
 }) {
+  const reveal = useReveal(state === "pending");
   if (state === "pending") {
     return (
       <span className="block space-y-1.5" aria-label="Loading">
@@ -171,14 +174,22 @@ function Cell({
   }
   if (!cell) return <span className="text-sm text-foreground/35">—</span>;
   return (
-    <span className="block min-w-0">
+    <span className={cn("block min-w-0", reveal)}>
       <span
         className={cn(
           "flex items-center gap-1 text-sm tabular-nums",
           won ? "font-semibold" : "font-medium",
         )}
       >
-        <span className="min-w-0 break-words">{cell.value}</span>
+        <span className="min-w-0 break-words">
+          {typeof cell.value === "string" ? (
+            <ModeSwap swapKey={cell.value} className="block">
+              {cell.value}
+            </ModeSwap>
+          ) : (
+            cell.value
+          )}
+        </span>
         {won && <WinCrown className="ml-0.5" />}
       </span>
       {cell.sub && (

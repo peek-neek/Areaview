@@ -72,7 +72,12 @@ function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
   return (
     <TabsPrimitive.Panel
       data-slot="tabs-content"
-      className={cn("flex-1 text-sm outline-none", className)}
+      className={cn(
+        // Fades in when its tab is picked (also re-runs for keepMounted
+        // panels, which go from hidden to shown).
+        "flex-1 text-sm outline-none animate-content-in motion-reduce:animate-none",
+        className
+      )}
       {...props}
     />
   )

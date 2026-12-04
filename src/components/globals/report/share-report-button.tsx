@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CheckIcon,
@@ -11,6 +12,8 @@ import {
   XIcon,
 } from "lucide-react";
 import { useState } from "react";
+import { cn } from "cn";
+import { Collapse } from "@/components/globals/collapse";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
@@ -40,6 +43,69 @@ import { useTRPC } from "@/trpc/client";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+const ACCESS_OPTIONS = [
+  {
+    id: "anyone",
+    icon: GlobeIcon,
+    title: "Anyone with the link",
+    note: "No sign-in needed.",
+  },
+  {
+    id: "restricted",
+    icon: LockIcon,
+    title: "Only people you invite",
+    note: "They sign in with Google, or with the invited email.",
+  },
+] as const;
+
+const TAB_CHIP =
+  "cursor-pointer gap-2 border bg-card px-3 py-2 font-normal transition-colors hover:bg-muted has-data-checked:border-foreground/30";
+const ACCESS_CARD =
+  "cursor-pointer items-start gap-3 border bg-card p-3 font-normal has-data-checked:border-foreground/40";
+
+/**
+ * The form's two sections at their real size while the saved share loads:
+ * the same chips and option cards, with the labels kept (invisible) so
+ * every box is as wide and tall as it will be.
+ */
+function ShareFormSkeleton() {
+  return (
+    <div aria-hidden>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm font-medium">What to share</p>
+        <Skeleton className="h-3 w-16" />
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {SHAREABLE_TABS.map((tab) => (
+          <Label key={tab.id} className={cn(TAB_CHIP, "pointer-events-none")}>
+            <Skeleton className="size-4" />
+            <span className="invisible">{tab.label}</span>
+          </Label>
+        ))}
+      </div>
+      <div className="space-y-2 pt-5">
+        <p className="text-sm font-medium">Who can view</p>
+        <div className="grid gap-2">
+          {ACCESS_OPTIONS.map((o) => (
+            <Label key={o.id} className={cn(ACCESS_CARD, "pointer-events-none")}>
+              <Skeleton className="mt-0.5 size-4 shrink-0" />
+              <span className="mt-0.5 size-4 shrink-0" />
+              <span className="min-w-0 space-y-0.5">
+                <span className="flex h-5 items-center">
+                  <Skeleton className="h-3.5 w-40" />
+                </span>
+                <span className="flex h-4 items-center">
+                  <Skeleton className="h-3 w-56 max-w-full" />
+                </span>
+              </span>
+            </Label>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Share the report: a read-only link to every tab. Anyone with the link,
  * or only invited emails (they sign in to view). One link per report; the
@@ -62,8 +128,8 @@ export function ShareReportButton({ reportId }: { reportId: string }) {
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="grid-cols-1 sm:max-w-lg">
-          {/* Mounted while open, so each opening starts from what's saved. */}
-          {open && <ShareForm reportId={reportId} />}
+          {/* Content mounts on each opening, so it starts from what's saved. */}
+          <ShareForm reportId={reportId} />
         </DialogContent>
       </Dialog>
     </>
@@ -158,26 +224,34 @@ function ShareForm({ reportId }: { reportId: string }) {
         </DialogDescription>
       </DialogHeader>
 
+      <AnimatePresence mode="wait" initial={false}>
       {shareQuery.isPending ? (
-        <div className="space-y-3">
-          <Skeleton className="h-28 w-full" />
-          <Skeleton className="h-9 w-full" />
-        </div>
+        <motion.div
+          key="loading"
+          className="min-w-0"
+          exit={{ opacity: 0, transition: { duration: 0.1 } }}
+        >
+          <ShareFormSkeleton />
+        </motion.div>
       ) : (
-        <div className="min-w-0 space-y-5">
-          <div className="space-y-2">
+        <motion.div
+          key="form"
+          className="min-w-0"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1, transition: { duration: 0.2, ease: "easeOut" } }}
+        >
+          {/* Spacing sits inside each section (pt-*), so sections that come
+              and go (Collapse) slide everything below instead of jumping. */}
+          <div>
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-medium">What to share</p>
               <span className="text-xs text-foreground/55 tabular-nums">
                 {value.tabs.length} of {SHAREABLE_TABS.length} tabs
               </span>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="mt-2 flex flex-wrap gap-2">
               {SHAREABLE_TABS.map((tab) => (
-                <Label
-                  key={tab.id}
-                  className="cursor-pointer gap-2 border bg-card px-3 py-2 font-normal transition-colors hover:bg-muted has-data-checked:border-foreground/30"
-                >
+                <Label key={tab.id} className={TAB_CHIP}>
                   <Checkbox
                     checked={value.tabs.includes(tab.id)}
                     onCheckedChange={(on) => toggleTab(tab.id, on)}
@@ -186,38 +260,20 @@ function ShareForm({ reportId }: { reportId: string }) {
                 </Label>
               ))}
             </div>
-            {needsTabs && (
-              <p className="text-xs text-destructive">Choose at least one tab.</p>
-            )}
+            <Collapse open={needsTabs}>
+              <p className="pt-2 text-xs text-destructive">Choose at least one tab.</p>
+            </Collapse>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 pt-5">
             <p className="text-sm font-medium">Who can view</p>
             <RadioGroup
               value={value.access}
               onValueChange={(v) => setDraft({ ...value, access: v as ShareAccess })}
               className="gap-2"
             >
-              {(
-                [
-                  {
-                    id: "anyone",
-                    icon: GlobeIcon,
-                    title: "Anyone with the link",
-                    note: "No sign-in needed.",
-                  },
-                  {
-                    id: "restricted",
-                    icon: LockIcon,
-                    title: "Only people you invite",
-                    note: "They sign in with Google, or with the invited email.",
-                  },
-                ] as const
-              ).map((o) => (
-                <Label
-                  key={o.id}
-                  className="cursor-pointer items-start gap-3 border bg-card p-3 font-normal has-data-checked:border-foreground/40"
-                >
+              {ACCESS_OPTIONS.map((o) => (
+                <Label key={o.id} className={ACCESS_CARD}>
                   <RadioGroupItem value={o.id} className="mt-0.5" />
                   <o.icon aria-hidden className="mt-0.5 size-4 shrink-0 text-foreground/55" />
                   <span className="min-w-0 space-y-0.5">
@@ -229,10 +285,10 @@ function ShareForm({ reportId }: { reportId: string }) {
             </RadioGroup>
           </div>
 
-          {value.access === "restricted" && (
-            <div className="space-y-2">
+          <Collapse open={value.access === "restricted"}>
+            <div className="pt-5">
               <Label htmlFor="share-email">People</Label>
-              <div className="flex gap-2">
+              <div className="mt-2 flex gap-2">
                 <Input
                   id="share-email"
                   type="email"
@@ -255,9 +311,11 @@ function ShareForm({ reportId }: { reportId: string }) {
                   Add
                 </Button>
               </div>
-              {emailError && <p className="text-xs text-destructive">{emailError}</p>}
-              {value.emails.length > 0 && (
-                <ul className="flex flex-wrap gap-1.5">
+              <Collapse open={emailError !== null}>
+                <p className="pt-2 text-xs text-destructive">{emailError}</p>
+              </Collapse>
+              <Collapse open={value.emails.length > 0}>
+                <ul className="flex flex-wrap gap-1.5 pt-2">
                   {value.emails.map((e) => (
                     <li key={e}>
                       <Badge variant="outline" className="h-7 max-w-full gap-1 pr-1 pl-2">
@@ -276,22 +334,26 @@ function ShareForm({ reportId }: { reportId: string }) {
                     </li>
                   ))}
                 </ul>
-              )}
+              </Collapse>
             </div>
-          )}
+          </Collapse>
 
-          {url && (
-            <div className="space-y-2">
+          <Collapse open={url !== null}>
+            <div className="pt-5">
               <Label htmlFor="share-link">Link</Label>
-              <div className="flex gap-2">
+              <div className="mt-2 flex gap-2">
                 <Input
                   id="share-link"
                   readOnly
-                  value={url}
+                  value={url ?? ""}
                   onFocus={(e) => e.currentTarget.select()}
                   className="min-w-0 font-mono text-xs"
                 />
-                <Button variant="outline" onClick={() => copy(url)} className="shrink-0">
+                <Button
+                  variant="outline"
+                  onClick={() => url && copy(url)}
+                  className="shrink-0"
+                >
                   {copied ? (
                     <CheckIcon data-icon="inline-start" />
                   ) : (
@@ -300,21 +362,22 @@ function ShareForm({ reportId }: { reportId: string }) {
                   {copied ? "Copied" : "Copy"}
                 </Button>
               </div>
-              {changed && (
-                <p className="text-xs text-foreground/60">
+              <Collapse open={changed}>
+                <p className="pt-2 text-xs text-foreground/60">
                   Save to apply the new access; the link stays the same.
                 </p>
-              )}
+              </Collapse>
             </div>
-          )}
+          </Collapse>
 
-          {(save.error || stop.error) && (
-            <p className="text-xs text-destructive">
+          <Collapse open={Boolean(save.error || stop.error)}>
+            <p className="pt-5 text-xs text-destructive">
               {save.error?.message ?? stop.error?.message}
             </p>
-          )}
-        </div>
+          </Collapse>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       <DialogFooter className="gap-2 sm:justify-between">
         {share ? (

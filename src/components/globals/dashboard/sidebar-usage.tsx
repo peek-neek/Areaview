@@ -13,6 +13,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { PlansDialog, useBillingStatus } from "./plans-dialog";
 import { ReportGateDialog } from "./report-gate-dialog";
+import { useReveal } from "@/hooks/use-presence-open";
 
 const dateFormat = new Intl.DateTimeFormat("en-CA", { month: "short", day: "numeric" });
 
@@ -111,11 +112,26 @@ export function SidebarUsage() {
   const { setOpen } = useSidebar();
   const [plansOpen, setPlansOpen] = useState(false);
   const [limitOpen, setLimitOpen] = useState(false);
+  const reveal = useReveal(isPending || !status);
 
   if (isPending || !status) {
-    // One element sized by CSS for either state (no hydration mismatch).
+    // Both states drawn, CSS shows the right one (no hydration mismatch):
+    // the 32px ring button collapsed; expanded, the card's own rows (label
+    // and count, the bar, the plan line) in its border and padding.
     return (
-      <Skeleton className="h-[74px] w-full group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-8" />
+      <>
+        <Skeleton className={cn("mx-auto size-8", COLLAPSED)} />
+        <div className={cn("grid gap-2 border bg-background p-3", EXPANDED)}>
+          <span className="flex h-4 items-center justify-between">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-3 w-10" />
+          </span>
+          <Skeleton className="h-1 w-full" />
+          <span className="flex h-4 items-center">
+            <Skeleton className="h-3 w-32" />
+          </span>
+        </div>
+      </>
     );
   }
 
@@ -142,7 +158,7 @@ export function SidebarUsage() {
 
   return (
     <>
-      <SidebarMenu className={COLLAPSED}>
+      <SidebarMenu className={cn(COLLAPSED, reveal)}>
         <SidebarMenuItem>
           <SidebarMenuButton
             tooltip={`${summary}${resets ? ` · resets ${resets}` : ""}`}
@@ -157,7 +173,7 @@ export function SidebarUsage() {
         </SidebarMenuItem>
       </SidebarMenu>
 
-      <div className={cn("grid gap-2 border bg-background p-3", EXPANDED)}>
+      <div className={cn("grid gap-2 border bg-background p-3", EXPANDED, reveal)}>
         <Progress
           value={limit > 0 ? (left / limit) * 100 : 0}
           className={cn("gap-2", tone.bar)}

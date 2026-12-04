@@ -4,6 +4,12 @@
 // nothing jumps when data arrives. Card chrome (titles, icons) renders for
 // real; only the contents shimmer.
 import {
+  CircleCheckIcon,
+  SparklesIcon,
+  FootprintsIcon,
+  GraduationCapIcon,
+  TrendingUpIcon,
+  TriangleAlertIcon,
   CalendarCheckIcon,
   ClapperboardIcon,
   ClipboardCheckIcon,
@@ -30,8 +36,10 @@ import {
   WindIcon,
 } from "lucide-react";
 import { cn } from "cn";
+import { LoadingSignal } from "@/components/globals/top-progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AMENITY_CATEGORIES } from "@/lib/report-sections";
+import { REPORT_TABS } from "./report-tabs";
 import { DashCard } from "./dash-card";
 import { WIDGET } from "./widget-styles";
 
@@ -56,17 +64,25 @@ function Line({
 const WIDTHS = ["w-3/5", "w-4/5", "w-1/2", "w-2/3", "w-3/4", "w-2/5"];
 const width = (i: number) => WIDTHS[i % WIDTHS.length];
 
-/** A widget tile (StatTile / KpiTile) with caption and micro-visual space. */
-export function TileSkeleton({ visual = true }: { visual?: boolean }) {
+/**
+ * A widget tile (StatTile / KpiTile): label, number, the caption's two
+ * reserved lines and, when the tab shows one, the micro-visual underneath.
+ * `visual` is that visual's height (e.g. h-9 for a CompareMeter).
+ */
+export function TileSkeleton({ visual }: { visual?: string }) {
   return (
     <div className={cn(WIDGET, "flex min-h-[8.5rem] flex-col p-4")}>
-      <Line bar="h-3.5 w-24" />
+      <Line box="h-4" bar="h-3.5 w-24" />
       <Skeleton className="mt-2 h-8 w-16" />
       <span className="mt-1.5 flex h-[2.25rem] flex-col justify-center gap-1.5">
         <Skeleton className="h-3 w-28" />
         <Skeleton className="h-3 w-16" />
       </span>
-      {visual && <Skeleton className="mt-auto h-[1.875rem] w-full" />}
+      {visual && (
+        <span className="mt-auto block pt-3">
+          <Skeleton className={cn("w-full", visual)} />
+        </span>
+      )}
     </div>
   );
 }
@@ -78,7 +94,7 @@ export function TileGridSkeleton({
 }: {
   count: number;
   className?: string;
-  visual?: boolean;
+  visual?: string;
 }) {
   return (
     <div className={cn("grid grid-cols-2 gap-3", className)}>
@@ -88,6 +104,10 @@ export function TileGridSkeleton({
     </div>
   );
 }
+
+/** Micro-visual heights, as the tabs draw them once loaded. */
+const PROXIMITY_METER = "h-[1.6875rem]"; // bar + "Far / Close" scale
+const COMPARE_METER = "h-9"; // "Here" and "City" bars
 
 /** Filter chips (amenities, commute, schools): 38 px tall, varied widths. */
 export function ChipRowSkeleton({ count }: { count: number }) {
@@ -109,11 +129,14 @@ export function ListSkeleton({
   rows,
   icon = true,
   trailing = false,
+  detailLines = 1,
 }: {
   rows: number;
   icon?: boolean;
   /** A value on the right (e.g. "6 min", "48%"). */
   trailing?: boolean;
+  /** Muted text-xs lines under each title (e.g. 2 for a line-clamp-2). */
+  detailLines?: number;
 }) {
   return (
     <ul className="divide-y" aria-hidden>
@@ -122,7 +145,13 @@ export function ListSkeleton({
           {icon && <Skeleton className="mt-0.5 size-4 shrink-0" />}
           <span className="min-w-0 flex-1">
             <Line bar={cn("h-3.5", width(i))} />
-            <Line box="h-4" bar={cn("h-3", width(i + 2))} />
+            {Array.from({ length: detailLines }, (_, l) => (
+              <Line
+                key={l}
+                box="h-4"
+                bar={cn("h-3", l === detailLines - 1 ? width(i + 2) : "w-full")}
+              />
+            ))}
           </span>
           {trailing && <Line bar="h-4 w-10" />}
         </li>
@@ -131,12 +160,25 @@ export function ListSkeleton({
   );
 }
 
-/** A paragraph of `lines` text-sm lines. */
-export function ParagraphSkeleton({ lines }: { lines: number }) {
+/** A paragraph of `lines` lines (text-sm unless `box` says otherwise). */
+export function ParagraphSkeleton({
+  lines,
+  box,
+  bar = "h-3.5",
+}: {
+  lines: number;
+  /** Height of one real line, e.g. h-[1.375rem] for text-base leading-snug. */
+  box?: string;
+  bar?: string;
+}) {
   return (
     <div aria-hidden>
       {Array.from({ length: lines }, (_, i) => (
-        <Line key={i} bar={cn("h-3.5", i === lines - 1 ? "w-2/5" : "w-full")} />
+        <Line
+          key={i}
+          box={box}
+          bar={cn(bar, i === lines - 1 ? "w-2/5" : "w-full")}
+        />
       ))}
     </div>
   );
@@ -175,15 +217,22 @@ function CardShell({
   title,
   icon,
   className,
+  bodyClassName,
   children,
 }: {
   title: string;
   icon: LucideIcon;
   className?: string;
+  bodyClassName?: string;
   children: React.ReactNode;
 }) {
   return (
-    <DashCard title={title} icon={icon} className={className}>
+    <DashCard
+      title={title}
+      icon={icon}
+      className={className}
+      bodyClassName={bodyClassName}
+    >
       <div aria-hidden>{children}</div>
     </DashCard>
   );
@@ -210,6 +259,98 @@ function Busy({
   );
 }
 
+/**
+ * The Overview tab before the report arrives: six score tiles, the
+ * neighbourhood map, the selling points and the four quick-look cards, at
+ * the sizes OverviewTab draws them (owner view).
+ */
+export function OverviewSkeleton({ readOnly = false }: { readOnly?: boolean }) {
+  return (
+    <div className="space-y-4">
+      <TileGridSkeleton
+        count={6}
+        className="md:grid-cols-3 xl:grid-cols-6"
+        visual="h-1.5"
+      />
+      <div className="grid gap-4 lg:grid-cols-12">
+        <CardShell
+          title="Neighbourhood map"
+          icon={MapIcon}
+          className="lg:col-span-12"
+          bodyClassName="p-0"
+        >
+          <Skeleton className="h-[22rem] w-full sm:h-[26rem] lg:h-[30rem]" />
+          <div className="flex h-[2.3125rem] items-center border-t px-4">
+            <Skeleton className="h-3 w-2/3 max-w-md" />
+          </div>
+        </CardShell>
+        {readOnly ? (
+          <>
+            <CardShell
+              title="Fast facts"
+              icon={SparklesIcon}
+              className="lg:col-span-7"
+            >
+              <div className="grid gap-x-6 sm:grid-cols-2">
+                <ListSkeleton rows={4} />
+                <ListSkeleton rows={4} />
+              </div>
+            </CardShell>
+            <CardShell
+              title="A day in the neighbourhood"
+              icon={FootprintsIcon}
+              className="lg:col-span-5"
+            >
+              <ParagraphSkeleton lines={2} box="h-[1.375rem]" bar="h-4" />
+              <div className="mt-3">
+                <ParagraphSkeleton lines={6} box="h-[1.40625rem]" />
+              </div>
+            </CardShell>
+          </>
+        ) : (
+          <>
+            <CardShell
+              title="Selling points"
+              icon={CircleCheckIcon}
+              className="lg:col-span-7"
+            >
+              <ParagraphSkeleton lines={2} box="h-[1.375rem]" bar="h-4" />
+              <div className="mt-3">
+                <ListSkeleton rows={5} />
+              </div>
+            </CardShell>
+            <CardShell
+              title="Buyers may ask"
+              icon={TriangleAlertIcon}
+              className="lg:col-span-5"
+            >
+              <ListSkeleton rows={3} detailLines={2} />
+            </CardShell>
+          </>
+        )}
+        {(
+          [
+            ["Neighbourhood", UsersIcon],
+            ["Schools", GraduationCapIcon],
+            ["Environment", WavesIcon],
+            ["Coming soon", TrendingUpIcon],
+          ] as const
+        ).map(([title, icon]) => (
+          <CardShell
+            key={title}
+            title={title}
+            icon={icon}
+            className="lg:col-span-6 xl:col-span-3"
+            bodyClassName="py-1"
+          >
+            <ListSkeleton rows={4} trailing />
+          </CardShell>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function AmenitiesSkeleton() {
   return (
     <Busy label="Finding nearby amenities">
@@ -222,7 +363,7 @@ export function AmenitiesSkeleton() {
 export function CommuteSkeleton() {
   return (
     <Busy label="Calculating commute times">
-      <TileGridSkeleton count={3} className="md:grid-cols-2 lg:grid-cols-3" visual={false} />
+      <TileGridSkeleton count={3} className="md:grid-cols-2 lg:grid-cols-3" />
       <Line box="h-4" bar="h-3 w-64" />
       <Line box="mt-4 h-5" bar="h-3.5 w-32" />
       <ChipRowSkeleton count={6} />
@@ -269,7 +410,11 @@ export function SchoolsSkeleton() {
 export function SafetySkeleton() {
   return (
     <Busy label="Checking crime, flood, noise and air quality">
-      <TileGridSkeleton count={4} className="md:grid-cols-4" />
+      <TileGridSkeleton
+        count={4}
+        className="md:grid-cols-4"
+        visual={PROXIMITY_METER}
+      />
       <div className="grid gap-4 lg:grid-cols-12">
         <CardShell
           title="Crime"
@@ -315,7 +460,7 @@ export function SafetySkeleton() {
 export function NeighbourhoodSkeleton() {
   return (
     <Busy label="Loading census figures">
-      <TileGridSkeleton count={6} className="md:grid-cols-3" />
+      <TileGridSkeleton count={6} className="md:grid-cols-3" visual={COMPARE_METER} />
       <div className="grid gap-4 lg:grid-cols-12">
         <CardShell
           title="At a glance"
@@ -350,7 +495,7 @@ export function NeighbourhoodSkeleton() {
 export function UpsideSkeleton() {
   return (
     <Busy label="Looking for nearby projects">
-      <TileGridSkeleton count={4} className="md:grid-cols-4" visual={false} />
+      <TileGridSkeleton count={4} className="md:grid-cols-4" />
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-5">
           <MapCardSkeleton height={MAP_SIDE} />
@@ -494,3 +639,85 @@ export function PlaybookSkeleton() {
     </Busy>
   );
 }
+
+/**
+ * Mirrors the report dashboard at its loaded sizes: address and actions,
+ * home details, the "within 15 min" shortcuts, the tab bar and the Overview.
+ * Shared links (`readOnly`) have no Share / PDF buttons or edit button.
+ */
+export function ReportPageSkeleton({
+  readOnly = false,
+}: {
+  /** A shared link: no actions or editing, buyer-facing overview cards. */
+  readOnly?: boolean;
+}) {
+  return (
+    <div
+      className="mx-auto w-full max-w-[90rem] space-y-4"
+      aria-busy="true"
+      aria-label="Loading report"
+    >
+      <LoadingSignal />
+      <header className="space-y-4">
+        <div className="space-y-3">
+          <div className="flex items-start gap-3 sm:gap-6">
+            <div className="min-w-0 flex-1">
+              {/* h1: text-2xl / sm:text-3xl line boxes. */}
+              <div className="flex h-8 items-center sm:h-9">
+                <Skeleton className="h-6 w-64 max-w-full sm:h-7 sm:w-80" />
+              </div>
+              <div className="mt-0.5 flex h-5 items-center">
+                <Skeleton className="h-3.5 w-52 max-w-full" />
+              </div>
+            </div>
+            {/* Share, then PDF (icon-only squares on phones). */}
+            {!readOnly && (
+              <div className="flex shrink-0 items-center gap-2">
+                <Skeleton className="size-10 sm:w-[5.5rem]" />
+                <Skeleton className="size-10 sm:w-32" />
+              </div>
+            )}
+          </div>
+          {/* Home details chips and the edit button. */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Skeleton className="h-9 w-24" />
+            <Skeleton className="h-9 w-28" />
+            <Skeleton className="h-9 w-14" />
+            <Skeleton className="h-9 w-14" />
+            {!readOnly && <Skeleton className="size-9" />}
+          </div>
+        </div>
+        <div className="space-y-2">
+          <div className="flex h-4 items-center">
+            <Skeleton className="h-3 w-36" />
+          </div>
+          <div className="flex min-h-9 flex-wrap items-center gap-1.5">
+            {Array.from({ length: SHORTCUTS }, (_, i) => (
+              <Skeleton key={i} className="size-9" />
+            ))}
+          </div>
+        </div>
+      </header>
+
+      {/* Tab bar. */}
+      <div className="-mx-4 border-b bg-muted/50 px-4 pt-1 sm:-mx-8 sm:px-8">
+        <div className="flex gap-1 overflow-hidden">
+          {REPORT_TABS.map((t) => (
+            <span
+              key={t.id}
+              className="flex h-11 flex-none items-center gap-2 px-3 text-sm text-foreground/30"
+            >
+              <t.icon aria-hidden className="size-4" />
+              <span className="hidden sm:inline">{t.label}</span>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <OverviewSkeleton readOnly={readOnly} />
+    </div>
+  );
+}
+
+/** Amenity categories plus the transit shortcuts after them. */
+const SHORTCUTS = AMENITY_CATEGORIES.length + 3;

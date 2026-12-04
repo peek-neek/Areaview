@@ -69,15 +69,13 @@ export function PinDropDialog({
         </DialogHeader>
 
         <div className="relative">
-          {open && (
-            <PinMap
-              center={view.center}
-              zoom={view.zoom}
-              pin={pin}
-              onPinChange={setPin}
-              className="h-[min(26rem,55vh)] w-full"
-            />
-          )}
+          <PinMap
+            center={view.center}
+            zoom={view.zoom}
+            pin={pin}
+            onPinChange={setPin}
+            className="h-[min(26rem,55vh)] w-full"
+          />
           {!pin && (
             <span className="pointer-events-none absolute top-3 left-3 flex items-center gap-1.5 bg-card/95 px-2.5 py-1.5 text-xs font-medium shadow-sm backdrop-blur-sm">
               <MousePointerClickIcon aria-hidden className="size-3.5" />

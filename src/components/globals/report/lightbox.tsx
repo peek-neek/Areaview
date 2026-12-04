@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FadeImg } from "./fade-img";
+import { useRetained } from "@/hooks/use-presence-open";
 
 export type LightboxItem = {
   /** Unique within the list. */
@@ -113,7 +114,12 @@ export function Lightbox({
 }) {
   const touchX = useRef<number | null>(null);
   const open = index !== null && items.length > 0;
-  const i = open ? Math.min(index, items.length - 1) : 0;
+  // The photo stays put while the lightbox animates closed.
+  const shownIndex = useRetained(index);
+  const i =
+    shownIndex !== null && items.length > 0
+      ? Math.min(shownIndex, items.length - 1)
+      : 0;
   const item = items[i];
   const step = (delta: number) =>
     onIndexChange((i + delta + items.length) % items.length);

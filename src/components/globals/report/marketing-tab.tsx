@@ -53,6 +53,7 @@ import { ComplianceBadge, CopyBlock, FlaggedText } from "./copy-block";
 import { CopyButton } from "./copy-button";
 import { DashCard } from "./dash-card";
 import { WIDGET } from "./widget-styles";
+import { useReveal } from "@/hooks/use-presence-open";
 
 const TONES: Record<
   MarketingData["listingDescriptions"][number]["tone"],
@@ -201,6 +202,7 @@ function CampaignMissing({
   onGenerate: () => void;
 }) {
   const { readOnly } = useReportAccess();
+  const reveal = useReveal(pending);
   return (
     <DashCard
       title="Full listing campaign"
@@ -214,7 +216,7 @@ function CampaignMissing({
           <Skeleton className="h-4 w-1/3" />
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className={cn("flex flex-wrap items-center justify-between gap-4", reveal)}>
           <p className="max-w-2xl text-sm text-foreground/70">
             Headline options, an MLS short version, a post for every campaign
             stage, a Reel script, Instagram carousel slides, ad copy, an open
@@ -250,6 +252,8 @@ export function MarketingTab({
   campaignPending: boolean;
   onGenerate: () => void;
 }) {
+  // Generated while you waited: the new cards ease in over the skeleton.
+  const reveal = useReveal(campaignPending);
   const highlightsText = insights.highlights
     .map((h) => `• ${h.title}: ${h.detail}`)
     .join("\n");
@@ -422,7 +426,7 @@ export function MarketingTab({
           <DashCard
             title="Campaign timeline"
             icon={MegaphoneIcon}
-            className="lg:col-span-12"
+            className={cn("lg:col-span-12", reveal)}
             bodyClassName="p-0"
           >
             <Tabs
@@ -475,7 +479,7 @@ export function MarketingTab({
                 ].join("\n\n")}
               />
             }
-            className="lg:col-span-7"
+            className={cn("lg:col-span-7", reveal)}
           >
             <p className="border-l-[3px] border-primary bg-muted/50 py-2 pr-2 pl-3 text-sm font-medium">
               <span className="mr-1.5 text-xs font-semibold text-primary uppercase">
@@ -526,7 +530,7 @@ export function MarketingTab({
                   .join("\n\n")}
               />
             }
-            className="lg:col-span-5"
+            className={cn("lg:col-span-5", reveal)}
           >
             <div className="grid grid-cols-2 gap-2">
               {campaign.carousel.map((s, i) => {
@@ -582,7 +586,7 @@ export function MarketingTab({
                 text={`Headlines:\n${campaign.ads.headlines.join("\n")}\n\nDescriptions:\n${campaign.ads.descriptions.join("\n")}`}
               />
             }
-            className="lg:col-span-5"
+            className={cn("lg:col-span-5", reveal)}
           >
             {(
               [
@@ -628,7 +632,7 @@ export function MarketingTab({
           <DashCard
             title="Emails & letters"
             icon={MailIcon}
-            className="lg:col-span-7"
+            className={cn("lg:col-span-7", reveal)}
             bodyClassName="p-0"
           >
             <Tabs defaultValue="buyers" className="gap-0">

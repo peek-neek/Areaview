@@ -18,7 +18,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ReportPageSkeleton } from "@/components/globals/report/report-skeletons";
 import { sharePath } from "@/lib/report-share";
 import { parseTravelMode, TRAVEL_MODE_COOKIE } from "@/lib/travel";
 import { brandingFor } from "@/server/branding";
@@ -26,6 +26,7 @@ import { agentDisplayName } from "@/server/lead-share";
 import { checkShare, sharedReport } from "@/server/report-share";
 import { smsConfigured } from "@/server/twilio-verify";
 import { SwitchAccountButton } from "./switch-account-button";
+import { FadeIn } from "@/components/globals/fade-in";
 
 const shareDescription =
   "A property report shared with you: the neighbourhood, schools, commute and more.";
@@ -55,8 +56,10 @@ export default function SharedReportPage({ params }: PageProps<"/share/[token]">
         </div>
       </header>
       <main className="flex-1 px-4 py-6 sm:px-8 sm:py-10">
-        <Suspense fallback={<SharedSkeleton />}>
-          <SharedReportLoader params={params} />
+        <Suspense fallback={<ReportPageSkeleton readOnly />}>
+          <FadeIn>
+            <SharedReportLoader params={params} />
+          </FadeIn>
         </Suspense>
       </main>
     </div>
@@ -182,13 +185,3 @@ function Notice({
   );
 }
 
-function SharedSkeleton() {
-  return (
-    <div className="mx-auto w-full max-w-[90rem] space-y-4">
-      <Skeleton className="h-9 w-80" />
-      <Skeleton className="h-4 w-52" />
-      <Skeleton className="h-10 w-full" />
-      <Skeleton className="h-96 w-full" />
-    </div>
-  );
-}

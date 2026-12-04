@@ -1,6 +1,6 @@
 "use client";
 
-import { useTravelMode } from "@/components/globals/travel-mode";
+import { ModeSwap, useTravelMode } from "@/components/globals/travel-mode";
 import {
   ExternalLinkIcon,
   RouteIcon,
@@ -156,10 +156,12 @@ function SchoolCard({
           </div>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-foreground/65">
             <span className="flex items-center gap-1 tabular-nums">
-              <travel.icon aria-hidden className="size-3.5" />
-              {travel.showsTime(school)
-                ? `${travel.minutes(school)} · ${formatDistance(school.distanceMeters)}`
-                : formatDistance(school.distanceMeters)}
+              <ModeSwap delay={Math.min(index, 8) * 0.03}>
+                <travel.icon aria-hidden className="size-3.5" />
+                {travel.showsTime(school)
+                  ? `${travel.minutes(school)} · ${formatDistance(school.distanceMeters)}`
+                  : formatDistance(school.distanceMeters)}
+              </ModeSwap>
             </span>
             {school.enrolment != null && (
               <span className="flex items-center gap-1 tabular-nums">

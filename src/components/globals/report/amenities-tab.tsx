@@ -21,7 +21,7 @@ import {
   type NearbyPlace,
 } from "@/lib/report-sections";
 import { AMENITY_ICONS } from "./amenity-icons";
-import { useTravelMode } from "@/components/globals/travel-mode";
+import { ModeSwap, useTravelMode } from "@/components/globals/travel-mode";
 import { TRAVEL_MODES } from "@/lib/travel";
 import { InteractiveMap, type MapPin } from "./interactive-map";
 import { formatDistance, googleMapsUrl } from "./report-format";
@@ -159,8 +159,11 @@ function PlaceCard({
           </p>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-foreground/65">
             <span className="flex items-center gap-1 tabular-nums">
-              <travel.icon aria-hidden className="size-3.5" />
-              {travel.minutes(place)} · {formatDistance(place.distanceMeters)}
+              <ModeSwap delay={Math.min(index, 8) * 0.03}>
+                <travel.icon aria-hidden className="size-3.5" />
+                {travel.minutes(place)}
+              </ModeSwap>
+              · {formatDistance(place.distanceMeters)}
             </span>
             {place.rating != null && (
               <span className="flex items-center gap-1 tabular-nums">
@@ -295,7 +298,7 @@ export function AmenitiesTab({
           <LayoutGridIcon aria-hidden />
           All
         </ToggleGroupItem>
-        {AMENITY_CATEGORIES.map((c) => {
+        {AMENITY_CATEGORIES.map((c, i) => {
           const Icon = AMENITY_ICONS[c.id];
           const nearest = places(c.id)[0];
           return (
@@ -303,7 +306,9 @@ export function AmenitiesTab({
               <Icon aria-hidden style={{ color: c.color }} />
               <span>{c.label}</span>
               <span className="text-xs text-foreground/50 tabular-nums">
-                {nearest ? travel.minutes(nearest) : "—"}
+                <ModeSwap delay={Math.min(i, 20) * 0.012}>
+                  {nearest ? travel.minutes(nearest) : "—"}
+                </ModeSwap>
               </span>
             </ToggleGroupItem>
           );

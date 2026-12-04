@@ -21,6 +21,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { useTRPC } from "@/trpc/client";
+import { useRetained } from "@/hooks/use-presence-open";
 
 export type ReportToRename = {
   id: string;
@@ -41,6 +42,7 @@ export function RenameReportDialog({
   report: ReportToRename | null;
   onClose: () => void;
 }) {
+  const shown = useRetained(report);
   return (
     <Dialog
       open={report !== null}
@@ -50,8 +52,8 @@ export function RenameReportDialog({
     >
       <DialogContent className="sm:max-w-md">
         {/* Keyed so the form state resets for each report. */}
-        {report && (
-          <RenameForm key={report.id} report={report} onDone={onClose} />
+        {shown && (
+          <RenameForm key={shown.id} report={shown} onDone={onClose} />
         )}
       </DialogContent>
     </Dialog>

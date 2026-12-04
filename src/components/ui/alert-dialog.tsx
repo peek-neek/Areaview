@@ -4,10 +4,37 @@ import * as React from "react"
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog"
 import { cn } from "cn"
 
-import { Button } from "@/components/ui/button"
+import { AnimatePresence, motion } from "motion/react"
 
-function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
-  return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
+import { Button } from "@/components/ui/button"
+import {
+  backdropMotion,
+  dialogMotion,
+  fitContentClass,
+  FitHeightContext,
+  useFitHeight,
+  usePresenceOpen,
+} from "@/hooks/use-presence-open"
+
+const AlertDialogOpenContext = React.createContext(false)
+
+function AlertDialog({
+  open,
+  defaultOpen,
+  onOpenChange,
+  ...props
+}: AlertDialogPrimitive.Root.Props) {
+  const [isOpen, setOpen] = usePresenceOpen(open, defaultOpen, onOpenChange)
+  return (
+    <AlertDialogOpenContext.Provider value={isOpen}>
+      <AlertDialogPrimitive.Root
+        data-slot="alert-dialog"
+        open={isOpen}
+        onOpenChange={setOpen}
+        {...props}
+      />
+    </AlertDialogOpenContext.Provider>
+  )
 }
 
 function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {
@@ -30,9 +57,10 @@ function AlertDialogOverlay({
     <AlertDialogPrimitive.Backdrop
       data-slot="alert-dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-black/30 dark:bg-black/50 duration-100 supports-backdrop-filter:backdrop-blur-sm data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-50 bg-black/30 dark:bg-black/50 supports-backdrop-filter:backdrop-blur-sm",
         className
       )}
+      render={<motion.div {...backdropMotion} />}
       {...props}
     />
   )
@@ -40,24 +68,52 @@ function AlertDialogOverlay({
 
 function AlertDialogContent({
   className,
+  children,
   size = "default",
   ...props
 }: AlertDialogPrimitive.Popup.Props & {
   size?: "default" | "sm"
 }) {
+  const open = React.useContext(AlertDialogOpenContext)
+  const {
+    observe,
+    hold,
+    height,
+    transition: heightTransition,
+  } = useFitHeight<HTMLDivElement>()
   return (
-    <AlertDialogPortal>
-      <AlertDialogOverlay />
-      <AlertDialogPrimitive.Popup
-        data-slot="alert-dialog-content"
-        data-size={size}
-        className={cn(
-          "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-          className
-        )}
-        {...props}
-      />
-    </AlertDialogPortal>
+    <AnimatePresence>
+      {open && (
+        <AlertDialogPortal keepMounted>
+          <AlertDialogOverlay />
+          <AlertDialogPrimitive.Popup
+            data-slot="alert-dialog-content"
+            render={
+              <motion.div
+                {...dialogMotion}
+                animate={{ ...dialogMotion.animate, height }}
+                transition={{
+                  ...dialogMotion.transition,
+                  height: heightTransition,
+                }}
+              />
+            }
+            data-size={size}
+            className={cn(
+              "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 overflow-hidden -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-popover-foreground ring-1 ring-foreground/10 outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-sm",
+              className
+            )}
+            {...props}
+          >
+            <div ref={observe} className={fitContentClass}>
+              <FitHeightContext.Provider value={hold}>
+                {children}
+              </FitHeightContext.Provider>
+            </div>
+          </AlertDialogPrimitive.Popup>
+        </AlertDialogPortal>
+      )}
+    </AnimatePresence>
   )
 }
 

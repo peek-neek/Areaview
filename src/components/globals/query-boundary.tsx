@@ -5,6 +5,7 @@ import { AlertCircleIcon, RotateCwIcon } from "lucide-react";
 import { cn } from "cn";
 import { Suspense } from "react";
 import { ErrorBoundary, getErrorMessage } from "react-error-boundary";
+import { FadeIn } from "@/components/globals/fade-in";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
@@ -47,7 +48,10 @@ export function QueryBoundary({
             />
           )}
         >
-          <Suspense fallback={fallback}>{children}</Suspense>
+          <Suspense fallback={fallback}>
+            {/* Eases in over the skeleton it replaces. */}
+            <FadeIn>{children}</FadeIn>
+          </Suspense>
         </ErrorBoundary>
       )}
     </QueryErrorResetBoundary>

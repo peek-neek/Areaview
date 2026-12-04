@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { useTravelMode } from "@/components/globals/travel-mode";
+import { ModeSwap, useTravelMode } from "@/components/globals/travel-mode";
 import {
   EQAO_FIELDS,
   type EqaoFieldId,
@@ -115,10 +115,12 @@ function SchoolRow({
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-foreground/60">
           <span className="flex items-center gap-1 tabular-nums">
-            <travel.icon aria-hidden className="size-3.5" />
-            {travel.showsTime(school)
-              ? `${travel.minutes(school)} · ${formatDistance(school.distanceMeters)}`
-              : formatDistance(school.distanceMeters)}
+            <ModeSwap>
+              <travel.icon aria-hidden className="size-3.5" />
+              {travel.showsTime(school)
+                ? `${travel.minutes(school)} · ${formatDistance(school.distanceMeters)}`
+                : formatDistance(school.distanceMeters)}
+            </ModeSwap>
           </span>
           {school.enrolment != null && (
             <span className="flex items-center gap-1 tabular-nums">

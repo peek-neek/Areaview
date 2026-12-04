@@ -73,7 +73,7 @@ import {
   useRerunJob,
 } from "./report-hooks";
 import { TRANSIT_ICONS } from "./transit-icons";
-import { useTravelMode } from "@/components/globals/travel-mode";
+import { ModeSwap, useTravelMode } from "@/components/globals/travel-mode";
 import type { TravelTimes } from "@/lib/travel";
 import { LeadsTab } from "./leads-tab";
 import { parseTab, REPORT_TABS, type TabId } from "./report-tabs";
@@ -145,8 +145,10 @@ function ShortcutTime({
 }) {
   return (
     <span className="flex items-center gap-0.5 text-[9px] leading-none font-semibold text-foreground/60 tabular-nums">
-      <ModeIcon aria-hidden className="size-2 text-foreground/45" />
-      {Math.max(1, Math.round(minutes))}
+      <ModeSwap className="gap-0.5">
+        <ModeIcon aria-hidden className="size-2 text-foreground/45" />
+        {Math.max(1, Math.round(minutes))}
+      </ModeSwap>
     </span>
   );
 }
@@ -745,12 +747,7 @@ export function ReportDashboard({
 
           {tabs.map((t) => (
             <TabsContent key={t.id} value={t.id}>
-              {/* Enter-only: Base UI unmounts inactive panels immediately. */}
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.25, ease: "easeOut" }}
-              >
+              <div>
                 {t.id === "overview" && (
                   <OverviewTab report={report} data={data} onNavigate={goTo} />
                 )}
@@ -956,7 +953,7 @@ export function ReportDashboard({
                     onGenerate={regenerate}
                   />
                 )}
-              </motion.div>
+              </div>
             </TabsContent>
           ))}
         </Tabs>

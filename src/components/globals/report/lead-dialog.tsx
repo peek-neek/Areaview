@@ -2,6 +2,8 @@
 
 import { CircleCheckIcon, MailIcon, MessageSquareIcon } from "lucide-react";
 import { useState } from "react";
+import { Collapse } from "@/components/globals/collapse";
+import { DialogSteps } from "@/components/globals/dialog-steps";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -111,6 +113,7 @@ export function LeadDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
+        <DialogSteps step={step.kind}>
         {step.kind === "form" && (
           <form
             className="grid gap-4"
@@ -142,7 +145,9 @@ export function LeadDialog({
                 maxLength={120}
                 aria-invalid={Boolean(fieldError("name")) || undefined}
               />
-              {fieldError("name") && <FieldError>{fieldError("name")}</FieldError>}
+              <Collapse open={Boolean(fieldError("name"))} className="-mt-2">
+                <FieldError className="pt-2">{fieldError("name")}</FieldError>
+              </Collapse>
             </Field>
 
             <Field data-invalid={Boolean(fieldError("email")) || undefined}>
@@ -157,7 +162,9 @@ export function LeadDialog({
                 maxLength={200}
                 aria-invalid={Boolean(fieldError("email")) || undefined}
               />
-              {fieldError("email") && <FieldError>{fieldError("email")}</FieldError>}
+              <Collapse open={Boolean(fieldError("email"))} className="-mt-2">
+                <FieldError className="pt-2">{fieldError("email")}</FieldError>
+              </Collapse>
             </Field>
 
             <Field data-invalid={Boolean(fieldError("phone")) || undefined}>
@@ -173,7 +180,9 @@ export function LeadDialog({
                 maxLength={40}
                 aria-invalid={Boolean(fieldError("phone")) || undefined}
               />
-              {fieldError("phone") && <FieldError>{fieldError("phone")}</FieldError>}
+              <Collapse open={Boolean(fieldError("phone"))} className="-mt-2">
+                <FieldError className="pt-2">{fieldError("phone")}</FieldError>
+              </Collapse>
             </Field>
 
             {/* Honeypot: off-screen and skipped by keyboards and screen
@@ -230,8 +239,12 @@ export function LeadDialog({
                 {agentName} may contact me about this property.
               </FieldLabel>
             </Field>
-            {fieldError("consent") && <FieldError>{fieldError("consent")}</FieldError>}
-            {generalError && <FieldError>{generalError}</FieldError>}
+            <Collapse open={Boolean(fieldError("consent"))} className="-mt-4">
+              <FieldError className="pt-4">{fieldError("consent")}</FieldError>
+            </Collapse>
+            <Collapse open={Boolean(generalError)} className="-mt-4">
+              <FieldError className="pt-4">{generalError}</FieldError>
+            </Collapse>
 
             <DialogFooter>
               <DialogClose render={<Button variant="outline" type="button" />} disabled={pending}>
@@ -275,9 +288,9 @@ export function LeadDialog({
                   ))}
                 </InputOTPGroup>
               </InputOTP>
-              {(fieldError("code") || generalError) && (
-                <FieldError className="text-center">{fieldError("code") ?? generalError}</FieldError>
-              )}
+              <Collapse open={Boolean(fieldError("code") || generalError)} className="-mt-2">
+                <FieldError className="pt-2 text-center">{fieldError("code") ?? generalError}</FieldError>
+              </Collapse>
             </Field>
             <DialogFooter className="sm:justify-between">
               <div className="flex gap-2">
@@ -320,6 +333,7 @@ export function LeadDialog({
             </DialogFooter>
           </div>
         )}
+        </DialogSteps>
       </DialogContent>
     </Dialog>
   );

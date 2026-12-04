@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { cn } from "cn";
 import { motion } from "motion/react";
+import { ModeSwap } from "@/components/globals/travel-mode";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WIDGET } from "./widget-styles";
@@ -114,7 +115,12 @@ function Widget({
           ) : (
             <span className="flex items-baseline gap-1.5">
               <span className="text-[2rem] leading-none font-semibold tracking-tight tabular-nums">
-                {value}
+                {typeof value === "string" || typeof value === "number" ? (
+                  // Rolls to a new number (e.g. walk → car) instead of snapping.
+                  <ModeSwap swapKey={String(value)}>{value}</ModeSwap>
+                ) : (
+                  value
+                )}
               </span>
               {unit && (
                 <span
@@ -144,7 +150,13 @@ function Widget({
                 solid ? "text-white/75" : "text-foreground/55",
               )}
             >
-              {caption}
+              {typeof caption === "string" ? (
+                <ModeSwap swapKey={caption} className="block">
+                  {caption}
+                </ModeSwap>
+              ) : (
+                caption
+              )}
             </span>
           )}
         </span>
@@ -154,10 +166,10 @@ function Widget({
       {visual && !loading && (
         <span className="mt-auto block pt-3">{visual}</span>
       )}
-      {/* Room for the micro-visual most tiles show once loaded. */}
+      {/* Room for the score bar the tile shows once loaded (h-1.5). */}
       {loading && (
         <span className="mt-auto block pt-3">
-          <Skeleton className="h-[1.875rem] w-full" />
+          <Skeleton className="h-1.5 w-full" />
         </span>
       )}
     </Comp>

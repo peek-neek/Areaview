@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { cn } from "cn";
 import { z } from "zod";
+import { Collapse } from "@/components/globals/collapse";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -236,11 +237,11 @@ export function EditListingDialog({
             </Field>
           </FieldGroup>
 
-          {mutation.isError && (
-            <p className="mb-4 text-sm text-destructive-foreground">
+          <Collapse open={mutation.isError}>
+            <p className="pb-4 text-sm text-destructive-foreground">
               Couldn&apos;t save. Check the values and try again.
             </p>
-          )}
+          </Collapse>
 
           <DialogFooter>
             <Button

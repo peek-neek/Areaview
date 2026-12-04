@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useTRPC } from "@/trpc/client";
+import { useRetained } from "@/hooks/use-presence-open";
 
 export type ReportToDelete = {
   id: string;
@@ -65,7 +66,8 @@ export function DeleteReportDialog({
       },
     }),
   );
-  const isComparison = report?.kind === "comparison";
+  const shown = useRetained(report);
+  const isComparison = shown?.kind === "comparison";
   const mutation = isComparison ? comparisonMutation : reportMutation;
   const noun = isComparison ? "comparison" : "report";
 
@@ -87,7 +89,7 @@ export function DeleteReportDialog({
           </AlertDialogMedia>
           <AlertDialogTitle>Delete this {noun}?</AlertDialogTitle>
           <AlertDialogDescription>
-            <span className="font-medium text-foreground">{report?.label}</span>{" "}
+            <span className="font-medium text-foreground">{shown?.label}</span>{" "}
             {isComparison
               ? "will be deleted. Both property reports stay in your history."
               : "and everything generated for it will be permanently deleted. This can't be undone."}

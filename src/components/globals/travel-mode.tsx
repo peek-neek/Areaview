@@ -7,6 +7,7 @@ import {
   useCallback,
   useContext,
   useId,
+  useState,
   useSyncExternalStore,
 } from "react";
 import { cn } from "cn";
@@ -205,5 +206,110 @@ export function TravelModeToggle() {
         );
       })}
     </ToggleGroup>
+  );
+}
+
+const ROLL_IN: Keyframe[] = [
+  { opacity: 0, transform: "translateY(0.6em)" },
+  { opacity: 1, transform: "none" },
+];
+const ROLL_OUT: Keyframe[] = [
+  { opacity: 1, transform: "none" },
+  { opacity: 0, transform: "translateY(-0.6em)" },
+];
+const reducedMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Reduced motion: the same swap as a plain cross-fade. */
+const fadeOnly = (frames: Keyframe[]) =>
+  frames.map(({ opacity }) => ({ opacity }));
+
+/**
+ * Rolls its content out and the new content in when the travel mode changes
+ * (or `swapKey`, for generic text such as a compare row's value), so times
+ * don't snap from walk to car. `delay` staggers a list into a wave.
+ *
+ * Native Web Animations (opacity and transform: compositor only), not one
+ * Motion presence per value: a tab can show 150+ of these, and per-element
+ * measuring and style injection froze the page for half a second on every
+ * switch, so the animation ran while frozen and was never seen.
+ */
+export function ModeSwap({
+  children,
+  className,
+  delay = 0,
+  swapKey,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  delay?: number;
+  swapKey?: string;
+}) {
+  const { mode } = useTravelMode();
+  const key = swapKey ?? mode;
+  // What's shown, kept so the old value can roll out over the new one.
+  const [shown, setShown] = useState({ key, node: children });
+  const [leaving, setLeaving] = useState<{
+    key: string;
+    node: React.ReactNode;
+  } | null>(null);
+  // Changed at least once: the (re-keyed) value rolls in. Not on mount.
+  const [swapped, setSwapped] = useState(false);
+  if (shown.key !== key) {
+    setLeaving(shown);
+    setShown({ key, node: children });
+    setSwapped(true);
+  }
+
+  // Stable callbacks: each runs once per element (both are re-keyed per
+  // value), not on every render.
+  const rollIn = useCallback(
+    (el: HTMLSpanElement | null) => {
+      if (!el || !swapped) return;
+      const animation = el.animate(
+        reducedMotion() ? fadeOnly(ROLL_IN) : ROLL_IN,
+        {
+          duration: 350,
+          delay: delay * 1000,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          fill: "backwards",
+        },
+      );
+      return () => animation.cancel();
+    },
+    [swapped, delay],
+  );
+  const rollOut = useCallback(
+    (el: HTMLSpanElement | null) => {
+      if (!el) return;
+      const animation = el.animate(
+        reducedMotion() ? fadeOnly(ROLL_OUT) : ROLL_OUT,
+        { duration: 150, delay: delay * 1000, easing: "ease-in", fill: "both" },
+      );
+      animation.onfinish = () => setLeaving(null);
+      return () => animation.cancel();
+    },
+    [delay],
+  );
+
+  const base = cn("inline-flex items-center gap-1", className);
+  return (
+    <span className="relative inline-flex">
+      {leaving && (
+        <span
+          key={`out:${leaving.key}`}
+          ref={rollOut}
+          aria-hidden
+          className={cn(
+            base,
+            "pointer-events-none absolute top-0 left-0 whitespace-nowrap",
+          )}
+        >
+          {leaving.node}
+        </span>
+      )}
+      <span key={key} ref={rollIn} className={base}>
+        {children}
+      </span>
+    </span>
   );
 }

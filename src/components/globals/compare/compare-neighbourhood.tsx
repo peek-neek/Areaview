@@ -24,6 +24,8 @@ import {
   SIDES,
 } from "./compare-shared";
 import { type CompareRow, CompareTable } from "./compare-table";
+import { useReveal } from "@/hooks/use-presence-open";
+import { cn } from "cn";
 
 const HOME_TYPES: { id: CensusFieldId; label: string }[] = [
   { id: "singleDetached", label: "Detached houses" },
@@ -73,6 +75,7 @@ export function CompareNeighbourhood({
     a: sideState(a.report, JOB_KINDS.demographics, a.data.demographics != null),
     b: sideState(b.report, JOB_KINDS.demographics, b.data.demographics != null),
   };
+  const reveal = useReveal(states.a === "pending" || states.b === "pending");
   const value = (p: CompareProperty, id: CensusFieldId) =>
     p.data.demographics?.area.values[id] ?? null;
   const cell = (p: CompareProperty, id: CensusFieldId) =>
@@ -103,7 +106,7 @@ export function CompareNeighbourhood({
                     {states[side] === "pending" ? (
                       <Skeleton className="h-2 flex-1" />
                     ) : (
-                      <span className="h-2 flex-1 bg-foreground/[0.06]">
+                      <span className={cn("h-2 flex-1 bg-foreground/[0.06]", reveal)}>
                         <span
                           className="block h-full"
                           style={{
