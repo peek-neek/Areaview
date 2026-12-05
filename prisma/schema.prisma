@@ -410,6 +410,9 @@ model ReportShare {
   emails    String[]    @default([])
   /// Tabs the link shows (lib/report-share SHAREABLE_TABS ids).
   tabs      String[]    @default(["overview", "amenities", "commute", "schools", "safety", "neighbourhood", "upside", "calculators"])
+  /// The home's listing page (MLS, brokerage site…): the shared page's
+  /// address opens it. Google Maps when empty.
+  listingUrl String?
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
 }

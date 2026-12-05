@@ -48,7 +48,13 @@ export function getShare(reportId: string) {
 /** Creates the report's link (or updates who can open it). */
 export function saveShare(
   reportId: string,
-  settings: { access: "anyone" | "restricted"; emails: string[]; tabs: ShareableTab[] },
+  settings: {
+    access: "anyone" | "restricted";
+    emails: string[];
+    tabs: ShareableTab[];
+    /** Normalized (normalizeListingUrl); null clears it, undefined keeps it. */
+    listingUrl?: string | null;
+  },
 ) {
   const emails = [...new Set(settings.emails.map((e) => e.trim().toLowerCase()))];
   // Stored in the report's order.
@@ -62,8 +68,14 @@ export function saveShare(
       access: settings.access,
       emails,
       tabs,
+      listingUrl: settings.listingUrl ?? null,
     },
-    update: { access: settings.access, emails, tabs },
+    update: {
+      access: settings.access,
+      emails,
+      tabs,
+      ...(settings.listingUrl !== undefined && { listingUrl: settings.listingUrl }),
+    },
   });
 }
 
@@ -81,7 +93,14 @@ async function viewerEmails() {
 }
 
 export type ShareAccessResult =
-  | { status: "ok"; reportId: string; ownerId: string; tabs: ShareableTab[] }
+  | {
+      status: "ok";
+      reportId: string;
+      ownerId: string;
+      tabs: ShareableTab[];
+      /** Where the address links (Google Maps when null). */
+      listingUrl: string | null;
+    }
   | { status: "not-found" }
   | { status: "sign-in" }
   | { status: "forbidden"; email: string | null };
@@ -101,6 +120,7 @@ export async function checkShare(token: string): Promise<ShareAccessResult> {
     reportId: share.reportId,
     ownerId: share.report.userId,
     tabs: asTabs(share.tabs),
+    listingUrl: share.listingUrl,
   } as const;
   if (share.access === "anyone") return ok;
 

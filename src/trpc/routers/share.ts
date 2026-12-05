@@ -27,6 +27,7 @@ const view = (share: Awaited<ReturnType<typeof getShare>>) =>
     tabs: share.tabs.filter((t): t is ShareableTab =>
       (ALL_SHAREABLE_TABS as string[]).includes(t),
     ),
+    listingUrl: share.listingUrl,
   };
 
 /** The owner's side of share links (the shared page is /share/[token]). */
@@ -62,6 +63,7 @@ export const shareRouter = createTRPCRouter({
           access: input.access,
           emails: input.emails,
           tabs: input.tabs,
+          listingUrl: input.listingUrl,
         }),
       )!;
     }),

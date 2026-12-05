@@ -51,12 +51,47 @@ export const SHARED_TAB_SECTIONS: Record<ShareableTab, readonly string[]> = {
 /** Shown whatever the tabs: the home's details in the header. */
 export const ALWAYS_SHARED_SECTIONS = ["listing"] as const;
 
+/** Longest listing link a share accepts. */
+export const MAX_LISTING_URL = 2000;
+
+/**
+ * The listing link as typed, ready to store: "realtor.ca/x" gets https://,
+ * empty is null (the address opens Google Maps), and anything that isn't a
+ * web page (another scheme, no domain) is undefined: invalid.
+ */
+export function normalizeListingUrl(value: string): string | null | undefined {
+  const typed = value.trim();
+  if (!typed) return null;
+  if (typed.length > MAX_LISTING_URL) return undefined;
+  const withScheme = /^[a-z][a-z\d+.-]*:/i.test(typed) ? typed : `https://${typed}`;
+  try {
+    const url = new URL(withScheme);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
+    if (!url.hostname.includes(".")) return undefined;
+    return url.toString();
+  } catch {
+    return undefined;
+  }
+}
+
 export const shareSettingsSchema = z.object({
   access: z.enum(SHARE_ACCESS),
   emails: z.array(z.string().trim().toLowerCase().email().max(120)).max(MAX_SHARE_EMAILS),
   tabs: z
     .array(z.enum(ALL_SHAREABLE_TABS as [ShareableTab, ...ShareableTab[]]))
     .min(1, "Choose at least one tab to share."),
+  /** Left out: the saved link stays as it is. */
+  listingUrl: z
+    .string()
+    .transform((value, ctx) => {
+      const url = normalizeListingUrl(value);
+      if (url === undefined) {
+        ctx.addIssue({ code: "custom", message: "Enter the listing's web address." });
+        return z.NEVER;
+      }
+      return url;
+    })
+    .optional(),
 });
 
 /**

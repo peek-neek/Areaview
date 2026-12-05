@@ -16,6 +16,8 @@ export type ReportAccess = {
   branding?: Branding;
   /** A shared link: the tabs it shows (the owner's page shows them all). */
   tabs?: readonly string[];
+  /** A shared link: the listing page the address opens (else Google Maps). */
+  listingUrl?: string;
   /**
    * Of `tabs`, those held back until the visitor confirms their email or
    * phone: shown in the tab bar, blurred, with no data behind them.

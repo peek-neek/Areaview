@@ -31,7 +31,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import {
   ALL_SHAREABLE_TABS,
+  MAX_LISTING_URL,
   MAX_SHARE_EMAILS,
+  normalizeListingUrl,
   PREVIEW_TABS,
   SHAREABLE_TABS,
   type ShareAccess,
@@ -87,6 +89,9 @@ function ShareFormSkeleton() {
           <div className="h-10" />
         </div>
         <Skeleton className="h-3 w-40" />
+        <p className="pt-3 text-sm font-medium">Listing link</p>
+        <Skeleton className="h-9 bg-card" />
+        <Skeleton className="h-3 w-48" />
       </div>
     </div>
   );
@@ -138,12 +143,18 @@ function ShareForm({ reportId }: { reportId: string }) {
     access: ShareAccess;
     emails: string[];
     tabs: ShareableTab[];
+    /** As typed; normalized when saved. */
+    listingUrl: string;
   } | null>(null);
   const value = draft ?? {
     access: share?.access ?? "anyone",
     emails: share?.emails ?? [],
     tabs: share?.tabs ?? ALL_SHAREABLE_TABS,
+    listingUrl: share?.listingUrl ?? "",
   };
+  const listingUrl = normalizeListingUrl(value.listingUrl);
+  // Flagged once they leave the field, not while they type.
+  const [listingTouched, setListingTouched] = useState(false);
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -156,7 +167,8 @@ function ShareForm({ reportId }: { reportId: string }) {
     share != null &&
     (value.access !== share.access ||
       value.emails.join() !== share.emails.join() ||
-      [...value.tabs].sort().join() !== [...share.tabs].sort().join());
+      [...value.tabs].sort().join() !== [...share.tabs].sort().join() ||
+      listingUrl !== share.listingUrl);
 
   /** Adds what's typed; a pasted list ("a@x.com, b@y.com") adds each. */
   const addEmails = () => {
@@ -185,7 +197,13 @@ function ShareForm({ reportId }: { reportId: string }) {
 
   const submit = async () => {
     const saved = await save
-      .mutateAsync({ reportId, access: value.access, emails: value.emails, tabs: value.tabs })
+      .mutateAsync({
+        reportId,
+        access: value.access,
+        emails: value.emails,
+        tabs: value.tabs,
+        listingUrl: value.listingUrl,
+      })
       .catch(() => null);
     if (!saved) return;
     setDraft(null);
@@ -195,6 +213,7 @@ function ShareForm({ reportId }: { reportId: string }) {
 
   const needsEmails = value.access === "restricted" && value.emails.length === 0;
   const needsTabs = value.tabs.length === 0;
+  const badListingUrl = listingUrl === undefined;
 
   return (
     <>
@@ -340,6 +359,39 @@ function ShareForm({ reportId }: { reportId: string }) {
             </div>
           </Collapse>
 
+          <div className="pt-5">
+            <Label htmlFor="share-listing">
+              Listing link <span className="font-normal text-foreground/55">(optional)</span>
+            </Label>
+            <Input
+              id="share-listing"
+              type="url"
+              inputMode="url"
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={MAX_LISTING_URL}
+              placeholder="realtor.ca/real-estate/…"
+              value={value.listingUrl}
+              aria-invalid={listingTouched && badListingUrl ? true : undefined}
+              aria-describedby="share-listing-note"
+              onChange={(e) => setDraft({ ...value, listingUrl: e.target.value })}
+              onBlur={() => setListingTouched(true)}
+              className="mt-2"
+            />
+            <p
+              id="share-listing-note"
+              className={
+                listingTouched && badListingUrl
+                  ? "pt-2 text-xs text-destructive"
+                  : "pt-2 text-xs text-foreground/55"
+              }
+            >
+              {listingTouched && badListingUrl
+                ? "Enter the listing's web address, like realtor.ca/real-estate/…"
+                : "The address on the shared page opens it. Empty: Google Maps."}
+            </p>
+          </div>
+
           <Collapse open={url !== null}>
             <div className="pt-5">
               <Label htmlFor="share-link">Link</Label>
@@ -366,7 +418,7 @@ function ShareForm({ reportId }: { reportId: string }) {
               </div>
               <Collapse open={changed}>
                 <p className="pt-2 text-xs text-foreground/60">
-                  Save to apply the new access; the link stays the same.
+                  Save to apply your changes; the link stays the same.
                 </p>
               </Collapse>
             </div>
@@ -403,7 +455,13 @@ function ShareForm({ reportId }: { reportId: string }) {
           {(!share || changed) && (
             <Button
               onClick={submit}
-              disabled={shareQuery.isPending || save.isPending || needsEmails || needsTabs}
+              disabled={
+                shareQuery.isPending ||
+                save.isPending ||
+                needsEmails ||
+                needsTabs ||
+                badListingUrl
+              }
             >
               {save.isPending ? (
                 <Spinner data-icon="inline-start" />

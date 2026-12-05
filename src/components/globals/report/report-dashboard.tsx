@@ -187,7 +187,7 @@ export function ReportDashboard({
   const rerun = useRerunJob(report.id);
   // A shared link: view only (no edits, refreshes, exports or private notes),
   // and only the tabs the agent chose to share.
-  const { readOnly } = useReportAccess();
+  const { readOnly, listingUrl } = useReportAccess();
   const tabVisible = useTabVisible();
   // Pro links: shared tabs held back until the buyer confirms their contact.
   const tabLocked = useTabLocked();
@@ -352,7 +352,10 @@ export function ReportDashboard({
   const full = report.property?.formattedAddress ?? report.inputAddress;
   const [street, ...rest] = full.split(",").map((s) => s.trim());
   const place = rest.filter((s) => s !== "Canada").join(", ");
-  const mapsUrl = reportMapsUrl(report);
+  // A share link opens the listing the agent gave; otherwise Google Maps.
+  const addressLink = listingUrl
+    ? { href: listingUrl, label: "Open the listing", sr: "opens the listing" }
+    : { href: reportMapsUrl(report), label: "Open in Google Maps", sr: "opens Google Maps" };
 
   const tabState = (kinds: readonly JobKind[]) => {
     const states = kinds.map((k) => getJob(report, k));
@@ -375,17 +378,17 @@ export function ReportDashboard({
             ) : (
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-center gap-2.5">
-                  {/* Opens the address in Google Maps. */}
+                  {/* Opens the listing (share links) or Google Maps. */}
                   <h1 className="min-w-0 truncate text-2xl font-semibold tracking-tight sm:text-3xl">
                     <a
-                      href={mapsUrl}
+                      href={addressLink.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      title="Open in Google Maps"
+                      title={addressLink.label}
                       className="underline-offset-4 decoration-foreground/30 transition-colors hover:underline focus-visible:underline focus-visible:outline-none"
                     >
                       {street}
-                      <span className="sr-only"> (opens Google Maps)</span>
+                      <span className="sr-only"> ({addressLink.sr})</span>
                     </a>
                   </h1>
                   {/* The agent's private note: never on a shared link. */}

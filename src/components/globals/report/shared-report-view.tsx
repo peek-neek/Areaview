@@ -22,6 +22,7 @@ export function SharedReportView({
   branding,
   travelMode,
   tabs,
+  listingUrl,
   locked,
   lockedScores,
 }: {
@@ -31,6 +32,8 @@ export function SharedReportView({
   travelMode: TravelMode;
   /** The tabs the agent chose to share. */
   tabs: ShareableTab[];
+  /** The listing page the agent gave; the address opens it (else Google Maps). */
+  listingUrl: string | null;
   /** Shared tabs held back until the visitor confirms their contact. */
   locked: ShareableTab[];
   /** The locked tabs' scores, shown as a teaser. */
@@ -53,7 +56,16 @@ export function SharedReportView({
 
   return (
     <TravelModeProvider mode={travelMode}>
-      <ReportAccessProvider value={{ readOnly: true, branding, tabs, locked, lockedScores: lockedScores ?? undefined }}>
+      <ReportAccessProvider
+        value={{
+          readOnly: true,
+          branding,
+          tabs,
+          listingUrl: listingUrl ?? undefined,
+          locked,
+          lockedScores: lockedScores ?? undefined,
+        }}
+      >
         <div className="mx-auto w-full max-w-[90rem]">
           <ReportDashboard report={data} />
         </div>

@@ -177,6 +177,7 @@ async function SharedReportLoader({
       branding={branding}
       travelMode={travelMode}
       tabs={access.tabs}
+      listingUrl={access.listingUrl}
       locked={locked}
       lockedScores={scores}
     />
