@@ -3,6 +3,7 @@
 import {
   BathIcon,
   BedDoubleIcon,
+  GaugeIcon,
   HouseIcon,
   MapPinIcon,
   TagIcon,
@@ -10,6 +11,7 @@ import {
 import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import { AMENITY_ICONS } from "@/components/globals/report/amenity-icons";
+import { IconTile } from "@/components/globals/report/icon-tile";
 import { MARKET_LEVELS } from "@/lib/market-score";
 import { AMENITY_CATEGORIES } from "@/lib/report-sections";
 import { SampleMap } from "./sample-map";
@@ -65,7 +67,7 @@ export function HeroVisual() {
         initial={reduce ? false : { opacity: 0, y: 32 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.9, delay: 0.35, ease: EASE }}
-        className="relative z-10 mx-3 -mt-28 border border-foreground/10 bg-card shadow-[0_30px_60px_-30px_rgb(0_0_0/0.45)] sm:mx-6 sm:-mt-40 lg:absolute lg:inset-x-auto lg:bottom-10 lg:left-0 lg:mx-0 lg:mt-0 lg:w-[86%]"
+        className="relative z-10 mx-3 -mt-28 bg-card shadow-[0_2px_4px_rgb(0_0_0/0.04),0_30px_60px_-24px_rgb(0_0_0/0.35)] ring-1 ring-foreground/[0.06] sm:mx-6 sm:-mt-40 lg:absolute lg:inset-x-auto lg:bottom-10 lg:left-0 lg:mx-0 lg:mt-0 lg:w-[86%]"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
           <div className="min-w-0">
@@ -107,11 +109,17 @@ export function HeroVisual() {
           <div className="flex flex-col gap-3 p-4">
             {/* Sell / rent ease */}
             <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-[11px] font-medium tracking-wide text-foreground/50 uppercase">
-                  Sell / rent / buy
-                </p>
-                <p className="text-sm font-semibold">{level.label}, 4 of 5</p>
+              <div className="flex items-center gap-2.5">
+                <IconTile icon={GaugeIcon} accent={level.color} />
+                <div>
+                  <p
+                    className="text-xs font-semibold"
+                    style={{ color: level.color }}
+                  >
+                    Sell / rent / buy
+                  </p>
+                  <p className="text-sm font-semibold">{level.label}, 4 of 5</p>
+                </div>
               </div>
               <div className="flex gap-0.5" aria-hidden>
                 {[1, 2, 3, 4, 5].map((l) => (
@@ -145,11 +153,7 @@ export function HeroVisual() {
                     key={p.category}
                     className="flex items-center gap-2.5 py-2 text-sm"
                   >
-                    <Icon
-                      aria-hidden
-                      className="size-4 shrink-0"
-                      style={{ color: COLOR[p.category] }}
-                    />
+                    <IconTile icon={Icon} accent={COLOR[p.category]} size="sm" />
                     <span className="min-w-0 flex-1 truncate">{p.name}</span>
                     <span className="flex items-baseline gap-1 font-semibold">
                       <Rolling value={p.minutes[mode]} />

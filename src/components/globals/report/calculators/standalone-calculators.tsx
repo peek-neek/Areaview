@@ -6,6 +6,8 @@ import {
   type SavedCalculators,
   savedCalculatorsSchema,
 } from "@/lib/finance/scenario";
+import type { Province } from "@/lib/finance/provinces";
+import { CalcFitContext } from "./calc-ui";
 import { type CalculatorId, CalculatorsTab } from "./calculators-tab";
 import { FadeIn } from "@/components/globals/fade-in";
 
@@ -33,9 +35,15 @@ const subscribe = () => () => {};
  */
 export function StandaloneCalculators({
   initialCalculator,
+  place,
+  fit = false,
 }: {
   /** The calculator shown first; the full set stays one click away. */
   initialCalculator?: CalculatorId;
+  /** Opens on this province (and Toronto or Montréal), over saved figures. */
+  place?: { province: Province; city?: "toronto" | "montreal" };
+  /** Inputs and results on one screen (the free calculator pages). */
+  fit?: boolean;
 } = {}) {
   const inBrowser = useSyncExternalStore(
     subscribe,
@@ -43,9 +51,20 @@ export function StandaloneCalculators({
     () => false,
   );
   // Read once; CalculatorsTab only uses `saved` for its first state.
-  const [saved] = useState(() =>
-    typeof window === "undefined" ? null : readStored(),
-  );
+  const [saved] = useState(() => {
+    const stored = typeof window === "undefined" ? null : readStored();
+    if (!place) return stored;
+    // A province page: its place wins over whatever was saved last.
+    return {
+      ...stored,
+      purchase: {
+        ...stored?.purchase,
+        province: place.province,
+        toronto: place.city === "toronto",
+        montreal: place.city === "montreal",
+      },
+    } satisfies SavedCalculators;
+  });
   // The calculators' measured height at each breakpoint (stacked on
   // phones, two columns from lg), so the page doesn't jump on mount.
   if (!inBrowser) {
@@ -55,6 +74,7 @@ export function StandaloneCalculators({
   }
   return (
     <FadeIn>
+      <CalcFitContext.Provider value={fit}>
       <CalculatorsTab
         storageKey={STORAGE_KEY}
         listPrice={null}
@@ -64,6 +84,7 @@ export function StandaloneCalculators({
         saved={saved}
         initialCalculator={initialCalculator}
       />
+      </CalcFitContext.Provider>
     </FadeIn>
   );
 }

@@ -1,4 +1,5 @@
-import * as motion from "motion/react-client";
+import { CircleHelpIcon } from "lucide-react";
+import { cn } from "cn";
 import {
   Accordion,
   AccordionContent,
@@ -6,9 +7,14 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { faqs } from "@/components/globals/homepage/content";
+import { SECTION_ACCENT } from "@/components/globals/report/section-theme";
+import { WIDGET } from "@/components/globals/report/widget-styles";
+import { BAND, SectionHead } from "./section-head";
 
-const EASE = [0.16, 1, 0.3, 1] as const;
-
+/**
+ * Questions and answers. Every answer stays in the page while closed, so
+ * search engines read it (the pages' FAQPage data repeats the same text).
+ */
 export function Faq({
   items = faqs,
   title = "Questions agents ask us.",
@@ -17,29 +23,26 @@ export function Faq({
   title?: string;
 } = {}) {
   return (
-    <section
-      id="faq"
-      aria-labelledby="faq-title"
-      className="border-t bg-card py-20 sm:py-28"
-    >
+    <section id="faq" aria-labelledby="faq-title" className={BAND.muted}>
       <div className="mx-auto grid max-w-7xl gap-12 px-5 sm:px-8 lg:grid-cols-12">
-        <motion.h2
+        <SectionHead
           id="faq-title"
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.5 }}
-          transition={{ duration: 0.8, ease: EASE }}
-          className="text-[clamp(1.9rem,3.4vw,2.9rem)] leading-[1.08] font-semibold tracking-tight text-balance lg:col-span-4"
-        >
-          {title}
-        </motion.h2>
-        <Accordion className="border-t lg:col-span-8">
+          icon={CircleHelpIcon}
+          accent={SECTION_ACCENT.overview}
+          eyebrow="FAQ"
+          title={title}
+          className="lg:col-span-4 lg:self-start lg:sticky lg:top-24"
+        />
+        <Accordion className={cn(WIDGET, "px-5 sm:px-7 lg:col-span-8")}>
           {items.map((faq) => (
-            <AccordionItem key={faq.q} className="border-b">
-              <AccordionTrigger className="py-6 text-base font-medium hover:no-underline sm:text-lg">
+            <AccordionItem key={faq.q} className="border-b last:border-b-0">
+              <AccordionTrigger className="py-5 text-base font-semibold hover:no-underline sm:text-[17px]">
                 {faq.q}
               </AccordionTrigger>
-              <AccordionContent className="pb-6 text-base leading-relaxed text-foreground/65">
+              <AccordionContent
+                hiddenUntilFound
+                className="pb-5 text-base leading-relaxed text-foreground/65"
+              >
                 <p>{faq.a}</p>
               </AccordionContent>
             </AccordionItem>

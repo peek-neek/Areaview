@@ -22,6 +22,9 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "cn";
+import { IconTile } from "@/components/globals/report/icon-tile";
+import { SECTION_ACCENT } from "@/components/globals/report/section-theme";
+import { WIDGET } from "@/components/globals/report/widget-styles";
 import { EASE } from "./shared";
 
 export type ExplorerChapter = {
@@ -47,6 +50,23 @@ const ICONS: Record<string, LucideIcon> = {
   share: Link2Icon,
   chat: MessageSquareTextIcon,
   compare: ArrowLeftRightIcon,
+};
+
+/** Each feature in its report section's colour (the same as in the app). */
+const ACCENTS: Record<string, string> = {
+  amenities: SECTION_ACCENT.amenities,
+  commute: SECTION_ACCENT.commute,
+  schools: SECTION_ACCENT.schools,
+  safety: SECTION_ACCENT.safety,
+  score: SECTION_ACCENT.overview,
+  marketing: SECTION_ACCENT.marketing,
+  video: SECTION_ACCENT.video,
+  playbook: SECTION_ACCENT.playbook,
+  calculators: SECTION_ACCENT.calculators,
+  pdf: SECTION_ACCENT.neighbourhood,
+  share: SECTION_ACCENT.leads,
+  chat: SECTION_ACCENT.upside,
+  compare: SECTION_ACCENT.commute,
 };
 
 /** The order agents work in: learn the area, market it, then present it. */
@@ -87,16 +107,19 @@ export function FeatureExplorer({ chapters }: { chapters: ExplorerChapter[] }) {
       orientation="vertical"
       className="grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-12"
     >
-      {/* The list: a sticky column on desktop, a scrolling row on phones */}
-      <div className="-mx-5 overflow-x-auto px-5 sm:-mx-8 sm:px-8 lg:sticky lg:top-24 lg:mx-0 lg:self-start lg:overflow-visible lg:px-0">
+      {/* The list: a sticky card on desktop, a scrolling row on phones */}
+      <div className="-mx-5 overflow-x-auto px-5 py-1 sm:-mx-8 sm:px-8 lg:sticky lg:top-24 lg:mx-0 lg:self-start lg:overflow-visible lg:px-0 lg:py-0">
         <TabsList
           variant="line"
           aria-label="Report features"
-          className="flex h-auto! w-max flex-row! items-stretch gap-1 p-0 lg:w-full lg:flex-col! lg:gap-0"
+          className={cn(
+            "flex h-auto! w-max flex-row! items-stretch gap-2 p-0 lg:w-full lg:flex-col! lg:gap-0 lg:p-2",
+            "lg:bg-card lg:shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-14px_rgb(0_0_0/0.16)] lg:ring-1 lg:ring-foreground/[0.045] dark:lg:ring-foreground/[0.08]",
+          )}
         >
           {GROUPS.map((g) => (
-            <div key={g.label} className="contents lg:block lg:pb-4">
-              <p className="hidden px-3 pb-1.5 text-xs font-medium text-foreground/45 lg:block">
+            <div key={g.label} className="contents lg:block lg:pb-2 lg:last:pb-0">
+              <p className="hidden px-2 pt-2 pb-1.5 text-xs font-medium text-foreground/45 lg:block">
                 {g.label}
               </p>
               {g.ids
@@ -108,12 +131,13 @@ export function FeatureExplorer({ chapters }: { chapters: ExplorerChapter[] }) {
                       key={id}
                       value={id}
                       className={cn(
-                        "h-10 shrink-0 justify-start gap-2.5 rounded-none border border-border! bg-card px-3 text-sm font-normal text-foreground/65 after:hidden lg:w-full lg:border-0! lg:bg-transparent",
+                        WIDGET,
+                        "h-11 shrink-0 justify-start gap-2.5 rounded-none px-2.5 text-sm font-normal text-foreground/70 after:hidden lg:w-full lg:bg-transparent lg:shadow-none lg:ring-0",
                         // ! beats the line variant's own active styles.
-                        "data-active:border-foreground! data-active:bg-foreground! data-active:text-background! lg:data-active:bg-card! lg:data-active:font-medium lg:data-active:text-foreground! lg:data-active:shadow-[inset_3px_0_0_var(--color-primary)]!",
+                        "hover:text-foreground data-active:font-semibold data-active:text-foreground! data-active:ring-foreground/25 lg:data-active:bg-muted!",
                       )}
                     >
-                      <Icon aria-hidden className="size-4 opacity-70" />
+                      <IconTile icon={Icon} accent={ACCENTS[id] ?? SECTION_ACCENT.overview} size="sm" />
                       {byId.get(id)!.name}
                     </TabsTrigger>
                   );
@@ -135,13 +159,26 @@ export function FeatureExplorer({ chapters }: { chapters: ExplorerChapter[] }) {
                     initial={reduce ? false : { opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.35, ease: EASE }}
-                    className="grid gap-8"
+                    className={cn(WIDGET, "grid gap-8 p-5 sm:p-8")}
                   >
                     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-10">
-                      <h3 className="text-[clamp(1.6rem,2.6vw,2.25rem)] leading-[1.1] font-semibold tracking-tight text-balance">
-                        {c.title}
-                      </h3>
-                      <p className="leading-relaxed text-foreground/70 text-pretty lg:pt-1">
+                      <div>
+                        <p
+                          className="mb-4 flex items-center gap-2 text-[13px] font-semibold"
+                          style={{ color: ACCENTS[id] ?? SECTION_ACCENT.overview }}
+                        >
+                          <IconTile
+                            icon={ICONS[id] ?? GaugeIcon}
+                            accent={ACCENTS[id] ?? SECTION_ACCENT.overview}
+                            size="sm"
+                          />
+                          {c.name}
+                        </p>
+                        <h3 className="text-[clamp(1.6rem,2.6vw,2.25rem)] leading-[1.1] font-semibold tracking-tight text-balance">
+                          {c.title}
+                        </h3>
+                      </div>
+                      <p className="leading-relaxed text-foreground/70 text-pretty lg:pt-10">
                         {c.body}
                       </p>
                     </div>
@@ -158,7 +195,7 @@ export function FeatureExplorer({ chapters }: { chapters: ExplorerChapter[] }) {
                       <Button
                         variant="outline"
                         onClick={() => setActive(next)}
-                        className="group h-10 gap-2 rounded-none bg-card px-4"
+                        className="group h-10 gap-2 px-4"
                       >
                         Next: {byId.get(next)!.name}
                         <ArrowRightIcon
@@ -175,6 +212,13 @@ export function FeatureExplorer({ chapters }: { chapters: ExplorerChapter[] }) {
                 <div className="sr-only">
                   <h3>{c.title}</h3>
                   <p>{c.body}</p>
+                  <ul>
+                    {c.points.map((p) => (
+                      <li key={p.lead}>
+                        {p.lead}: {p.text}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
             </TabsContent>

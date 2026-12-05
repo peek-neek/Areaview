@@ -16,6 +16,8 @@ import {
   SelectField,
   StatGrid,
   money,
+  FitColumn,
+  useCalcFit,
 } from "./calc-ui";
 import type { RentalState } from "./calculators-tab";
 
@@ -35,6 +37,7 @@ export function RentalCalculator({
   const r = rentalAnalysis({ ...state, province });
   const positive = r.cashFlow >= 0;
 
+  const fit = useCalcFit();
   return (
     <CalcLayout
       inputs={
@@ -154,9 +157,17 @@ export function RentalCalculator({
             label="Monthly cash flow"
             value={`${positive ? "" : "−"}${money(Math.abs(r.cashFlowMonthly))}`}
             tone={positive ? "good" : "bad"}
-            caption={`After the mortgage (${money(r.mortgageMonthly)}/month) and all operating costs.`}
+            caption={
+              <>
+                After the mortgage ({money(r.mortgageMonthly)}/month) and all
+                operating costs.
+                {fit && !positive && r.breakEvenRent != null
+                  ? ` It breaks even at about ${money(r.breakEvenRent)} a month in rent.`
+                  : ""}
+              </>
+            }
           />
-          {!positive && r.breakEvenRent != null ? (
+          {!fit && !positive && r.breakEvenRent != null ? (
             <Notice tone="warn">
               It breaks even at about {money(r.breakEvenRent)} a month in rent.
             </Notice>
@@ -249,6 +260,7 @@ export function RentalCalculator({
               total={{ label: "Cash flow", value: money(r.cashFlow) }}
             />
           </Panel>
+          <FitColumn>
           <Panel title="Wealth built in year one" icon={BuildingIcon}>
             <Breakdown
               rows={[
@@ -276,6 +288,7 @@ export function RentalCalculator({
               : "Rent increase rules vary by province; check the local residential tenancy rules. "}
             Rental income is taxable.
           </Notice>
+          </FitColumn>
         </>
       }
     />

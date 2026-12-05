@@ -1,5 +1,7 @@
-import * as motion from "motion/react-client";
+import { LayoutDashboardIcon } from "lucide-react";
+import { SECTION_ACCENT } from "@/components/globals/report/section-theme";
 import { FeatureExplorer } from "./feature-explorer";
+import { BAND, SectionHead } from "./section-head";
 import { AmenitiesVisual } from "./visuals/amenities-visual";
 import { CalculatorVisual } from "./visuals/calculator-visual";
 import { ChatVisual } from "./visuals/chat-visual";
@@ -13,8 +15,6 @@ import { SchoolsVisual } from "./visuals/schools-visual";
 import { ScoreVisual } from "./visuals/score-visual";
 import { ShareVisual } from "./visuals/share-visual";
 import { VideoVisual } from "./visuals/video-visual";
-
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 const CHAPTERS = [
   {
@@ -288,22 +288,21 @@ const CHAPTERS = [
 
 export function Features() {
   return (
-    <section id="features" aria-labelledby="features-title" className="py-20 sm:py-28">
+    <section id="features" aria-labelledby="features-title" className={BAND.plain}>
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <div className="grid gap-6 pb-12 lg:grid-cols-12 lg:items-end lg:pb-16">
-          <motion.h2
+        <div className="grid gap-6 pb-12 lg:grid-cols-12 lg:items-end lg:pb-14">
+          <SectionHead
             id="features-title"
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.5 }}
-            transition={{ duration: 0.8, ease: EASE }}
-            className="text-[clamp(1.9rem,3.6vw,3.1rem)] leading-[1.06] font-semibold tracking-tight text-balance lg:col-span-7"
-          >
-            Everything you&apos;d research yourself, done before you arrive.
-          </motion.h2>
+            icon={LayoutDashboardIcon}
+            accent={SECTION_ACCENT.overview}
+            eyebrow="What's in a neighbourhood report"
+            title="Everything you'd research yourself, done before you arrive."
+            className="lg:col-span-7"
+          />
           <p className="max-w-md leading-relaxed text-foreground/65 text-pretty lg:col-span-5 lg:justify-self-end">
-            Thirteen parts to every report. Pick one to see it working on a
-            sample home in Oakville.
+            Thirteen parts to every property report, from amenities and
+            schools to MLS copy and a branded PDF. Pick one to see it working
+            on a sample home in Oakville.
           </p>
         </div>
         <FeatureExplorer chapters={CHAPTERS} />

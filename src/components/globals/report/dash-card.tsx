@@ -11,7 +11,7 @@ import { createContext, useContext } from "react";
 import { ModeSwap } from "@/components/globals/travel-mode";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SECTION_ACCENT, tint } from "./section-theme";
+import { SECTION_ACCENT } from "./section-theme";
 import { WIDGET } from "./widget-styles";
 
 /**
@@ -22,40 +22,8 @@ export const SectionAccentContext = createContext<string>(
   SECTION_ACCENT.overview,
 );
 
-/** An icon on a square tinted with its colour: how sections are recognised. */
-export function IconTile({
-  icon: Icon,
-  accent,
-  size = "md",
-  solid,
-  className,
-}: {
-  icon: LucideIcon;
-  accent: string;
-  size?: "sm" | "md" | "lg";
-  /** White icon on the full colour (on coloured backgrounds). */
-  solid?: boolean;
-  className?: string;
-}) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "grid shrink-0 place-items-center",
-        size === "sm" && "size-6 [&_svg]:size-3.5",
-        size === "md" && "size-7 [&_svg]:size-4",
-        size === "lg" && "size-10 [&_svg]:size-5",
-        className,
-      )}
-      style={{
-        backgroundColor: solid ? "rgb(255 255 255 / 0.2)" : tint(accent, 13),
-        color: solid ? "#fff" : accent,
-      }}
-    >
-      <Icon />
-    </span>
-  );
-}
+export { IconTile } from "./icon-tile";
+import { IconTile } from "./icon-tile";
 
 // Apple-widget style (square corners): no outlines, a soft lift, a coloured
 // label, one big number, a short caption and an optional micro-visual.

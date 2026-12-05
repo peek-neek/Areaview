@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { LineChartIcon } from "lucide-react";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import {
@@ -20,6 +21,7 @@ import {
   SelectField,
   StatGrid,
   money,
+  useCalcFit,
 } from "./calc-ui";
 import type { PurchaseState, RentVsBuyState } from "./calculators-tab";
 
@@ -45,6 +47,7 @@ export function RentVsBuyCalculator({
   listPrice: number | null;
   onUseListPrice: () => void;
 }) {
+  const fit = useCalcFit();
   const r = rentVsBuy({
     price: purchase.price,
     downPayment: purchase.downPayment,
@@ -190,10 +193,14 @@ export function RentVsBuyCalculator({
               { label: "Home value at the end", value: money(r.homeValue) },
             ]}
           />
-          <Panel title="Net worth, year by year" icon={LineChartIcon}>
+          <Panel
+            title="Net worth, year by year"
+            icon={LineChartIcon}
+            className="col-span-full"
+          >
             <ChartContainer
               config={chartConfig}
-              className="aspect-auto h-64 w-full"
+              className={cn("aspect-auto h-64 w-full", fit && "lg:h-44 lg:[@media(max-height:50rem)]:h-36")}
             >
               <LineChart data={chart} margin={{ left: 4, right: 8, top: 8 }}>
                 <CartesianGrid vertical={false} />
@@ -249,10 +256,18 @@ export function RentVsBuyCalculator({
             </ChartContainer>
             <div className="mt-2 flex gap-4 text-xs text-foreground/60">
               <span className="flex items-center gap-1.5">
-                <span className="h-0.5 w-4 bg-foreground" /> Buying
+                <span
+                  className="h-0.5 w-4"
+                  style={{ backgroundColor: chartConfig.buy.color }}
+                />{" "}
+                Buying
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="h-0.5 w-4 bg-primary" /> Renting
+                <span
+                  className="h-0.5 w-4"
+                  style={{ backgroundColor: chartConfig.rent.color }}
+                />{" "}
+                Renting
               </span>
             </div>
           </Panel>

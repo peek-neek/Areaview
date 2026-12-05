@@ -27,7 +27,11 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { CalcAccentContext, CalcToolbarContext } from "./calc-ui";
+import {
+  CalcAccentContext,
+  CalcTitleContext,
+  CalcToolbarContext,
+} from "./calc-ui";
 import { CalcExportButton } from "./calc-export";
 import { roundTo } from "@/lib/finance/defaults";
 import { minDownPayment } from "@/lib/finance/mortgage";
@@ -410,7 +414,7 @@ export function CalculatorsTab({
     },
   };
   const current = ALL.find((c) => c.id === active)!;
-  // Icon buttons in the "Your numbers" header: saved state, download, reset.
+  // Icon buttons in the inputs card's header: saved state, download, reset.
   const savedLabel = saving
     ? "Saving…"
     : reportId
@@ -544,6 +548,7 @@ export function CalculatorsTab({
       <div ref={captureRef}>
         <CalcToolbarContext.Provider value={toolbar}>
           <CalcAccentContext.Provider value={current.color}>
+          <CalcTitleContext.Provider value={current}>
             {active === "payment" && (
               <MortgageCalculator
                 state={purchase}
@@ -650,6 +655,7 @@ export function CalculatorsTab({
                 {...priceProps}
               />
             )}
+          </CalcTitleContext.Provider>
           </CalcAccentContext.Provider>
         </CalcToolbarContext.Provider>
       </div>

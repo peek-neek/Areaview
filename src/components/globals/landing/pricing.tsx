@@ -1,10 +1,21 @@
 "use client";
 
-import { CheckIcon, MinusIcon } from "lucide-react";
+import {
+  CalculatorIcon,
+  CheckIcon,
+  type LucideIcon,
+  MapIcon,
+  MegaphoneIcon,
+  MessageSquareTextIcon,
+  MinusIcon,
+  SparklesIcon,
+  WalletCardsIcon,
+} from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { cn } from "cn";
 import { Fragment, useId, useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -16,6 +27,10 @@ import {
 } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { pricingPlans as PLANS } from "@/components/globals/homepage/content";
+import { IconTile } from "@/components/globals/report/icon-tile";
+import { SECTION_ACCENT } from "@/components/globals/report/section-theme";
+import { WIDGET } from "@/components/globals/report/widget-styles";
+import { BAND, SectionHead } from "./section-head";
 import { EASE, Rolling } from "./shared";
 
 type Billing = "monthly" | "annual";
@@ -88,6 +103,19 @@ const FEATURES: { group: string; rows: [string, Cell, Cell, Cell][] }[] = [
   },
 ];
 
+const GROUP_ICONS: Record<string, LucideIcon> = {
+  "Reports and chat": MessageSquareTextIcon,
+  "The report": MapIcon,
+  Marketing: MegaphoneIcon,
+  Tools: CalculatorIcon,
+};
+const GROUP_ACCENTS: Record<string, string> = {
+  "Reports and chat": SECTION_ACCENT.overview,
+  "The report": SECTION_ACCENT.amenities,
+  Marketing: SECTION_ACCENT.marketing,
+  Tools: SECTION_ACCENT.calculators,
+};
+
 function Mark({ value }: { value: Cell }) {
   if (typeof value === "string")
     return <span className="text-sm font-medium">{value}</span>;
@@ -109,30 +137,24 @@ export function Pricing() {
     <section
       id="pricing"
       aria-labelledby="pricing-title"
-      className="py-20 sm:py-28"
+      className={BAND.plain}
     >
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-2xl">
-            <h2
-              id="pricing-title"
-              className="text-[clamp(1.9rem,3.4vw,2.9rem)] leading-[1.08] font-semibold tracking-tight text-balance"
-            >
-              Less than the cost of one listing photo shoot.
-            </h2>
-            <p className="mt-4 text-lg leading-relaxed text-foreground/65 text-pretty">
-              Start free with one full report, no card needed. Plans add monthly
-              reports and AI chat, and your first payment is 20% off, applied
-              automatically at checkout. Prices in Canadian dollars, plus
-              applicable sales tax. Cancel anytime.
-            </p>
-          </div>
+          <SectionHead
+            id="pricing-title"
+            icon={WalletCardsIcon}
+            accent={SECTION_ACCENT.overview}
+            eyebrow="Pricing"
+            title="Less than the cost of one listing photo shoot."
+            lede="Start free with one full report, no card needed. Plans add monthly reports and AI chat, and your first payment is 20% off, applied automatically at checkout. Prices in Canadian dollars, plus applicable sales tax. Cancel anytime."
+          />
           <ToggleGroup
             aria-label="Billing period"
             value={[billing]}
             onValueChange={(v) => v[0] && setBilling(v[0] as Billing)}
             spacing={0}
-            className="border bg-card p-0.5"
+            className={cn(WIDGET, "shrink-0 p-0.5")}
           >
             {(
               [
@@ -168,7 +190,7 @@ export function Pricing() {
         </div>
 
         {/* The three plans, side by side */}
-        <div className="mt-12 grid border-y md:grid-cols-3 md:divide-x">
+        <div className="mt-12 grid gap-4 md:grid-cols-3">
           {PLANS.map((p, i) => (
             <motion.div
               key={p.id}
@@ -177,16 +199,18 @@ export function Pricing() {
               viewport={{ once: true, amount: 0.4 }}
               transition={{ duration: 0.7, delay: i * 0.1, ease: EASE }}
               className={cn(
-                "relative py-10 md:px-10 md:first:pl-0 md:last:pr-0",
-                i > 0 && "border-t md:border-t-0",
+                WIDGET,
+                "relative flex flex-col p-6 sm:p-8",
+                p.highlight && "ring-2 ring-primary dark:ring-primary",
               )}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <h3 className="text-xl font-semibold">{p.name}</h3>
                 {p.highlight && (
-                  <span className="bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
+                  <Badge className="gap-1">
+                    <SparklesIcon data-icon="inline-start" />
                     Most agents choose this
-                  </span>
+                  </Badge>
                 )}
               </div>
               <p className="mt-1.5 text-foreground/60">{p.for}</p>
@@ -211,7 +235,7 @@ export function Pricing() {
                   </span>
                 )}
               </p>
-              <p className="mt-2 text-sm text-foreground/55">
+              <p className="mt-2 mb-8 text-sm text-foreground/55">
                 {p.id === "basic"
                   ? `${p.reports} full report and ${p.chat} chat messages, once · no card needed`
                   : `${p.reports} new reports and ${p.chat} chat messages a month · extra reports C$15`}
@@ -231,7 +255,7 @@ export function Pricing() {
                   />
                 }
                 variant={p.highlight ? "default" : "outline"}
-                className="mt-8 h-12 w-full px-6 text-base sm:w-auto"
+                className="mt-auto h-12 w-full px-6 text-base"
               >
                 {p.id === "basic" ? "Start free" : `Choose ${p.name}`}
               </Button>
@@ -240,7 +264,7 @@ export function Pricing() {
         </div>
 
         {/* Everything each plan includes */}
-        <div className="mt-12 overflow-x-auto">
+        <div className={cn(WIDGET, "mt-4 overflow-x-auto px-2 pb-2 sm:px-4")}>
           <Table className="min-w-[42rem]">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
@@ -258,9 +282,12 @@ export function Pricing() {
                   <TableRow className="hover:bg-transparent">
                     <TableCell
                       colSpan={4}
-                      className="pt-8 text-xs font-medium tracking-[0.14em] text-foreground/50 uppercase"
+                      className="pt-8 text-[13px] font-semibold text-foreground/55"
                     >
-                      {g.group}
+                      <span className="flex items-center gap-2">
+                        <IconTile icon={GROUP_ICONS[g.group]} accent={GROUP_ACCENTS[g.group]} size="sm" />
+                        {g.group}
+                      </span>
                     </TableCell>
                   </TableRow>
                   {g.rows.map(([label, basic, starter, pro]) => (

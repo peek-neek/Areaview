@@ -128,7 +128,11 @@ export function PrepaymentCalculator({
               },
             ]}
           />
-          <Panel title="Balance over time" icon={TrendingDownIcon}>
+          <Panel
+            title="Balance over time"
+            icon={TrendingDownIcon}
+            className="col-span-full"
+          >
             <ChartContainer
               config={chartConfig}
               className="aspect-auto h-64 w-full"

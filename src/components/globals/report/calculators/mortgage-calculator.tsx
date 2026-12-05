@@ -3,6 +3,7 @@
 import { PROVINCE_NAMES } from "@/lib/finance/provinces";
 import { BarChart3Icon, PieChartIcon, ReceiptIcon } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import {
   type ChartConfig,
@@ -34,6 +35,7 @@ import {
   StatGrid,
   SwitchField,
   money,
+  useCalcFit,
   years,
 } from "./calc-ui";
 import type { PurchaseState } from "./calculators-tab";
@@ -89,6 +91,7 @@ export function MortgageCalculator({
     !state.newBuild;
   const loan =
     Math.max(0, price - downPayment) + (ins.available ? ins.premium : 0);
+  const fit = useCalcFit();
   const run = amortize({
     principal: loan,
     annualRate: rate,
@@ -279,6 +282,25 @@ export function MortgageCalculator({
               },
             ]}
           />
+          {fit ? (
+            // One line on the free page, so the charts sit side by side.
+            <Notice>
+              {ins.required && ins.available ? (
+                <>
+                  Mortgage insurance: {money(ins.premium)} ({pct(ins.rate)} of
+                  the loan) is added to the mortgage
+                  {ins.pst > 0
+                    ? `, plus ${money(ins.pst)} ${PROVINCE_NAMES[state.province]} tax paid at closing`
+                    : ""}
+                  .
+                </>
+              ) : ins.required ? (
+                "Mortgage insurance isn't available here; at least 20% down is needed."
+              ) : (
+                "No mortgage insurance needed: the down payment is 20% or more."
+              )}
+            </Notice>
+          ) : (
           <Panel title="Mortgage insurance" icon={ReceiptIcon}>
             {ins.required && ins.available ? (
               <Breakdown
@@ -310,6 +332,7 @@ export function MortgageCalculator({
               </p>
             )}
           </Panel>
+          )}
           <Panel title="Where every dollar goes" icon={PieChartIcon}>
             <SplitBar
               segments={[
@@ -344,7 +367,7 @@ export function MortgageCalculator({
             </div>
             <ChartContainer
               config={chartConfig}
-              className="aspect-auto h-64 w-full"
+              className={cn("aspect-auto h-64 w-full", fit && "lg:h-40 lg:[@media(max-height:50rem)]:h-36")}
             >
               <BarChart data={chart} margin={{ left: 4, right: 4, top: 4 }}>
                 <CartesianGrid vertical={false} />

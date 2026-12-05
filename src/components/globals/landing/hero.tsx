@@ -1,4 +1,7 @@
+import { MapPinnedIcon } from "lucide-react";
 import * as motion from "motion/react-client";
+import { IconTile } from "@/components/globals/report/icon-tile";
+import { SECTION_ACCENT } from "@/components/globals/report/section-theme";
 import { AddressSearch } from "@/components/globals/homepage/address-search";
 import { HeroVisual } from "./hero-visual";
 
@@ -14,23 +17,26 @@ export function Hero() {
   return (
     <section
       aria-labelledby="hero-title"
-      className="mx-auto grid max-w-7xl items-center gap-12 px-5 pt-6 pb-16 sm:px-8 lg:grid-cols-12 lg:gap-8 lg:pt-10 lg:pb-24"
+      className="mx-auto grid max-w-7xl items-center gap-12 px-5 pt-6 pb-12 sm:px-8 lg:grid-cols-12 lg:gap-8 lg:pt-10 lg:pb-16"
     >
       <div className="lg:col-span-5">
-        <motion.p
-          {...line(0)}
-          className="flex items-center gap-2 text-xs font-medium tracking-[0.14em] text-foreground/55 uppercase"
-        >
-          <span className="h-px w-8 bg-primary" />
-          For Canadian realtors and agents
-        </motion.p>
+        {/* The keywords lead the h1 (what people search for); the hook is
+            what they remember. */}
         <h1
           id="hero-title"
-          className="mt-6 text-[clamp(2.5rem,5.2vw,4.4rem)] leading-[0.98] font-semibold tracking-tighter text-balance"
+          className="text-[clamp(2.5rem,5.2vw,4.4rem)] leading-[0.98] font-semibold tracking-tighter text-balance"
         >
+          <motion.span
+            {...line(0)}
+            className="mb-6 flex items-center gap-2 text-[13px] leading-none font-semibold tracking-normal text-primary"
+          >
+            <IconTile icon={MapPinnedIcon} accent={SECTION_ACCENT.overview} size="sm" />
+            Neighbourhood reports for Canadian realtors
+          </motion.span>
+          <span className="sr-only">: </span>
           <motion.span {...line(0.08)} className="block">
             Is this property
-          </motion.span>
+          </motion.span>{" "}
           <motion.span {...line(0.16)} className="block text-primary">
             worth your time?
           </motion.span>
@@ -40,9 +46,9 @@ export function Hero() {
           className="mt-6 max-w-md text-lg leading-relaxed text-foreground/70 text-pretty"
         >
           Type any Canadian address and see how easy or hard it will be to
-          sell, rent or buy there, and exactly why. The neighbourhood
-          research, listing copy, showing prep, a branded PDF and a map video
-          come with it, every figure sourced.
+          sell, rent or buy there, and exactly why. Schools, commute,
+          amenities and safety research, compliant MLS copy, showing prep, a
+          branded PDF and a map video come with it, every figure sourced.
         </motion.p>
         {/* The real composer: signed-out visitors sign in, then land on
             the report for the address they typed. */}

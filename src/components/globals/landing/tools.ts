@@ -21,7 +21,7 @@ export type Tool = {
   faqs: { q: string; a: string }[];
 };
 
-const ESTIMATE =
+export const ESTIMATE =
   "No. The results are estimates from the figures you enter and the published rules, which we last checked on the date shown on this page. Confirm the final numbers with a lawyer, lender or accountant before you rely on them.";
 
 export const TOOLS: Tool[] = [

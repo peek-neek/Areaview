@@ -114,11 +114,20 @@ export function CalcExportButton({
           }
         },
       };
-      const parts = [
-        await domToCanvas(header, options),
-        await domToCanvas(node, options),
-        await domToCanvas(footer, options),
-      ];
+      // Fit-mode panes (a screen tall, scrolling inside) open to their full
+      // height for the picture, so nothing below their fold is cut off.
+      node.setAttribute("data-exporting", "");
+      await nextFrame();
+      let parts: Awaited<ReturnType<typeof domToCanvas>>[];
+      try {
+        parts = [
+          await domToCanvas(header, options),
+          await domToCanvas(node, options),
+          await domToCanvas(footer, options),
+        ];
+      } finally {
+        node.removeAttribute("data-exporting");
+      }
 
       const pad = Math.round(24 * scale);
       const gap = Math.round(16 * scale);

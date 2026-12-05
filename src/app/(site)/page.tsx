@@ -4,6 +4,7 @@ import { Compliance } from "@/components/globals/landing/compliance";
 import { Faq } from "@/components/globals/landing/faq";
 import { Features } from "@/components/globals/landing/features";
 import { FinalCta } from "@/components/globals/landing/final-cta";
+import { FreeTools } from "@/components/globals/landing/free-tools";
 import { Hero } from "@/components/globals/landing/hero";
 import { Homework } from "@/components/globals/landing/homework";
 import { HowItWorks } from "@/components/globals/landing/how-it-works";
@@ -11,19 +12,21 @@ import { Pricing } from "@/components/globals/landing/pricing";
 import { Questions } from "@/components/globals/landing/questions";
 import { Sources } from "@/components/globals/landing/sources";
 
-// The hook first: Google shows roughly the first 60 characters of the title
-// and 155 of the description.
-const title = "Is This Property Worth Your Time? Reports for Canadian Realtors";
+// Google shows roughly the first 60 characters of the title and 155 of the
+// description, so the search terms come first; social cards lead with the
+// hook instead.
+const title = "Neighbourhood Reports for Canadian Realtors";
 const description =
-  "Type any Canadian address and see how easy it will be to sell, rent or buy, with the reasons. Then get neighbourhood research, compliant listing copy, rental and rent vs buy numbers, a branded PDF and a map video in minutes.";
+  "Type any Canadian address for a neighbourhood report in minutes: sell / rent score, schools, commute, safety, compliant MLS copy, calculators and a PDF.";
+const socialTitle = "Is this property worth your time? Neighbourhood reports for Canadian realtors";
 
 export const metadata: Metadata = {
   title: { absolute: `${title} | ${site.name}` },
   description,
   alternates: canadaAlternates("/"),
   // Images come from src/app/opengraph-image.tsx.
-  openGraph: { type: "website", siteName: site.name, locale: "en_CA", title, description, url: "/" },
-  twitter: { card: "summary_large_image", title, description },
+  openGraph: { type: "website", siteName: site.name, locale: "en_CA", title: socialTitle, description, url: "/" },
+  twitter: { card: "summary_large_image", title: socialTitle, description },
 };
 
 const orgId = `${site.url}/#organization`;
@@ -106,6 +109,7 @@ export default function HomePage() {
         <Questions />
         <Homework />
         <Features />
+        <FreeTools />
         <HowItWorks />
         <Compliance />
         <Pricing />

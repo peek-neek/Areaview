@@ -19,6 +19,8 @@ import {
   StatGrid,
   SwitchField,
   money,
+  FitColumn,
+  useCalcFit,
 } from "./calc-ui";
 import type { SellerState } from "./calculators-tab";
 
@@ -48,6 +50,16 @@ export function SellerNetCalculator({
     line("other");
   const breaking = state.monthsLeftInTerm > 0 && !state.portingMortgage;
 
+  const fit = useCalcFit();
+  const note = (
+    <Notice>
+      {breaking
+        ? "Penalties are estimates: lenders calculate the interest rate differential in different ways, so ask for a payout statement. "
+        : ""}
+      A principal residence is normally exempt from capital gains tax;
+      investment properties may owe tax on the gain.
+    </Notice>
+  );
   return (
     <CalcLayout
       inputs={
@@ -217,6 +229,7 @@ export function SellerNetCalculator({
               },
             ]}
           />
+          <FitColumn>
           <Panel title="Where the sale price goes" icon={PieChartIcon}>
             <SplitBar
               total={state.salePrice}
@@ -249,6 +262,8 @@ export function SellerNetCalculator({
               ]}
             />
           </Panel>
+          {fit && note}
+          </FitColumn>
           <Panel title="Net sheet" icon={ReceiptTextIcon}>
             <Breakdown
               rows={[
@@ -272,13 +287,7 @@ export function SellerNetCalculator({
               total={{ label: "Net proceeds", value: money(r.net) }}
             />
           </Panel>
-          <Notice>
-            {breaking
-              ? "Penalties are estimates: lenders calculate the interest rate differential in different ways, so ask for a payout statement. "
-              : ""}
-            A principal residence is normally exempt from capital gains tax;
-            investment properties may owe tax on the gain.
-          </Notice>
+          {!fit && note}
         </>
       }
     />

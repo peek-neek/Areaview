@@ -26,24 +26,31 @@ function Fact({
   icon: Icon,
   label,
   children,
+  unit,
 }: {
   icon: LucideIcon;
   label: string;
   children: React.ReactNode;
+  /** A word after the value ("beds"), quieter than it. */
+  unit?: string;
 }) {
   return (
+    // Plain text, not a box: facts read as a listing line, not as buttons.
     <li
       title={label}
-      className="flex h-9 items-center gap-1.5 border bg-card px-2.5 text-sm font-medium tabular-nums"
+      className="flex h-9 items-center gap-1.5 text-sm font-semibold tabular-nums"
     >
-      <Icon aria-hidden className="size-4 text-foreground/50" />
+      <Icon aria-hidden className="size-4 text-foreground/40" />
       <span className="sr-only">{label}: </span>
       {children}
+      {unit && <span className="font-normal text-foreground/55">{unit}</span>}
     </li>
   );
 }
 
-/** The agent's details about the home, as compact chips, with an editor. */
+const plural = (n: number, word: string) => (n === 1 ? word : `${word}s`);
+
+/** The agent's details about the home, as one listing line, with an editor. */
 export function HomeFacts({
   report,
   listing,
@@ -71,24 +78,31 @@ export function HomeFacts({
       icon: BedDoubleIcon,
       label: "Bedrooms",
       value: String(listing.bedrooms),
+      unit: plural(listing.bedrooms, "bed"),
     },
     listing?.bathrooms != null && {
       icon: BathIcon,
       label: "Bathrooms",
       value: String(listing.bathrooms),
+      unit: plural(listing.bathrooms, "bath"),
     },
     unit && { icon: DoorOpenIcon, label: "Unit", value: `Unit ${unit}` },
-  ].filter(Boolean) as { icon: LucideIcon; label: string; value: string }[];
+  ].filter(Boolean) as {
+    icon: LucideIcon;
+    label: string;
+    value: string;
+    unit?: string;
+  }[];
 
   return (
     <>
       {facts.length > 0 ? (
         <ul
           aria-label="Home details"
-          className="flex flex-wrap items-center gap-1.5"
+          className="flex flex-wrap items-center gap-x-5 gap-y-0"
         >
           {facts.map((f) => (
-            <Fact key={f.label} icon={f.icon} label={f.label}>
+            <Fact key={f.label} icon={f.icon} label={f.label} unit={f.unit}>
               {f.value}
             </Fact>
           ))}
@@ -102,7 +116,7 @@ export function HomeFacts({
                       size="icon"
                       onClick={() => setEditing(true)}
                       aria-label="Edit home details"
-                      className="size-9"
+                      className="size-9 text-foreground/45 hover:text-foreground"
                     />
                   }
                 >

@@ -9,7 +9,7 @@ import { Faq } from "./faq";
 import { JsonLd } from "./json-ld";
 import { type Tool, TOOLS, toolPath } from "./tools";
 
-const checkedOn = new Date(`${RULES_CHECKED}T12:00:00`).toLocaleDateString(
+export const checkedOn = new Date(`${RULES_CHECKED}T12:00:00`).toLocaleDateString(
   "en-CA",
   { month: "long", day: "numeric", year: "numeric" },
 );
@@ -64,7 +64,7 @@ export function OtherTools({ current }: { current?: string }) {
 }
 
 /** The pitch after the calculator: the numbers are one tab of a report. */
-function ReportPitch({ audience }: { audience: Tool["audience"] }) {
+export function ReportPitch({ audience }: { audience: Tool["audience"] }) {
   return (
     <section aria-labelledby="pitch-title" className="border-t bg-card">
       <div className="mx-auto grid max-w-7xl gap-8 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-12 lg:items-center">
@@ -111,7 +111,14 @@ function ReportPitch({ audience }: { audience: Tool["audience"] }) {
   );
 }
 
-export function ToolPage({ tool: t }: { tool: Tool }) {
+export function ToolPage({
+  tool: t,
+  children,
+}: {
+  tool: Tool;
+  /** Extra sections after the calculator (e.g. links by province). */
+  children?: React.ReactNode;
+}) {
   const url = `${site.url}${toolPath(t)}`;
   const jsonLd = {
     "@context": "https://schema.org",
@@ -153,47 +160,48 @@ export function ToolPage({ tool: t }: { tool: Tool }) {
     <>
       <JsonLd data={jsonLd} />
       <main id="top" className="overflow-x-clip">
-        <section aria-labelledby="tool-title" className="mx-auto max-w-7xl px-5 pt-8 pb-10 sm:px-8 lg:pt-12">
-          <div className="grid gap-8 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <p className="flex items-center gap-2 text-xs font-medium tracking-[0.14em] text-foreground/55 uppercase">
-                <span className="h-px w-8 bg-primary" />
-                Free calculator · No sign-up
-              </p>
-              <h1
-                id="tool-title"
-                className="mt-5 text-[clamp(2.2rem,4.4vw,3.6rem)] leading-[1] font-semibold tracking-tighter text-balance"
-              >
-                {t.h1}
-              </h1>
-              <p className="mt-5 max-w-2xl text-lg leading-relaxed text-foreground/70 text-pretty">
-                {t.intro}
-              </p>
-            </div>
-            <div className="lg:col-span-5 lg:pt-10">
-              <p className="text-sm font-medium">What it includes</p>
-              <ul className="mt-3 space-y-2">
-                {t.covers.map((c) => (
-                  <li key={c} className="flex gap-2.5 text-sm leading-relaxed text-foreground/70">
-                    <CheckIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
-                    {c}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-4 text-xs text-foreground/50">
-                Canadian rules checked {checkedOn}. Your figures stay in this
-                browser.
-              </p>
-            </div>
-          </div>
+        {/* Short on purpose: the calculator starts high on the screen. */}
+        <section aria-labelledby="tool-title" className="mx-auto max-w-7xl px-5 pt-6 pb-6 sm:px-8 lg:pt-8">
+          <p className="flex items-center gap-2 text-xs font-medium tracking-[0.14em] text-foreground/55 uppercase">
+            <span className="h-px w-8 bg-primary" />
+            Free calculator · No sign-up
+          </p>
+          <h1
+            id="tool-title"
+            className="mt-4 text-[clamp(2rem,3.6vw,3rem)] leading-[1.02] font-semibold tracking-tighter text-balance"
+          >
+            {t.h1}
+          </h1>
+          <p className="mt-3 max-w-3xl text-lg leading-relaxed text-foreground/70 text-pretty">
+            {t.intro}
+          </p>
         </section>
 
-        <section aria-label="Calculator" className="bg-muted/50 px-4 py-6 sm:px-8 sm:py-10">
+        <section aria-label="Calculator" className="bg-muted/50 px-4 py-6 sm:px-8 sm:py-8">
           <div className="mx-auto w-full max-w-7xl">
-            <StandaloneCalculators initialCalculator={t.calculator} />
+            <StandaloneCalculators initialCalculator={t.calculator} fit />
           </div>
         </section>
 
+        <section aria-labelledby="covers-title" className="mx-auto max-w-7xl px-5 py-14 sm:px-8">
+          <h2 id="covers-title" className="text-lg font-semibold">
+            What the {t.name.toLowerCase()} calculator includes
+          </h2>
+          <ul className="mt-4 grid gap-x-8 gap-y-2 sm:grid-cols-2">
+            {t.covers.map((c) => (
+              <li key={c} className="flex gap-2.5 text-sm leading-relaxed text-foreground/70">
+                <CheckIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
+                {c}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-xs text-foreground/50">
+            Canadian rules checked {checkedOn}. Your figures stay in this
+            browser.
+          </p>
+        </section>
+
+        {children}
         <ReportPitch audience={t.audience} />
         <Faq items={t.faqs} title={`About the ${t.name.toLowerCase()} calculator.`} />
         <OtherTools current={t.slug} />

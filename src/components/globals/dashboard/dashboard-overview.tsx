@@ -101,6 +101,7 @@ function cityColors(cities: DashboardSummary["cities"]) {
 // Range and open/closed are remembered in this browser.
 const RANGE_KEY = "areaview:dashboard-range";
 const OPEN_KEY = "areaview:dashboard-analytics-open";
+const LATEST_OPEN_KEY = "areaview:dashboard-latest-open";
 const storageListeners = new Set<() => void>();
 const subscribeStorage = (cb: () => void) => {
   storageListeners.add(cb);
@@ -136,6 +137,7 @@ function useStored<T extends string>(
   };
   return [value, set] as const;
 }
+const isFlag = (v: string) => v === "1" || v === "0";
 const isRange = (v: string) =>
   (ACTIVITY_RANGE_IDS as readonly string[]).includes(v);
 
@@ -146,10 +148,11 @@ export function DashboardOverview() {
     DEFAULT_ACTIVITY_RANGE,
     isRange,
   );
-  const [open, setOpen] = useStored<"1" | "0">(
-    OPEN_KEY,
+  const [open, setOpen] = useStored<"1" | "0">(OPEN_KEY, "1", isFlag);
+  const [latestOpen, setLatestOpen] = useStored<"1" | "0">(
+    LATEST_OPEN_KEY,
     "1",
-    (v) => v === "1" || v === "0",
+    isFlag,
   );
   // Switching ranges keeps the last numbers on screen (dimmed) until the new ones arrive.
   const { data, isPlaceholderData } = useQuery({
@@ -165,6 +168,8 @@ export function DashboardOverview() {
       onRangeChange={setRange}
       open={open === "1"}
       onOpenChange={(next) => setOpen(next ? "1" : "0")}
+      latestOpen={latestOpen === "1"}
+      onLatestOpenChange={(next) => setLatestOpen(next ? "1" : "0")}
       updating={isPlaceholderData}
     />
   );
@@ -183,13 +188,19 @@ export function DashboardOverviewView({
   onRangeChange,
   open,
   onOpenChange,
+  latestOpen,
+  onLatestOpenChange,
   updating,
 }: {
   data: DashboardSummary;
   range: ActivityRange;
   onRangeChange: (range: ActivityRange) => void;
+  /** Whether the Analytics section is expanded. */
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Whether the Latest reports section is expanded. */
+  latestOpen: boolean;
+  onLatestOpenChange: (open: boolean) => void;
   /** Showing the previous range's numbers while the new ones load. */
   updating?: boolean;
 }) {
@@ -204,27 +215,11 @@ export function DashboardOverviewView({
     <div className="space-y-4">
       <Collapsible open={open} onOpenChange={onOpenChange}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <CollapsibleTrigger
-            render={
-              <Button variant="ghost" className="-ml-2 h-9 gap-2.5 px-2" />
-            }
-          >
-            <IconTile
-              icon={ChartSplineIcon}
-              accent={COLORS.reports}
-              size="sm"
-            />
-            <span className="text-sm font-semibold tracking-tight">
-              Analytics
-            </span>
-            <ChevronDownIcon
-              aria-hidden
-              className={cn(
-                "size-4 text-foreground/50 transition-transform duration-200",
-                !open && "-rotate-90",
-              )}
-            />
-          </CollapsibleTrigger>
+          <SectionToggle
+            icon={ChartSplineIcon}
+            label="Analytics"
+            open={open}
+          />
           {!open && (
             <span className="text-xs text-foreground/55 tabular-nums">
               {totals.reports} report{totals.reports === 1 ? "" : "s"} ·{" "}
@@ -241,7 +236,7 @@ export function DashboardOverviewView({
             className="w-full min-w-0 auto-cols-[minmax(0,1fr)] sm:ml-auto sm:w-[21rem] [&>*]:min-w-0 [&>*]:px-1"
           />
         </div>
-        <CollapsibleContent className="-mx-2 h-[var(--collapsible-panel-height)] overflow-hidden px-2 transition-[height] duration-200 ease-out data-[ending-style]:h-0 data-[starting-style]:h-0">
+        <CollapsibleContent className={PANEL}>
           <div
             className={cn(
               "space-y-4 pt-3 pb-2 transition-opacity",
@@ -309,14 +304,25 @@ export function DashboardOverviewView({
         </CollapsibleContent>
       </Collapsible>
 
-      <section className="space-y-2">
-        <div className="flex items-center gap-2.5 pt-2">
-          <IconTile icon={FileTextIcon} accent={COLORS.reports} size="sm" />
-          <h2 className="text-sm font-semibold tracking-tight">
-            Latest reports
-          </h2>
+      <Collapsible
+        open={latestOpen}
+        onOpenChange={onLatestOpenChange}
+        render={<section />}
+      >
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-2">
+          <SectionToggle
+            icon={FileTextIcon}
+            label="Latest reports"
+            open={latestOpen}
+          />
+          {!latestOpen && (
+            <span className="text-xs text-foreground/55 tabular-nums">
+              {recent.length} recent
+            </span>
+          )}
         </div>
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <CollapsibleContent className={PANEL}>
+        <ul className="grid grid-cols-1 gap-2 pt-2 pb-2 sm:grid-cols-2 lg:grid-cols-3">
           {recent.map((r, i) => (
             <motion.li
               key={r.id}
@@ -374,8 +380,48 @@ export function DashboardOverviewView({
             </motion.li>
           ))}
         </ul>
-      </section>
+        </CollapsibleContent>
+      </Collapsible>
     </div>
+  );
+}
+
+/** A section's content sliding open and closed (its height eases). */
+const PANEL =
+  "-mx-2 h-(--collapsible-panel-height) overflow-hidden px-2 transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0";
+
+/**
+ * A section heading that opens and closes it: icon, name and a chevron.
+ * No fill, open or hovered, so it reads as a heading, not a button.
+ */
+function SectionToggle({
+  icon,
+  label,
+  open,
+}: {
+  icon: LucideIcon;
+  label: string;
+  open: boolean;
+}) {
+  return (
+    <CollapsibleTrigger
+      render={
+        <Button
+          variant="ghost"
+          className="-ml-2 h-9 gap-2.5 px-2 hover:bg-transparent aria-expanded:bg-transparent dark:hover:bg-transparent"
+        />
+      }
+    >
+      <IconTile icon={icon} accent={COLORS.reports} size="sm" />
+      <span className="text-sm font-semibold tracking-tight">{label}</span>
+      <ChevronDownIcon
+        aria-hidden
+        className={cn(
+          "size-4 text-foreground/50 transition-transform duration-200",
+          !open && "-rotate-90",
+        )}
+      />
+    </CollapsibleTrigger>
   );
 }
 

@@ -356,6 +356,14 @@ export const faqs = [
     a: `A full location report (amenities timed on foot and by car, commute and transit, nearby schools (with EQAO results in Ontario), crime, flood, noise and air quality, housing mix and planned development), a sell / rent / buy score, ready-to-post marketing copy, a showing playbook, 13 calculators, a downloadable PDF, a 30-second map video for Reels, TikTok and Stories, a view-only link to share with clients, and an AI chat that can answer anything the report doesn't cover. You can also put any two reports side by side to compare them.`,
   },
   {
+    q: "What is a neighbourhood report for real estate agents?",
+    a: "A summary of everything around one address that buyers and sellers ask about: the nearest groceries, parks and other everyday places with real travel times, transit and the commute at rush hour, nearby schools, crime compared with the province, flood and noise, and what's being built nearby. Areaview builds one for any Canadian address in a few minutes and shows where each figure came from, so you can bring it to a listing presentation, send it to a buyer or turn it into listing copy.",
+  },
+  {
+    q: "Is Areaview a CMA or home valuation tool?",
+    a: "No. Areaview doesn't estimate what a home is worth and never compares the list price with recent sales. It covers the location: what's nearby, how long trips take, schools, safety and environment, planned development, and how easy the location will be to sell, rent or buy at its price point. Agents use it alongside their CMA in a listing presentation.",
+  },
+  {
     q: "How can I tell if a property will be easy to sell, rent or buy?",
     a: "Every report gives the address a sell / rent / buy score from 1 (hard) to 5 (very easy). It weighs daily errands, transit, commute, schools, safety, flood and noise, planned projects nearby and, once you enter a list price, the income a buyer needs to afford it. Each factor shows the fact behind it and how much it counts, so you can see what helps most and what holds the property back. It scores location and price point only: it never guesses at condition or compares the price with recent sales.",
   },
@@ -394,6 +402,14 @@ export const faqs = [
   {
     q: "Is the marketing copy safe to post?",
     a: "It's written with human rights law and the provincial regulators' advertising rules (RECO, BCFSA, RECA, OACIQ and the rest) built in: it describes homes and places, never who should live there, and never labels a neighbourhood. You're still the licensee, so read it before you publish.",
+  },
+  {
+    q: "How do I write an MLS listing description that stays compliant?",
+    a: "Describe the home and what's around it, never the kind of person who should live there, and give facts instead of labels: say how far the school or the GO station is rather than calling an area safe or family-friendly. Areaview drafts MLS descriptions in four tones (Professional, Warm, Luxury and an MLS-length short version) from the home's real surroundings, with those rules built in. You review and publish.",
+  },
+  {
+    q: "Are the real estate calculators free?",
+    a: "Yes. The land transfer tax, mortgage affordability, closing costs, seller net sheet, commission, rental property and rent vs buy calculators on the Free tools page work without an account. Inside a report, all 13 calculators start from the home's list price and their scenarios go into the PDF.",
   },
   {
     q: "How long does a report take?",

@@ -8,8 +8,9 @@ import {
   type LucideIcon,
   SlidersHorizontalIcon,
 } from "lucide-react";
-import { motion } from "motion/react";
-import { createContext, useContext, useId, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { useLenis } from "lenis/react";
+import { createContext, useContext, useEffect, useId, useState } from "react";
 import { Pie, PieChart } from "recharts";
 import {
   ChartContainer,
@@ -358,6 +359,28 @@ export function Segmented<T extends string>({
 /** Icon buttons for the inputs panel's header (download, reset, saved state). */
 export const CalcToolbarContext = createContext<React.ReactNode>(null);
 
+/**
+ * Fit mode (the free calculator pages): on a laptop or desktop the inputs
+ * and every result share one screen, so changing a figure never means
+ * scrolling to find its effect. Off inside reports, where the calculators
+ * sit in a longer page.
+ */
+export const CalcFitContext = createContext(false);
+
+/** The open calculator's name and icon, for the top of the inputs card. */
+export const CalcTitleContext = createContext<{
+  label: string;
+  icon: LucideIcon;
+} | null>(null);
+
+/** True on the free calculator pages, where everything fits one screen. */
+export const useCalcFit = () => useContext(CalcFitContext);
+/** The fit-mode workspace, for the phone summary bar to watch. */
+const CalcWorkspaceContext = createContext<HTMLElement | null>(null);
+
+/** Below the site header (h-16), with a little air. */
+const HEADER_OFFSET = 80;
+
 /** Inputs on the left, results on the right (stacked on small screens). */
 export function CalcLayout({
   inputs,
@@ -368,25 +391,86 @@ export function CalcLayout({
 }) {
   const accent = useAccent();
   const toolbar = useContext(CalcToolbarContext);
+  const fit = useContext(CalcFitContext);
+  const title = useContext(CalcTitleContext);
+  const lenis = useLenis();
+  const [workspace, setWorkspace] = useState<HTMLElement | null>(null);
+
+  // The first field someone uses brings the whole workspace on screen, once:
+  // after that, inputs and results stay put while they type.
+  const bringIntoView = () => {
+    if (!fit || !workspace || !window.matchMedia("(min-width: 1024px)").matches)
+      return;
+    const r = workspace.getBoundingClientRect();
+    if (r.top >= HEADER_OFFSET - 24 && r.bottom <= window.innerHeight + 2) return;
+    const top = window.scrollY + r.top - HEADER_OFFSET;
+    if (lenis) lenis.scrollTo(top, { duration: 0.6 });
+    else window.scrollTo({ top, behavior: "smooth" });
+  };
+
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-12">
-      <section
-        aria-label="Inputs"
-        className={cn(WIDGET, "lg:sticky lg:top-32 lg:col-span-5")}
+    <CalcWorkspaceContext.Provider value={workspace}>
+      <div
+        ref={setWorkspace}
+        onFocusCapture={bringIntoView}
+        className={cn(
+          "grid gap-4 lg:grid-cols-12",
+          fit
+            ? // One screen tall; each side scrolls inside itself only if a
+              // very short window can't hold it. Exports lay out in full.
+              "lg:h-[calc(100dvh-5.5rem)] lg:min-h-[32rem] [[data-exporting]_&]:h-auto!"
+            : "items-start",
+        )}
       >
-        <header className="flex h-14 items-center gap-2.5 border-b px-5">
-          <IconTile icon={SlidersHorizontalIcon} accent={accent} />
-          <h3 className="text-sm font-semibold tracking-tight">Your numbers</h3>
-          {toolbar && (
-            <div {...EXPORT_HIDE} className="ml-auto flex items-center gap-0.5">
-              {toolbar}
-            </div>
+        <section
+          aria-label="Inputs"
+          className={cn(
+            WIDGET,
+            fit
+              ? "flex min-h-0 flex-col lg:col-span-5 xl:col-span-4"
+              : "lg:sticky lg:top-32 lg:col-span-5",
           )}
-        </header>
-        <div className="space-y-5 p-5">{inputs}</div>
-      </section>
-      <div className="space-y-4 lg:col-span-7">{results}</div>
-    </div>
+        >
+          <header
+            className={cn(
+              "flex h-14 shrink-0 items-center gap-2.5 border-b px-5",
+              fit && "lg:h-12",
+            )}
+          >
+            <IconTile icon={title?.icon ?? SlidersHorizontalIcon} accent={accent} />
+            <h3 className="min-w-0 truncate text-sm font-semibold tracking-tight">
+              {title ? `${title.label} calculator` : "Your numbers"}
+            </h3>
+            {toolbar && (
+              <div {...EXPORT_HIDE} className="ml-auto flex items-center gap-0.5">
+                {toolbar}
+              </div>
+            )}
+          </header>
+          <div
+            className={cn(
+              "space-y-5 p-5",
+              fit &&
+                // Denser on a laptop so more of the form fits beside the results.
+                "space-y-4 lg:min-h-0 lg:flex-1 lg:space-y-3 lg:overflow-y-auto lg:overscroll-contain lg:p-4 lg:[&_[data-slot=field]]:gap-1 lg:[&_[data-slot=input-group]]:h-9 lg:[&_select]:h-9! [[data-exporting]_&]:overflow-visible!",
+            )}
+          >
+            {inputs}
+          </div>
+        </section>
+        <div
+          className={cn(
+            fit
+              ? // Headline and tiles across the top, panels side by side
+                // underneath on wide screens.
+                "grid min-h-0 auto-rows-max content-start gap-4 lg:col-span-7 lg:gap-3 lg:overflow-y-auto lg:overscroll-contain xl:col-span-8 xl:grid-cols-2 [&>*]:min-w-0 [[data-exporting]_&]:overflow-visible!"
+              : "space-y-4 lg:col-span-7",
+          )}
+        >
+          {results}
+        </div>
+      </div>
+    </CalcWorkspaceContext.Provider>
   );
 }
 
@@ -402,10 +486,16 @@ export function Panel({
   className?: string;
 }) {
   const accent = useAccent();
+  const fit = useContext(CalcFitContext);
   return (
-    <section className={cn(WIDGET, "p-5", className)}>
+    <section className={cn(WIDGET, "p-5", fit && "lg:p-4", className)}>
       {title ? (
-        <h3 className="-mt-1 mb-4 flex items-center gap-2.5 text-sm font-semibold tracking-tight">
+        <h3
+          className={cn(
+            "-mt-1 mb-4 flex items-center gap-2.5 text-sm font-semibold tracking-tight",
+            fit && "lg:mb-3",
+          )}
+        >
           {Icon ? <IconTile icon={Icon} accent={accent} /> : null}
           {title}
         </h3>
@@ -430,9 +520,37 @@ export function BigResult({
   const accent = useAccent();
   const color =
     tone === "good" ? "#16a34a" : tone === "bad" ? "#dc2626" : accent;
+  const fit = useContext(CalcFitContext);
+  const workspace = useContext(CalcWorkspaceContext);
+  const [self, setSelf] = useState<HTMLElement | null>(null);
+  const [showBar, setShowBar] = useState(false);
+
+  // Phones stack the results under the inputs: while someone types and the
+  // headline is off screen, a bar along the bottom keeps showing it.
+  useEffect(() => {
+    if (!fit || !workspace || !self) return;
+    let inWorkspace = false;
+    let visible = true;
+    const observer = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.target === workspace) inWorkspace = e.isIntersecting;
+        else visible = e.isIntersecting;
+      }
+      setShowBar(inWorkspace && !visible);
+    });
+    observer.observe(workspace);
+    observer.observe(self);
+    return () => observer.disconnect();
+  }, [fit, workspace, self]);
+
   return (
     <section
-      className={cn(WIDGET, "relative overflow-hidden p-5 sm:p-6")}
+      ref={setSelf}
+      className={cn(
+        WIDGET,
+        "relative col-span-full overflow-hidden p-5 sm:p-6",
+        fit && "lg:px-5 lg:py-4 lg:[@media(max-height:50rem)]:py-3",
+      )}
       style={{
         backgroundImage: `linear-gradient(120deg, ${tintOf(color, 9)}, transparent 60%)`,
       }}
@@ -448,16 +566,61 @@ export function BigResult({
         initial={{ opacity: 0.4, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
-        className="mt-1 text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl"
+        className={cn(
+          "mt-1 text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl",
+          fit &&
+            "lg:text-[2.75rem] lg:leading-none lg:[@media(max-height:50rem)]:text-4xl",
+        )}
         style={tone === "default" ? undefined : { color }}
       >
         {value}
       </motion.p>
       {caption ? (
-        <p className="mt-2 text-sm text-foreground/60">{caption}</p>
+        <p className={cn("mt-2 text-sm text-foreground/60", fit && "lg:mt-1.5")}>
+          {caption}
+        </p>
       ) : null}
+      <AnimatePresence>
+        {showBar && (
+          <motion.div
+            {...EXPORT_HIDE}
+            aria-hidden
+            initial={{ y: "100%" }}
+            animate={{ y: 0 }}
+            exit={{ y: "100%" }}
+            transition={{ type: "spring", bounce: 0, visualDuration: 0.25 }}
+            className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-4 border-t bg-card px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.25)] lg:hidden"
+          >
+            <span
+              aria-hidden
+              className="absolute inset-y-0 left-0 w-1"
+              style={{ backgroundColor: color }}
+            />
+            <span className="min-w-0 truncate text-sm font-medium text-foreground/60">
+              {label}
+            </span>
+            <span
+              className="shrink-0 text-xl font-semibold tracking-tight tabular-nums"
+              style={tone === "default" ? undefined : { color }}
+            >
+              {value}
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
+}
+
+/**
+ * On the free pages, panels that belong in one cell of the results grid
+ * (a short panel with the note under it), so a tall neighbour isn't left
+ * beside empty space. Elsewhere it changes nothing.
+ */
+export function FitColumn({ children }: { children: React.ReactNode }) {
+  const fit = useContext(CalcFitContext);
+  if (!fit) return <>{children}</>;
+  return <div className="flex min-w-0 flex-col gap-4 lg:gap-3">{children}</div>;
 }
 
 /** Small KPI tiles in an even grid (all the same height). */
@@ -466,12 +629,17 @@ export function StatGrid({
 }: {
   items: { label: string; value: React.ReactNode; hint?: React.ReactNode }[];
 }) {
+  const fit = useContext(CalcFitContext);
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    <div className="col-span-full grid grid-cols-2 gap-3 sm:grid-cols-3">
       {items.map((it, i) => (
         <div
           key={it.label}
-          className={cn(WIDGET, "relative flex flex-col overflow-hidden p-4")}
+          className={cn(
+            WIDGET,
+            "relative flex flex-col overflow-hidden p-4",
+            fit && "lg:px-4 lg:py-3",
+          )}
         >
           <span
             aria-hidden
@@ -486,7 +654,12 @@ export function StatGrid({
             />
             {it.label}
           </p>
-          <p className="mt-1.5 text-xl font-semibold tracking-tight tabular-nums">
+          <p
+            className={cn(
+              "mt-1.5 text-xl font-semibold tracking-tight tabular-nums",
+              fit && "lg:mt-1",
+            )}
+          >
             {it.value}
           </p>
           {it.hint ? (
@@ -506,6 +679,7 @@ export function Breakdown({
   rows: { label: React.ReactNode; value: React.ReactNode; muted?: boolean }[];
   total?: { label: string; value: React.ReactNode };
 }) {
+  const fit = useContext(CalcFitContext);
   return (
     <dl className="text-sm">
       {rows.map((r, i) => (
@@ -513,6 +687,7 @@ export function Breakdown({
           key={i}
           className={cn(
             "-mx-2 flex items-baseline justify-between gap-4 border-b px-2 py-2.5 transition-colors last:border-b-0 hover:bg-muted/50",
+            fit && "lg:py-[0.4375rem] lg:[@media(max-height:50rem)]:py-1.5",
             r.muted && "text-foreground/55",
           )}
         >
@@ -521,7 +696,12 @@ export function Breakdown({
         </div>
       ))}
       {total ? (
-        <div className="-mx-2 mt-2 flex items-baseline justify-between gap-4 bg-muted/60 px-2 py-3 text-base font-semibold">
+        <div
+          className={cn(
+            "-mx-2 mt-2 flex items-baseline justify-between gap-4 bg-muted/60 px-2 py-3 text-base font-semibold",
+            fit && "lg:py-2",
+          )}
+        >
           <dt>{total.label}</dt>
           <dd className="tabular-nums">{total.value}</dd>
         </div>
@@ -596,10 +776,17 @@ export function SplitBar({
     shown.map((s, i) => [`s${i}`, { label: s.label, color: s.color }]),
   ) satisfies ChartConfig;
   const top = [...shown].sort((a, b) => b.amount - a.amount)[0];
+  const fit = useContext(CalcFitContext);
   return (
     <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
       <div className="relative mx-auto shrink-0">
-        <ChartContainer config={config} className="aspect-square h-44">
+        <ChartContainer
+          config={config}
+          className={cn(
+            "aspect-square h-44",
+            fit && "lg:[@media(max-height:50rem)]:h-36",
+          )}
+        >
           <PieChart>
             <ChartTooltip
               content={
@@ -689,10 +876,12 @@ export function Notice({
   children: React.ReactNode;
 }) {
   const Icon = tone === "warn" ? AlertTriangleIcon : InfoIcon;
+  const fit = useContext(CalcFitContext);
   return (
     <p
       className={cn(
-        "flex gap-2 p-3 text-sm",
+        "col-span-full flex gap-2 p-3 text-sm",
+        fit && "lg:py-2.5",
         tone === "warn"
           ? "bg-amber-500/10 text-amber-900"
           : "bg-muted text-foreground/70",
