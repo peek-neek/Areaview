@@ -25,6 +25,7 @@ import {
   BarChart3Icon,
   FileTextIcon,
   HardHatIcon,
+  InboxIcon,
   KeyRoundIcon,
   type LucideIcon,
   MapPinnedIcon,
@@ -310,7 +311,7 @@ function Busy({
 
 /**
  * The Overview tab before the report arrives: six score tiles, the
- * neighbourhood map, the selling points and the four quick-look cards, at
+ * neighbourhood map, the selling points, the four quick-look cards and Leads, at
  * the sizes OverviewTab draws them (owner view).
  */
 export function OverviewSkeleton({ readOnly = false }: { readOnly?: boolean }) {
@@ -391,6 +392,22 @@ export function OverviewSkeleton({ readOnly = false }: { readOnly?: boolean }) {
             <ListSkeleton rows={4} trailing />
           </CardShell>
         ))}
+        {!readOnly && (
+          <CardShell title="Leads" icon={InboxIcon} className="lg:col-span-12">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="flex items-start gap-3 rounded-lg border px-3 py-2.5">
+                  <Skeleton className="size-9 shrink-0 rounded-full" />
+                  <span className="flex-1 space-y-2 py-0.5">
+                    <Skeleton className="h-3.5 w-28" />
+                    <Skeleton className="h-3 w-40" />
+                    <Skeleton className="h-3 w-24" />
+                  </span>
+                </div>
+              ))}
+            </div>
+          </CardShell>
+        )}
       </div>
     </div>
   );

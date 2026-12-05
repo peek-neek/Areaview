@@ -24,20 +24,21 @@ import { motion } from "motion/react";
 import { Badge } from "@/components/ui/badge";
 import { ModeSwap, useTravelMode } from "@/components/globals/travel-mode";
 import { ListSkeleton, ParagraphSkeleton } from "./report-skeletons";
-import {
-  type TravelTimes,
-} from "@/lib/travel";
-import {
-  JOB_KINDS,
-  type JobKind,
-} from "@/lib/report-sections";
+import { type TravelTimes } from "@/lib/travel";
+import { JOB_KINDS, type JobKind } from "@/lib/report-sections";
 import { DashCard, GlanceRow, KpiTile } from "./dash-card";
 import { NeighbourhoodMap } from "./neighbourhood-map";
 import { SECTION_ACCENT } from "./section-theme";
-import { useLockedScore, useReportAccess, useTabLocked, useTabVisible } from "./report-access";
+import {
+  useLockedScore,
+  useReportAccess,
+  useTabLocked,
+  useTabVisible,
+} from "./report-access";
 import { useRequestUnlock } from "./share-unlock";
 import { LockedFactsCard, UnlockBanner } from "./locked-tab-panel";
 import { FastFactsCard, NeighbourhoodTourCard } from "./shared-overview-cards";
+import { OverviewLeadsCard } from "./overview-leads-card";
 import { formatDistance, formatPrice, type ReportData } from "./report-format";
 import { getJob, isJobActive } from "./report-hooks";
 import {
@@ -124,29 +125,29 @@ export function OverviewTab({
               onClick={requestUnlock ?? (() => onNavigate(t.tab))}
             />
           ) : (
-          <KpiTile
-            key={t.id}
-            icon={t.icon}
-            accent={t.accent}
-            label={t.label}
-            value={t.score ? t.score.score.toFixed(1) : "—"}
-            unit={t.score ? "/ 5" : undefined}
-            caption={t.score ? t.caption : t.empty}
-            loading={!t.score && busy(t.job)}
-            onClick={() => onNavigate(t.tab)}
-            visual={t.score && <ScoreBar score={t.score.score} />}
-          />
+            <KpiTile
+              key={t.id}
+              icon={t.icon}
+              accent={t.accent}
+              label={t.label}
+              value={t.score ? t.score.score.toFixed(1) : "—"}
+              unit={t.score ? "/ 5" : undefined}
+              caption={t.score ? t.caption : t.empty}
+              loading={!t.score && busy(t.job)}
+              onClick={() => onNavigate(t.tab)}
+              visual={t.score && <ScoreBar score={t.score.score} />}
+            />
           ),
         )}
       </motion.div>
 
-      {tiles.some((t) => tabLocked(t.tab)) && (
+      {/* {tiles.some((t) => tabLocked(t.tab)) && (
         <UnlockBanner
           scores={tiles
             .filter((t) => tabLocked(t.tab))
             .map((t) => ({ label: t.label, score: lockedScore(t.tab) }))}
         />
-      )}
+      )} */}
 
       <div className="grid gap-4 lg:grid-cols-12">
         {/* The visual anchor: the home among what's around it (OpenFreeMap). */}
@@ -529,6 +530,15 @@ export function OverviewTab({
             )}
           </DashCard>
         )}
+
+        {/* The agent's newest leads: the follow-up (never on a share link). */}
+        {!readOnly && (
+          <OverviewLeadsCard
+            reportId={report.id}
+            onOpen={() => onNavigate("leads")}
+            className="lg:col-span-12"
+          />
+        )}
       </div>
     </div>
   );
@@ -553,7 +563,10 @@ function LockedTile({
         score != null ? (
           score.toFixed(1)
         ) : (
-          <LockIcon aria-label="Locked" className="my-1 size-6 text-foreground/30" />
+          <LockIcon
+            aria-label="Locked"
+            className="my-1 size-6 text-foreground/30"
+          />
         )
       }
       unit={score != null ? "/ 5" : undefined}

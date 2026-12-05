@@ -24,6 +24,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { formatPhone } from "@/lib/format-phone";
 import { useTRPC } from "@/trpc/client";
 import { useReveal } from "@/hooks/use-presence-open";
 import { CopyButton } from "./copy-button";
@@ -35,11 +36,6 @@ const when = new Intl.DateTimeFormat("en-CA", {
   minute: "2-digit",
 });
 
-/** "+14162040199" → "(416) 204-0199". */
-const formatPhone = (e164: string) => {
-  const d = e164.replace(/\D/g, "").slice(-10);
-  return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : e164;
-};
 
 function Verified({ how }: { how: string }) {
   return (

@@ -43,7 +43,7 @@ function Fact({
       <Icon aria-hidden className="size-4 text-foreground/40" />
       <span className="sr-only">{label}: </span>
       {children}
-      {unit && <span className="font-normal text-foreground/55">{unit}</span>}
+      {/* {unit && <span className="font-normal text-foreground/55">{unit}</span>} */}
     </li>
   );
 }
