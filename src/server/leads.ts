@@ -241,6 +241,7 @@ export function leadsForReport(reportId: string) {
       emailVerifiedAt: true,
       phoneVerifiedAt: true,
       verifiedAt: true,
+      status: true,
       createdAt: true,
     },
   });

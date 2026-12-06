@@ -3,6 +3,7 @@
 import { useSuspenseQueries, useSuspenseQuery } from "@tanstack/react-query";
 import {
   AlertCircleIcon,
+  CalendarIcon,
   GitCompareArrowsIcon,
   LoaderCircleIcon,
   TimerIcon,
@@ -163,11 +164,17 @@ export function CompareDocument({ comparisonId }: { comparisonId: string }) {
     <div className="mx-auto w-full max-w-[90rem] space-y-4">
       <header className="space-y-4">
         <div className="min-w-0 space-y-1.5">
-          <p className="flex items-center gap-1.5 text-xs font-medium text-foreground/55">
-            <GitCompareArrowsIcon aria-hidden className="size-3.5" />
-            {comparison.name ?? "Comparison"} ·{" "}
-            {formatNumericDate(comparison.createdAt)}
-          </p>
+          {/* Name, then the date on its own line (as on the report page). */}
+          <div className="space-y-0.5 text-xs font-medium text-foreground/55">
+            <p className="flex min-w-0 items-center gap-1.5">
+              <GitCompareArrowsIcon aria-hidden className="size-3.5 shrink-0" />
+              <span className="truncate">{comparison.name ?? "Comparison"}</span>
+            </p>
+            <p className="flex items-center gap-1.5 tabular-nums">
+              <CalendarIcon aria-hidden className="size-3.5 shrink-0" />
+              {formatNumericDate(comparison.createdAt)}
+            </p>
+          </div>
           {/* Each property is a block: chip + street + its checkbox, the
               place under the street, then its home details. Ticked
               properties are shown: both is the comparison, one is that

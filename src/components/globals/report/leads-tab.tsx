@@ -1,8 +1,15 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { cn } from "cn";
-import { BadgeCheckIcon, InboxIcon, LockIcon } from "lucide-react";
+import {
+  ArrowDownUpIcon,
+  BadgeCheckIcon,
+  InboxIcon,
+  LayoutGridIcon,
+  LockIcon,
+} from "lucide-react";
 import { SeePlansButton } from "@/components/globals/dashboard/see-plans-prompt";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,11 +30,23 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { LEAD_STATUS, LEAD_STATUSES, type LeadStatus } from "@/lib/lead-status";
 import { formatPhone } from "@/lib/format-phone";
 import { useTRPC } from "@/trpc/client";
 import { useReveal } from "@/hooks/use-presence-open";
 import { CopyButton } from "./copy-button";
+import { chipClass } from "./amenities-tab";
+import { LeadStatusDot, LeadStatusSelect } from "./lead-status-select";
+import { tint } from "./section-theme";
 
 const when = new Intl.DateTimeFormat("en-CA", {
   month: "short",
@@ -50,7 +69,21 @@ function Verified({ how }: { how: string }) {
   );
 }
 
-const LEAD_COLUMNS = ["Name", "Email", "Phone", "Requested", "Status"] as const;
+type StatusFilter = "all" | LeadStatus;
+
+const SORTS = {
+  newest: "Newest first",
+  oldest: "Oldest first",
+  az: "Name A–Z",
+  za: "Name Z–A",
+} as const;
+type Sort = keyof typeof SORTS;
+
+const byName = new Intl.Collator("en-CA", { sensitivity: "base" });
+
+// "Follow-up" is the agent's own status (dot picker); "Code" is whether
+// the lead entered their verification code.
+const LEAD_COLUMNS = ["Follow-up", "Name", "Email", "Phone", "Requested", "Code"] as const;
 
 /**
  * People who asked for this report's PDF from its share link, with a check
@@ -64,6 +97,8 @@ export function LeadsTab({ reportId }: { reportId: string }) {
     refetchInterval: 30_000,
   });
   const reveal = useReveal(isPending);
+  const [filter, setFilter] = useState<StatusFilter>("all");
+  const [sort, setSort] = useState<Sort>("newest");
 
   if (isPending) {
     return (
@@ -88,7 +123,7 @@ export function LeadsTab({ reportId }: { reportId: string }) {
                   <TableCell key={c}>
                     <span className="flex h-6 items-center">
                       <Skeleton
-                        className={cn("h-3.5", ["w-24", "w-40", "w-28", "w-20", "w-16"][j])}
+                        className={cn("h-3.5", ["w-28", "w-24", "w-40", "w-28", "w-20", "w-16"][j])}
                       />
                     </span>
                   </TableCell>
@@ -146,66 +181,183 @@ export function LeadsTab({ reportId }: { reportId: string }) {
     );
   }
 
+  const counts = { all: data.leads.length, new: 0, interested: 0, contacted: 0 };
+  for (const lead of data.leads) counts[lead.status]++;
+
+  const time = (d: Date | string) => new Date(d).getTime();
+  const shown = data.leads
+    .filter((lead) => filter === "all" || lead.status === filter)
+    .sort((x, y) => {
+      switch (sort) {
+        case "newest":
+          return time(y.createdAt) - time(x.createdAt);
+        case "oldest":
+          return time(x.createdAt) - time(y.createdAt);
+        case "az":
+          return byName.compare(x.name, y.name);
+        case "za":
+          return byName.compare(y.name, x.name);
+      }
+    });
+
   return (
-    <div className={cn("overflow-hidden rounded-xl border bg-card", reveal)}>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            {LEAD_COLUMNS.map((c) => (
-              <TableHead key={c}>{c}</TableHead>
+    <div className={cn("space-y-3", reveal)}>
+      {/* Filter by follow-up status (with counts), and sort. */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          {/* Chips styled like the Amenities category filter. */}
+          <ToggleGroup
+            aria-label="Filter leads by status"
+            value={[filter]}
+            onValueChange={(v) => v[0] && setFilter(v[0] as StatusFilter)}
+            spacing={1}
+            className="flex flex-wrap justify-start"
+          >
+            <ToggleGroupItem value="all" className={cn(chipClass, "py-1.5 pl-1.5")}>
+              <span
+                aria-hidden
+                className="grid size-6 place-items-center bg-foreground text-background [&_svg]:size-3.5"
+              >
+                <LayoutGridIcon />
+              </span>
+              All
+              <span className="text-xs text-foreground/50 tabular-nums">{counts.all}</span>
+            </ToggleGroupItem>
+            {LEAD_STATUSES.map((s) => {
+              const { color, label } = LEAD_STATUS[s];
+              return (
+                <ToggleGroupItem
+                  key={s}
+                  value={s}
+                  className={cn(
+                    chipClass,
+                    "py-1.5 pl-1.5 data-pressed:shadow-[0_4px_12px_-8px_rgb(0_0_0/0.4)]",
+                  )}
+                  style={
+                    filter === s
+                      ? { borderColor: color, backgroundColor: tint(color, 6) }
+                      : undefined
+                  }
+                >
+                  <span
+                    aria-hidden
+                    className="grid size-6 place-items-center"
+                    style={{ backgroundColor: tint(color, 14) }}
+                  >
+                    <LeadStatusDot status={s} />
+                  </span>
+                  {label}
+                  <span className="text-xs text-foreground/50 tabular-nums">{counts[s]}</span>
+                </ToggleGroupItem>
+              );
+            })}
+          </ToggleGroup>
+        </div>
+        <Select
+          value={sort}
+          onValueChange={(v) => v && setSort(v as Sort)}
+          items={Object.entries(SORTS).map(([value, label]) => ({ value, label }))}
+        >
+          <SelectTrigger size="sm" aria-label="Sort leads" className="min-w-36">
+            <ArrowDownUpIcon aria-hidden className="text-muted-foreground" />
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent align="end" alignItemWithTrigger={false}>
+            {Object.entries(SORTS).map(([value, label]) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
             ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {data.leads.map((lead) => (
-            <TableRow key={lead.id}>
-              <TableCell className="font-medium">{lead.name}</TableCell>
-              <TableCell>
-                <span className="inline-flex items-center gap-1.5">
-                  <Button
-                    variant="link"
-                    className="h-auto p-0"
-                    nativeButton={false}
-                    render={<a href={`mailto:${lead.email}`} />}
-                  >
-                    {lead.email}
-                  </Button>
-                  {lead.emailVerifiedAt && <Verified how="email" />}
-                  <CopyButton text={lead.email} label="" name="email" />
-                </span>
-              </TableCell>
-              <TableCell>
-                <span className="inline-flex items-center gap-1.5">
-                  <Button
-                    variant="link"
-                    className="h-auto p-0"
-                    nativeButton={false}
-                    render={<a href={`tel:${lead.phone}`} />}
-                  >
-                    {formatPhone(lead.phone)}
-                  </Button>
-                  {lead.phoneVerifiedAt && <Verified how="text" />}
-                  <CopyButton text={formatPhone(lead.phone)} label="" name="phone number" />
-                </span>
-              </TableCell>
-              <TableCell className="text-muted-foreground">
-                {when.format(new Date(lead.createdAt))}
-              </TableCell>
-              <TableCell>
-                {lead.verifiedAt ? (
-                  <Badge variant="secondary">
-                    Verified ({lead.phoneVerifiedAt ? "text" : "email"})
-                  </Badge>
-                ) : (
-                  <Badge variant="outline" className="text-muted-foreground">
-                    Didn&apos;t finish
-                  </Badge>
-                )}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </SelectContent>
+        </Select>
+      </div>
+
+      {shown.length === 0 ? (
+        <Empty className="border bg-card">
+          <EmptyHeader>
+            <EmptyTitle>
+              No {filter === "all" ? "" : LEAD_STATUS[filter].label.toLowerCase()} leads
+            </EmptyTitle>
+            <EmptyDescription>
+              Change a lead&apos;s follow-up status, or pick another filter.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button variant="outline" size="sm" onClick={() => setFilter("all")}>
+              Show all leads
+            </Button>
+          </EmptyContent>
+        </Empty>
+      ) : (
+        <div className="overflow-hidden rounded-xl border bg-card">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  {LEAD_COLUMNS.map((c) => (
+                    <TableHead key={c}>{c}</TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {shown.map((lead) => (
+                  <TableRow key={lead.id}>
+                    <TableCell>
+                      <LeadStatusSelect
+                        reportId={reportId}
+                        leadId={lead.id}
+                        name={lead.name}
+                        status={lead.status}
+                      />
+                    </TableCell>
+                    <TableCell className="font-medium">{lead.name}</TableCell>
+                    <TableCell>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Button
+                          variant="link"
+                          className="h-auto p-0"
+                          nativeButton={false}
+                          render={<a href={`mailto:${lead.email}`} />}
+                        >
+                          {lead.email}
+                        </Button>
+                        {lead.emailVerifiedAt && <Verified how="email" />}
+                        <CopyButton text={lead.email} label="" name="email" />
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Button
+                          variant="link"
+                          className="h-auto p-0"
+                          nativeButton={false}
+                          render={<a href={`tel:${lead.phone}`} />}
+                        >
+                          {formatPhone(lead.phone)}
+                        </Button>
+                        {lead.phoneVerifiedAt && <Verified how="text" />}
+                        <CopyButton text={formatPhone(lead.phone)} label="" name="phone number" />
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {when.format(new Date(lead.createdAt))}
+                    </TableCell>
+                    <TableCell>
+                      {lead.verifiedAt ? (
+                        <Badge variant="secondary">
+                          Verified ({lead.phoneVerifiedAt ? "text" : "email"})
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline" className="text-muted-foreground">
+                          Didn&apos;t finish
+                        </Badge>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+      )}
     </div>
   );
 }

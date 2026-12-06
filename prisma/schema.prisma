@@ -417,6 +417,16 @@ model ReportShare {
   updatedAt DateTime    @updatedAt
 }
 
+/// Where the agent is with a lead, set from the Leads tab.
+enum LeadStatus {
+  /// Not followed up yet (red).
+  new
+  /// Showed interest (orange).
+  interested
+  /// The agent has been in touch (green).
+  contacted
+}
+
 /// A visitor to a Pro agent's shared report who asked for its PDF. They
 /// prove their email or phone with a one-time code first (LeadVerification).
 model ReportLead {
@@ -438,6 +448,8 @@ model ReportLead {
   /// Random: the PDF download link, set once a code is verified.
   downloadToken   String?   @unique
   verifiedAt      DateTime?
+  /// The agent's follow-up status.
+  status          LeadStatus @default(new)
   ip              String?
   userAgent       String?
   createdAt       DateTime  @default(now())

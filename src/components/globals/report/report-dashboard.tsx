@@ -3,6 +3,7 @@
 import { cn } from "cn";
 import {
   AlertCircleIcon,
+  CalendarIcon,
   CheckIcon,
   GraduationCapIcon,
   LoaderCircleIcon,
@@ -403,7 +404,11 @@ export function ReportDashboard({
                 <p className="mt-0.5 flex items-center gap-1.5 text-sm text-foreground/60">
                   <MapPinIcon aria-hidden className="size-3.5 shrink-0" />
                   <span className="truncate">{place || "Canada"}</span>
-                  <span aria-hidden>·</span>
+                </p>
+                {/* Date and build time on their own line, so the place
+                    isn't squeezed on phones. */}
+                <p className="mt-0.5 flex items-center gap-1.5 text-sm text-foreground/60">
+                  <CalendarIcon aria-hidden className="size-3.5 shrink-0" />
                   <span className="shrink-0 tabular-nums">
                     {formatNumericDate(report.createdAt)}
                   </span>

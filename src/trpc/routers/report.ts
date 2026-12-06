@@ -19,6 +19,7 @@ import {
 import { brandingVersion, isProAgent } from "@/server/branding";
 import { db } from "@/server/db";
 import { leadsForReport } from "@/server/leads";
+import { LEAD_STATUSES } from "@/lib/lead-status";
 import { deleteSharedPdfs } from "@/server/shared-pdf";
 import { blobConfigured, deleteBlobs } from "@/server/video-store";
 import {
@@ -212,6 +213,24 @@ export const reportRouter = createTRPCRouter({
       if (!report) throw new TRPCError({ code: "NOT_FOUND" });
       const pro = await isProAgent(ctx.userId);
       return { pro, leads: pro ? await leadsForReport(report.id) : [] };
+    }),
+
+  /** Sets a lead's follow-up status (new, interested, contacted). */
+  setLeadStatus: protectedProcedure
+    .input(
+      z.object({
+        leadId: z.string().min(1).max(100),
+        status: z.enum(LEAD_STATUSES),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      // Only the agent who owns the lead's report can change it.
+      const { count } = await db.reportLead.updateMany({
+        where: { id: input.leadId, report: { userId: ctx.userId } },
+        data: { status: input.status },
+      });
+      if (count === 0) throw new TRPCError({ code: "NOT_FOUND" });
+      return { id: input.leadId, status: input.status };
     }),
 
   /**

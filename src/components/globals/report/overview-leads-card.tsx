@@ -17,6 +17,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatPhone } from "@/lib/format-phone";
 import { useTRPC } from "@/trpc/client";
 import { DashCard } from "./dash-card";
+import { LeadStatusDot } from "./lead-status-select";
+import { LEAD_STATUS } from "@/lib/lead-status";
 import { SECTION_ACCENT, tint } from "./section-theme";
 
 /** How many of the newest leads the card shows; the Leads tab has them all. */
@@ -137,6 +139,8 @@ export function OverviewLeadsCard({
                   </Avatar>
                   <ItemContent className="min-w-0 gap-1">
                     <ItemTitle className="flex w-full min-w-0 items-center gap-1.5">
+                      <LeadStatusDot status={lead.status} />
+                      <span className="sr-only">{LEAD_STATUS[lead.status].label}: </span>
                       <span className="truncate">{lead.name}</span>
                       {verified && (
                         <BadgeCheckIcon
