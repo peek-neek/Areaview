@@ -9,6 +9,7 @@ import {
   MessageSquareTextIcon,
   MinusIcon,
   SparklesIcon,
+  UserPlusIcon,
   WalletCardsIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
@@ -28,6 +29,7 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { pricingPlans as PLANS } from "@/components/globals/homepage/content";
 import { IconTile } from "@/components/globals/report/icon-tile";
+import { AMENITY_CATEGORIES } from "@/lib/report-sections";
 import { SECTION_ACCENT } from "@/components/globals/report/section-theme";
 import { WIDGET } from "@/components/globals/report/widget-styles";
 import { BAND, SectionHead } from "./section-head";
@@ -52,7 +54,7 @@ const FEATURES: { group: string; rows: [string, Cell, Cell, Cell][] }[] = [
       ["Satellite views of the property and property details", true, true, true],
       ["Sell / rent / buy score, with the price point", true, true, true],
       [
-        "23 amenity categories, timed on foot and by car",
+        `${AMENITY_CATEGORIES.length} amenity categories, timed on foot and by car`,
         true,
         true,
         true,
@@ -80,7 +82,22 @@ const FEATURES: { group: string; rows: [string, Cell, Cell, Cell][] }[] = [
       ],
       ["Showing playbook, buyer answers and checklists", true, true, true],
       ["Rewrite or translate any block", true, true, true],
-      ["Regenerate all AI copy", "1 per report", "1 per report", "Unlimited"],
+    ],
+  },
+  {
+    group: "Sharing and leads",
+    rows: [
+      ["View-only share links, open or invite-only", true, true, true],
+      ["Your listing page linked from the shared report", true, true, true],
+      ["Dashboard with your reports and shares over time", true, true, true],
+      [
+        "Lead capture: visitors verify by email or text to unlock the full report",
+        false,
+        false,
+        true,
+      ],
+      ["Leads tab with follow-up status, and an email for every new lead", false, false, true],
+      ["Your logo and details on every PDF page, video and shared report", false, false, true],
     ],
   },
   {
@@ -92,12 +109,10 @@ const FEATURES: { group: string; rows: [string, Cell, Cell, Cell][] }[] = [
         true,
         true,
       ],
-      ["Saved calculator figures in the PDF and chat", false, false, true],
+      ["Saved calculator figures in the PDF and chat", true, true, true],
       ["PDF download with clickable contents", true, true, true],
       ["30-second map video with voiceover and captions", true, true, true],
-      ["View-only share links, open or invite-only", true, true, true],
       ["Compare two homes side by side", true, true, true],
-      ["Your logo and details on every PDF page and video", false, false, true],
       ["Support", "Email", "Email", "Priority"],
     ],
   },
@@ -107,12 +122,14 @@ const GROUP_ICONS: Record<string, LucideIcon> = {
   "Reports and chat": MessageSquareTextIcon,
   "The report": MapIcon,
   Marketing: MegaphoneIcon,
+  "Sharing and leads": UserPlusIcon,
   Tools: CalculatorIcon,
 };
 const GROUP_ACCENTS: Record<string, string> = {
   "Reports and chat": SECTION_ACCENT.overview,
   "The report": SECTION_ACCENT.amenities,
   Marketing: SECTION_ACCENT.marketing,
+  "Sharing and leads": SECTION_ACCENT.leads,
   Tools: SECTION_ACCENT.calculators,
 };
 
@@ -147,7 +164,7 @@ export function Pricing() {
             accent={SECTION_ACCENT.overview}
             eyebrow="Pricing"
             title="Less than the cost of one listing photo shoot."
-            lede="Start free with one full report, no card needed. Plans add monthly reports and AI chat, and your first payment is 20% off, applied automatically at checkout. Prices in Canadian dollars, plus applicable sales tax. Cancel anytime."
+            lede="Start free with one full report, no card needed. Plans add monthly reports and AI chat, Pro turns every shared report into a source of verified leads, and your first payment is 20% off, applied automatically at checkout. Prices in Canadian dollars, plus applicable sales tax. Cancel anytime."
           />
           <ToggleGroup
             aria-label="Billing period"

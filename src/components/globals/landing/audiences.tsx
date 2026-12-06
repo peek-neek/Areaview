@@ -67,7 +67,7 @@ export const AUDIENCES = {
       },
       {
         q: "How do I win the listing?",
-        a: "Open the report at the kitchen table, leave a branded PDF behind and send a view-only link afterwards. The seller sees the agent who clearly did the homework.",
+        a: "Open the report at the kitchen table, leave a branded PDF behind and send a view-only link afterwards. The seller sees the agent who clearly did the homework. Once it's listed, put the same link on the listing page and at the open house: on Pro, every visitor who unlocks the full report becomes a verified lead.",
       },
     ],
     chapters: [

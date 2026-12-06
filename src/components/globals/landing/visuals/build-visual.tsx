@@ -3,11 +3,12 @@
 import { CheckIcon, LoaderCircleIcon } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
+import { AMENITY_CATEGORIES } from "@/lib/report-sections";
 import { Frame, useReveal } from "../shared";
 
 const STEPS = [
   "Confirming the address",
-  "Finding 23 kinds of nearby places",
+  `Finding ${AMENITY_CATEGORIES.length} kinds of nearby places`,
   "Timing every trip on foot and by car",
   "Checking schools, EQAO and boards",
   "Reading crime, flood, noise and air data",

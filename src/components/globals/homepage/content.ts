@@ -67,7 +67,7 @@ export const pricingPlans = [
   {
     id: "pro",
     name: "Pro",
-    for: "For active agents who also run reports for buyers.",
+    for: "For active agents who want verified leads from every report they share.",
     was: 159,
     monthly: 139,
     annual: 1390,
@@ -353,7 +353,7 @@ export const reportSections: ReportSection[] = [
 export const faqs = [
   {
     q: "What exactly do I get for each address?",
-    a: `A full location report (amenities timed on foot and by car, commute and transit, nearby schools (with EQAO results in Ontario), crime, flood, noise and air quality, housing mix and planned development), a sell / rent / buy score, ready-to-post marketing copy, a showing playbook, 13 calculators, a downloadable PDF, a 30-second map video for Reels, TikTok and Stories, a view-only link to share with clients, and an AI chat that can answer anything the report doesn't cover. You can also put any two reports side by side to compare them.`,
+    a: `A full location report (amenities timed on foot and by car, commute and transit, nearby schools (with EQAO results in Ontario), crime, flood, noise and air quality, housing mix and planned development), a sell / rent / buy score, ready-to-post marketing copy, a showing playbook, 13 calculators, a downloadable PDF, a 30-second map video for Reels, TikTok and Stories, a view-only link to share with clients, and an AI chat that can answer anything the report doesn't cover. You can also put any two reports side by side to compare them. On Pro, every shared report also collects verified leads.`,
   },
   {
     q: "What is a neighbourhood report for real estate agents?",
@@ -381,11 +381,15 @@ export const faqs = [
   },
   {
     q: "Can I share a report with my clients?",
-    a: "Yes, on every plan. Create a view-only link to the live report and choose which tabs it shows. Make it open to anyone with the link, or only to the email addresses you list (they sign in to view). You can turn the link off at any time.",
+    a: "Yes, on every plan. Create a view-only link to the live report and choose which tabs it shows. Make it open to anyone with the link, or only to the email addresses you list (they sign in to view), and add your listing page so the address on the report opens it. You can turn the link off at any time.",
+  },
+  {
+    q: "Can a shared report bring me leads?",
+    a: "Yes, on Pro. Put the link on your listing page or an open house QR code: visitors see the overview and the calculators, and unlock the rest of the report by entering their name, email and phone and a code sent by email or text. You get each verified lead in the report's Leads tab, with a status to track your follow-up, and an email the moment they unlock it. Visitors agree to be contacted about the property before they get the code.",
   },
   {
     q: "Can I put my own branding on it?",
-    a: "On Pro, your logo or headshot, brokerage and contact details go on every page of the PDF and on the closing card of the map video. Other plans carry Areaview's branding.",
+    a: "On Pro, your logo or headshot, brokerage and contact details go on every page of the PDF, on the closing card of the map video and at the top of every report you share. Other plans carry Areaview's branding.",
   },
   {
     q: "Does Areaview work for properties outside Canada?",

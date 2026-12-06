@@ -1,5 +1,6 @@
 import { LayoutDashboardIcon } from "lucide-react";
 import { SECTION_ACCENT } from "@/components/globals/report/section-theme";
+import { AMENITY_CATEGORIES } from "@/lib/report-sections";
 import { FeatureExplorer } from "./feature-explorer";
 import { BAND, SectionHead } from "./section-head";
 import { AmenitiesVisual } from "./visuals/amenities-visual";
@@ -21,11 +22,11 @@ const CHAPTERS = [
     id: "amenities",
     name: "Amenities",
     title: "Every errand, timed the way your buyer gets around.",
-    body: "The nearest grocery store, café, park, pharmacy, gym and 18 more categories, each with real travel times on foot and by car. Switch the mode and the whole report follows, so a cyclist and a two-car household each see their own neighbourhood.",
+    body: `The nearest grocery store, café, park, pharmacy, gym and ${AMENITY_CATEGORIES.length - 5} more categories, each with real travel times on foot and by car. Switch the mode and the whole report follows, so a cyclist and a two-car household each see their own neighbourhood.`,
     points: [
       {
-        lead: "23 categories",
-        text: "from groceries and pharmacies to libraries, childcare, dog parks and gas.",
+        lead: `${AMENITY_CATEGORIES.length} categories`,
+        text: "from groceries and pharmacies to child care, EV charging, trails and vets.",
       },
       {
         lead: "Real routes",
@@ -224,20 +225,20 @@ const CHAPTERS = [
   {
     id: "share",
     name: "Share links",
-    title: "Send the report, not a stack of attachments.",
-    body: "Share a view-only link to the live report. Sellers and buyers tap through the same tabs you see, on any phone, and can switch travel times between walking and driving. You choose who can open it and which tabs they get.",
+    title: "Send the report, and get verified leads back.",
+    body: "Share a view-only link to the live report. Clients tap through the same tabs you see, on any phone. On Pro, put the link on a listing page or an open house QR code: visitors unlock the full report with a code sent by email or text, and you get their details.",
     points: [
       {
         lead: "Open or invite-only",
-        text: "anyone with the link, or just the emails you list.",
+        text: "anyone with the link, or just the emails you list, with the tabs you pick.",
       },
       {
-        lead: "Pick the tabs",
-        text: "show the neighbourhood and leave the numbers out.",
+        lead: "Verified leads, on Pro",
+        text: "name, email and phone, a follow-up status, and an email for every new lead.",
       },
       {
-        lead: "Stop any time",
-        text: "turn the link off and it stops working straight away.",
+        lead: "Your listing link",
+        text: "the address on the shared report opens your listing page.",
       },
     ],
     visual: <ShareVisual />,
