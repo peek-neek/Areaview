@@ -2,6 +2,7 @@
 // the footer columns and the sitemap all read it.
 import {
   BadgeDollarSignIcon,
+  BookOpenIcon,
   BotIcon,
   CalculatorIcon,
   CircleHelpIcon,
@@ -49,6 +50,7 @@ export const productNav: NavGroup = {
     { href: "/#compliance", label: "Compliance", icon: ShieldCheckIcon, description: "Copy that follows the regulators' advertising rules." },
     { href: "/ai", label: "Use in ChatGPT and Claude", icon: BotIcon, description: "Connect Areaview to your AI assistant." },
     { href: "/coverage", label: "Coverage across Canada", icon: MapPinnedIcon, description: "What reports include in each province." },
+    { href: "/guides", label: "Guides", icon: BookOpenIcon, description: "Closing costs, taxes and listing copy, explained." },
   ],
 };
 

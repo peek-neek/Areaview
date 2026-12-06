@@ -1,8 +1,11 @@
 // /llms.txt: a plain-text map of the site for AI assistants and answer
 // engines (the llmstxt.org convention). Keep it in step with the pages.
 import { site } from "@/components/globals/homepage/content";
+import { GUIDES, guidePath } from "@/components/globals/guides/guides";
 import { AUDIENCES } from "@/components/globals/landing/audiences";
+import { AFFORDABILITY_CITIES, affordabilityCityPath } from "@/components/globals/landing/affordability-cities";
 import { closingPlacePath } from "@/components/globals/landing/closing-places";
+import { commissionPlacePath } from "@/components/globals/landing/commission-places";
 import { LTT_PLACES, lttPlacePath } from "@/components/globals/landing/ltt-places";
 import { TOOLS, toolPath } from "@/components/globals/landing/tools";
 
@@ -22,13 +25,21 @@ ${Object.values(AUDIENCES)
   .map((a) => `- [${a.metaTitle}](${u}/for/${a.slug}): ${a.metaDescription}`)
   .join("\n")}
 
+## Guides
+
+${GUIDES.map((g) => `- [${g.h1}](${u}${guidePath(g)}): ${g.metaDescription}`).join("\n")}
+
 ## Free calculators (no sign-up)
 
 ${TOOLS.map((t) => `- [${t.h1}](${u}${toolPath(t)}): ${t.metaDescription}`).join("\n")}
 
 ## By province and city
 
-${LTT_PLACES.map((p) => `- ${p.name}: [${p.taxName}](${u}${lttPlacePath(p)}), [closing costs](${u}${closingPlacePath(p)})`).join("\n")}
+${LTT_PLACES.map((p) => `- ${p.name}: [${p.taxName}](${u}${lttPlacePath(p)}), [closing costs](${u}${closingPlacePath(p)})${p.city ? "" : `, [real estate commission](${u}${commissionPlacePath(p)})`}`).join("\n")}
+
+## How much house you can afford, by Ontario city
+
+${AFFORDABILITY_CITIES.map((c) => `- [${c.name}](${u}${affordabilityCityPath(c)})`).join("\n")}
 
 ## For AI agents
 
