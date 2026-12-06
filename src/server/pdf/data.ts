@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import type { PdfMapLayout, PdfMapName } from "./map-layout";
-import type { PdfBrand } from "./primitives";
+import type { PdfBrand, RecordSub } from "./primitives";
 import { marketScore } from "@/lib/market-score";
 import {
   amenitiesSchema,
@@ -157,6 +157,8 @@ export function pdfData(report: PdfReport, copyMode: TravelMode) {
     market,
     /** Set on the first layout pass to learn where sections start. */
     recordPage: undefined as ((id: string, page: number) => void) | undefined,
+    /** Set on the first layout pass to learn each subsection's page. */
+    recordSub: undefined as RecordSub | undefined,
     /** Footer brand (bottom left of every page); set by renderReportPdf. */
     brand: { kind: "areaview" } as PdfBrand,
   };

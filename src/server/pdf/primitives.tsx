@@ -349,16 +349,27 @@ export function ReportPage({
   section,
   address,
   brand,
+  bookmark,
   children,
 }: {
   section: string;
   address: string;
   /** Bottom left of the page: Areaview's, or the Pro agent's (PdfData.brand). */
   brand: PdfBrand;
+  /**
+   * Title in the PDF viewer's sidebar (defaults to `section`). Subsection
+   * headings (H2 with `nav`) nest under it; continuation pages don't repeat it.
+   */
+  bookmark?: string;
   children: ReactNode;
 }) {
   return (
-    <Page size={PAGE.size} style={s.page} wrap>
+    <Page
+      size={PAGE.size}
+      style={s.page}
+      wrap
+      bookmark={{ title: bookmark ?? section, fit: false, expanded: false }}
+    >
       <View style={s.runningHeader} fixed>
         <View style={[s.row, { alignItems: "center", gap: 5 }]}>
           <View style={{ width: 5, height: 5, backgroundColor: C.accent }} />
@@ -432,12 +443,51 @@ export function SectionHead({
   );
 }
 
+/** Notes a subsection heading's page (first layout pass only). */
+export type RecordSub = (section: string, id: string, title: string, page: number) => void;
+
+/**
+ * Makes an H2 a subsection: a link target, a sidebar bookmark under its
+ * section, and (unless `toc` is false) a line on the contents page.
+ */
+export type SubNav = {
+  section: string;
+  record?: RecordSub;
+  toc?: boolean;
+  /**
+   * Name in the contents and sidebar when the heading's own text isn't
+   * unique in its section (e.g. "English public" for elementary and for
+   * secondary). Each subsection needs its own name: it is the link id.
+   */
+  label?: string;
+};
+
+/** "Crime Severity Index, 2025" → "crime-severity-index-2025". */
+export const slug = (text: string) =>
+  text
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+/** A subsection's link id: unique per section and title. */
+export const subId = (section: string, title: string) => `${section}--${slug(title)}`;
+
+/**
+ * Props that make any view a link target and a sidebar bookmark (nested
+ * under its page's section), without a line on the contents page. The
+ * renderer reads `bookmark` on any element; only its View typings omit it.
+ */
+export const subAnchor = (section: string, title: string) =>
+  ({ id: subId(section, title), bookmark: { title, fit: false, expanded: false } }) as { id: string };
+
 export function H2({
   children,
   icon,
   color,
   first,
   aside,
+  nav,
 }: {
   children: ReactNode;
   icon?: IconSource;
@@ -446,9 +496,17 @@ export function H2({
   first?: boolean;
   /** Right-aligned extra, e.g. a count. */
   aside?: ReactNode;
+  /** Makes this heading a subsection (contents page and PDF sidebar). */
+  nav?: SubNav;
 }) {
+  const title = nav?.label ?? (typeof children === "string" ? children : null);
+  const id = nav && title ? subId(nav.section, title) : undefined;
   return (
     <View
+      {...(nav && title ? subAnchor(nav.section, title) : {})}
+      // Never the last thing on a page: move to the next page unless at
+      // least this much of what follows fits under it.
+      minPresenceAhead={70}
       style={[
         s.row,
         {
@@ -459,6 +517,15 @@ export function H2({
         },
       ]}
     >
+      {id && title && nav?.toc !== false ? (
+        <Text
+          style={{ position: "absolute", fontSize: 1, color: C.white }}
+          render={({ pageNumber }) => {
+            nav?.record?.(nav.section, id, title, pageNumber);
+            return " ";
+          }}
+        />
+      ) : null}
       {icon ? <IconChip icon={icon} color={color ?? C.ink} size={18} /> : null}
       <Text style={[s.h2, { marginTop: 0, marginBottom: 0, flex: 1 }]}>
         {children}
@@ -708,12 +775,14 @@ export function Card({
     <View
       style={[
         {
-          borderWidth: 0.75,
+          borderWidth: 1,
           borderColor: C.line,
+          borderRadius: 6,
+          overflow: "hidden",
           backgroundColor: C.white,
-          padding: 9,
+          padding: 10,
         },
-        accent ? { borderLeftWidth: 2.5, borderLeftColor: accent } : {},
+        accent ? { borderLeftWidth: 3, borderLeftColor: accent } : {},
         fill ? { flexGrow: 1 } : {},
         style ?? {},
       ]}
@@ -745,7 +814,7 @@ export function Stat({
   return (
     <View
       style={[
-        { backgroundColor: C.wash, padding: 9, minHeight: 58 },
+        { backgroundColor: C.wash, borderRadius: 6, padding: 9, minHeight: 58 },
         fill ? { flexGrow: 1 } : {},
       ]}
     >
@@ -807,7 +876,7 @@ export function Block({
 }) {
   return (
     <View
-      style={{ borderWidth: 0.75, borderColor: C.line, marginBottom: 8 }}
+      style={{ borderWidth: 1, borderColor: C.line, borderRadius: 6, overflow: "hidden", marginBottom: 8 }}
       wrap={false}
     >
       {title || meta ? (
@@ -1164,6 +1233,46 @@ export function Times({
   );
 }
 
+/**
+ * One travel time with its mode icon in front: walking figure or car, then
+ * "8 min" ("~8 min" when estimated from distance). Bold for the main time,
+ * muted for the second one.
+ */
+export function ModeTime({
+  mode,
+  minutes,
+  estimated,
+  size = 7.2,
+  muted,
+  width,
+  empty = "—",
+}: {
+  mode: TravelMode;
+  minutes: number | null | undefined;
+  estimated?: boolean | null;
+  size?: number;
+  muted?: boolean;
+  /** A fixed width, right-aligned, for columns of times. */
+  width?: number;
+  empty?: string;
+}) {
+  return (
+    <View style={[s.row, { alignItems: "center", gap: 2, justifyContent: width ? "flex-end" : "flex-start" }, width ? { width } : {}]}>
+      {minutes != null ? <Icon icon={MODE_ICONS[mode]} size={size} color={C.muted} /> : null}
+      <Text
+        style={{
+          fontSize: size,
+          lineHeight: ICON_TEXT_LINE_HEIGHT,
+          fontWeight: muted ? 400 : 600,
+          color: muted ? C.muted : C.ink,
+        }}
+      >
+        {minutes == null ? empty : `${estimated ? "~" : ""}${fmtMin(minutes)}`}
+      </Text>
+    </View>
+  );
+}
+
 /** The icon key printed once per section that uses travel times. */
 export function TimesLegend({ transit }: { transit?: boolean }) {
   return (
@@ -1295,10 +1404,11 @@ export function Sparkbars({
   );
 }
 
+/** "590 m", "2.1 km"; a non-breaking space keeps number and unit together. */
 export const km = (meters: number) =>
   meters < 1000
-    ? `${Math.round(meters / 10) * 10} m`
-    : `${(meters / 1000).toFixed(meters < 10_000 ? 1 : 0)} km`;
+    ? `${Math.round(meters / 10) * 10}\u00a0m`
+    : `${(meters / 1000).toFixed(meters < 10_000 ? 1 : 0)}\u00a0km`;
 
 /** MM-DD-YY, e.g. 11-19-26 (as in the app). */
 export const date = formatNumericDate;

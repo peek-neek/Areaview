@@ -31,23 +31,23 @@ import {
   CampaignPage,
   DetailsPage,
   MarketingPage,
-  NeighbourhoodPage,
   PlaybookPage,
-  SafetyPage,
   UpsidePage,
 } from "./sections-area";
 import {
-  AmenitiesPage,
-  CommutePage,
   ContentsPage,
   CoverPage,
-  OverviewPage,
-  ScoresPage,
-  SchoolsPage,
   StoryPage,
   type TocEntry,
+  type TocSub,
 } from "./sections-location";
+import { AmenitiesPage } from "./sections-amenities";
+import { CommutePage } from "./sections-commute";
 import { FinancePage } from "./sections-finance";
+import { OverviewPage, ScoresPage } from "./sections-scores";
+import { NeighbourhoodPage } from "./sections-neighbourhood";
+import { SafetyPage } from "./sections-safety";
+import { SchoolsPage } from "./sections-schools";
 import type { PdfBrand } from "./primitives";
 import { registerFonts } from "./theme";
 
@@ -80,9 +80,9 @@ async function pool<T, R>(
   return out;
 }
 
-/** Card photos are shown at ~52 pt: 240 px is sharp in print. */
+/** Thumbnails are shown at ~20 pt: 240 px stays sharp in print. */
 const PHOTO_PX = 240;
-/** Place cards with a Google photo (each one is a billed request). */
+/** Places with a Google photo (each one is a billed request). */
 const PDF_PHOTOS_PER_CATEGORY = 1;
 const PDF_STATION_PHOTOS = 3;
 
@@ -99,10 +99,10 @@ function placePhoto(name: string) {
 }
 
 /**
- * The cover and section maps (drawn pins on a plain base map), a photo for the nearest amenity in each
- * category and the nearest transit stops (Google Places), and a Street View
- * photo per school. Fetched in parallel with a cap; anything missing falls
- * back to an icon tile.
+ * The cover and section maps (drawn pins on a plain base map), a photo for
+ * the nearest amenity in each category and the nearest transit stops
+ * (Google Places), and a Street View photo per school. Fetched in parallel
+ * with a cap; anything missing falls back to an icon tile.
  */
 async function loadImages(
   d: PdfData,
@@ -124,8 +124,8 @@ async function loadImages(
       include(m === "overview" ? "amenities" : m === "transit" ? "commute" : m),
   );
   // Google bills every place photo, so only the nearest place in each
-  // amenity category and the nearest few transit stops get one; the other
-  // cards show their category icon.
+  // amenity category and the nearest few transit stops get one; the rest
+  // show their category icon.
   const nearest = <T extends { distanceMeters: number; photo?: unknown }>(
     list: T[],
     count: number,
@@ -350,6 +350,7 @@ export async function renderReportPdf(
   const document = (
     dd: PdfData,
     pages: Record<string, number>,
+    subs: Record<string, TocSub[]>,
     imgs: PdfImages,
   ) => {
     const chosen = sectionsFor(dd, include);
@@ -361,29 +362,79 @@ export async function renderReportPdf(
         title={`Property report: ${dd.address}`}
         subject="Property and neighbourhood report"
         language="en-CA"
+        // Open with the bookmarks sidebar showing: every section and
+        // subsection, one click away.
+        pageMode="useOutlines"
       >
         {/* Page 1 photos and details, page 2 the scores, then contents. */}
         <CoverPage d={dd} images={imgs} />
         {first?.page(1, imgs)}
         {rest.length > 0 && (
-          <ContentsPage d={dd} entries={chosen} pages={pages} />
+          <ContentsPage d={dd} entries={chosen} pages={pages} subs={subs} />
         )}
         {rest.map((x, i) => cloneElement(x.page(i + 2, imgs), { key: x.id }))}
       </Document>
     );
   };
 
-  // Pass 1 records where each section starts; pass 2 prints those numbers on
-  // the contents page. Pass 1 skips the small card photos (their boxes are a
-  // fixed size, so the layout is identical) to save time.
-  const pages: Record<string, number> = {};
-  const recordPage = (id: string, page: number) => {
-    pages[id] ??= page;
+  // The contents page prints page numbers, so it needs a layout first.
+  // Pass 1 (no card photos: their boxes are a fixed size, so the layout is
+  // the same) records where each section and subsection starts. Pass 2 is
+  // the real PDF with those numbers; it records again, because listing the
+  // subsections can make the contents page longer and push every section
+  // back. Only then does a third pass reprint the corrected numbers.
+  const record = () => {
+    const pages: Record<string, number> = {};
+    const recordPage = (id: string, page: number) => {
+      pages[id] ??= page;
+    };
+    // While splitting a long section across pages, the renderer calls each
+    // heading's page callback for every page it tries, then once more on the
+    // page it lands on (so a landing shows as the same page twice in a row).
+    // A title used twice in a section (e.g. "English public" for elementary
+    // and secondary) shares one id: the contents links to its first landing.
+    const calls = new Map<string, { section: string; title: string; pages: number[] }>();
+    const recordSub = (section: string, id: string, title: string, page: number) => {
+      const entry = calls.get(id) ?? { section, title, pages: [] };
+      entry.pages.push(page);
+      calls.set(id, entry);
+    };
+    const subs = () => {
+      const out: Record<string, TocSub[]> = {};
+      for (const [id, { section, title, pages: seen }] of calls) {
+        const landed = seen.filter((p, i) => seen[i + 1] === p);
+        const page = landed.length > 0 ? Math.min(...landed) : Math.max(...seen);
+        (out[section] ??= []).push({ id, title, page });
+      }
+      for (const list of Object.values(out)) list.sort((x, y) => x.page - y.page);
+      return out;
+    };
+    return { pages, subs, recordPage, recordSub };
   };
+  const noPhotos = { ...images, places: {}, schools: {} };
+
+  const first = record();
   await renderToBuffer(
-    document({ ...d, recordPage }, {}, { ...images, places: {}, schools: {} }),
+    document({ ...d, recordPage: first.recordPage, recordSub: first.recordSub }, {}, {}, noPhotos),
   );
-  return renderToBuffer(document(d, pages, images));
+  const second = record();
+  const pdf = await renderToBuffer(
+    document(
+      { ...d, recordPage: second.recordPage, recordSub: second.recordSub },
+      first.pages,
+      first.subs(),
+      images,
+    ),
+  );
+  const same = (a: Record<string, number>, b: Record<string, number>) =>
+    Object.keys(a).length === Object.keys(b).length &&
+    Object.keys(a).every((k) => a[k] === b[k]);
+  const subPages = (x: Record<string, TocSub[]>) =>
+    Object.fromEntries(Object.values(x).flat().map((y) => [y.id, y.page]));
+  if (same(first.pages, second.pages) && same(subPages(first.subs()), subPages(second.subs()))) {
+    return pdf;
+  }
+  return renderToBuffer(document(d, second.pages, second.subs(), images));
 }
 
 /** "123-main-st-w-property-report.pdf" */

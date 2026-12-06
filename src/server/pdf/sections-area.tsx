@@ -3,30 +3,24 @@ import {
   BuildingIcon,
   ClapperboardIcon,
   ConstructionIcon,
-  DropletsIcon,
   GaugeIcon,
   HomeIcon,
   LayersIcon,
   MailIcon,
   MegaphoneIcon,
   MessageSquareIcon,
-  ShieldIcon,
   UsersIcon,
-  Volume2Icon,
-  WindIcon,
 } from "lucide-react";
 import {
   APPLICATION_STAGES,
   APPLICATION_TYPES,
   CAMPAIGN_STAGES,
-  CENSUS_FIELDS,
-  type CensusFieldId,
-  CRIME_TYPES,
   PROJECT_CATEGORIES,
   type ProjectCategory,
   projectSources,
   upsideMapLabels,
 } from "@/lib/report-sections";
+import { readableProof } from "@/lib/proof-text";
 import type { PdfData, PdfImages } from "./data";
 import {
   Block,
@@ -36,7 +30,6 @@ import {
   Checklist,
   Chip,
   date,
-  Facts,
   Grid,
   H2,
   IconChip,
@@ -48,14 +41,13 @@ import {
   ReportPage,
   SectionHead,
   shortDate,
-  Sparkbars,
   Stat,
   Table,
   Thumb,
   tint,
 } from "./primitives";
 import { MapImage } from "./sections-location";
-import { C, PAGE, s } from "./theme";
+import { C, s } from "./theme";
 
 /** A row of KPI tiles under a section title. */
 function Kpis({
@@ -73,520 +65,6 @@ function Kpis({
         ))}
       </Grid>
     </View>
-  );
-}
-
-const n0 = (v: number | null | undefined) =>
-  v == null ? "—" : v.toLocaleString("en-CA", { maximumFractionDigits: 0 });
-
-const compare = (local: number | null, reference: number | null, region: string) =>
-  local == null || reference == null
-    ? null
-    : local <= reference
-      ? {
-          text: `${Math.round((1 - local / reference) * 100)}% below ${region}`,
-          good: true,
-        }
-      : {
-          text: `${Math.round((local / reference - 1) * 100)}% above ${region}`,
-          good: false,
-        };
-
-// ---------------------------------------------------------------------------
-// Safety & environment
-// ---------------------------------------------------------------------------
-
-const FLOOD = {
-  inside: { label: "Inside a regulated area", color: C.warn },
-  nearby: { label: "Near a regulated area", color: C.warn },
-  clear: { label: "Not in a regulated area", color: C.good },
-  unknown: { label: "Not checked", color: C.muted },
-} as const;
-
-export function SafetyPage({ d, n }: { d: PdfData; n: number }) {
-  const sf = d.safety;
-  if (!sf) return null;
-  const area = sf.areaCrime;
-  const crime = sf.crime;
-  const province = area?.level === "province";
-  const overall =
-    area && !province ? compare(area.csi, area.province.csi, area.province.name) : null;
-  const flood = FLOOD[sf.flood.status];
-
-  return (
-    <ReportPage section="Safety & environment" address={d.address} brand={d.brand}>
-      <SectionHead
-        record={d.recordPage}
-        id="safety"
-        number={n}
-        eyebrow="Safety & environment"
-        title="Safety, noise and environment"
-        lede="Police-reported crime, flood regulation, distance to major noise sources, and air quality."
-      />
-      <Kpis
-        items={[
-          area && {
-            label: "Crime Severity Index",
-            value: n0(area.csi),
-            sub: overall?.text ?? (province ? "Ontario overall" : undefined),
-            icon: ShieldIcon,
-            valueColor: overall ? (overall.good ? C.good : C.warn) : C.ink,
-          },
-          {
-            label: "Flood regulation",
-            value:
-              sf.flood.status === "clear"
-                ? "Clear"
-                : sf.flood.status === "unknown"
-                  ? "—"
-                  : "Check",
-            sub: flood.label,
-            icon: DropletsIcon,
-            valueColor: flood.color,
-          },
-          {
-            label: "Nearest rail line",
-            value: sf.noise.railway ? km(sf.noise.railway.meters) : "None near",
-            icon: Volume2Icon,
-          },
-          sf.airQuality && {
-            label: "Air quality",
-            value: String(sf.airQuality.aqi),
-            sub: sf.airQuality.category,
-            icon: WindIcon,
-            valueColor: C.good,
-          },
-        ]}
-      />
-
-      {area && (
-        <View wrap={false}>
-          <H2 icon={ShieldIcon} color={C.accent} first>
-            {`Crime Severity Index, ${area.year}`}
-          </H2>
-          <Card>
-            <Text style={[s.small, { marginBottom: 8 }]}>
-              {province
-                ? `${area.province.name} overall (no separate police figures for ${area.municipality ?? "this municipality"}).`
-                : `${area.service}${area.policing === "opp" ? " (OPP)" : area.policing === "sq" ? " (SQ)" : area.policing === "rcmp" ? " (RCMP)" : ""}: covers the whole police service area.`}
-            </Text>
-            <Grid columns={3} gap={6} width={PAGE.content - 20}>
-              {(
-                [
-                  ["Overall", area.csi, area.province.csi],
-                  ["Violent", area.violentCsi, area.province.violentCsi],
-                  [
-                    "Non-violent",
-                    area.nonViolentCsi,
-                    area.province.nonViolentCsi,
-                  ],
-                ] as const
-              ).map(([label, local, reference]) => {
-                const cmp = province ? null : compare(local, reference, area.province.name);
-                const max = Math.max(local ?? 0, reference ?? 0, 1);
-                return (
-                  <View
-                    key={label}
-                    style={{ backgroundColor: C.wash, padding: 8 }}
-                  >
-                    <Text style={[s.small, { fontWeight: 600 }]}>{label}</Text>
-                    <Text
-                      style={{ fontSize: 15, fontWeight: 700, color: C.ink }}
-                    >
-                      {n0(local)}
-                    </Text>
-                    {/* This area vs the province (short code fits the bar label). */}
-                    {[
-                      ["Here", local, C.ink],
-                      [area.province.code ?? "CA", reference, C.faint],
-                    ].map(([l, v, color]) => (
-                      <View
-                        key={l as string}
-                        style={[
-                          s.row,
-                          { alignItems: "center", gap: 4, marginTop: 3 },
-                        ]}
-                      >
-                        <Text
-                          style={{ fontSize: 6.5, color: C.muted, width: 26 }}
-                        >
-                          {l as string}
-                        </Text>
-                        <View
-                          style={{
-                            flex: 1,
-                            height: 4,
-                            backgroundColor: C.white,
-                          }}
-                        >
-                          <View
-                            style={{
-                              width: `${(((v as number | null) ?? 0) / max) * 100}%`,
-                              height: 4,
-                              backgroundColor: color as string,
-                            }}
-                          />
-                        </View>
-                      </View>
-                    ))}
-                    {cmp ? (
-                      <Text
-                        style={{
-                          fontSize: 7,
-                          marginTop: 4,
-                          color: cmp.good ? C.good : C.warn,
-                        }}
-                      >
-                        {cmp.text}
-                      </Text>
-                    ) : null}
-                  </View>
-                );
-              })}
-            </Grid>
-            <View
-              style={[
-                s.row,
-                { alignItems: "flex-end", gap: 10, marginTop: 10 },
-              ]}
-            >
-              <Sparkbars
-                values={area.trend}
-                width={150}
-                height={26}
-                highlight={C.accent}
-              />
-              <Text style={[s.small, { flex: 1 }]}>
-                Overall index per year, {area.firstYear}–{area.year}:{" "}
-                {area.trend.map((v) => v?.toFixed(0) ?? "n/a").join(", ")}
-              </Text>
-            </View>
-          </Card>
-          <Note>
-            The index weighs police-reported crime by seriousness (100 = Canada
-            in 2006). Canada: {n0(area.canadaCsi)}. {area.source}.
-          </Note>
-        </View>
-      )}
-
-      {crime ? (
-        <View>
-          <H2 icon={ShieldIcon} color={C.accent}>
-            {`Neighbourhood crime: ${crime.neighbourhood}`}
-          </H2>
-          <Text style={[s.small, { marginBottom: 6 }]}>
-            {crime.year} counts and rates per 100,000 residents
-            {crime.population != null
-              ? ` · ${crime.population.toLocaleString("en-CA")} residents`
-              : ""}
-            {crime.lowerRateThanShare != null
-              ? ` · Lower overall rate than ${Math.round(crime.lowerRateThanShare * 100)}% of the city's neighbourhoods`
-              : ""}
-          </Text>
-          <Card style={{ padding: 0 }}>
-            <Table
-              dense
-              rows={crime.types}
-              columns={[
-                {
-                  label: "Type",
-                  flex: 1.6,
-                  render: (t) =>
-                    CRIME_TYPES.find((c) => c.id === t.id)?.label ?? t.id,
-                },
-                {
-                  label: "Count",
-                  width: 40,
-                  align: "right",
-                  render: (t) => n0(t.count),
-                },
-                {
-                  label: "Rate",
-                  width: 50,
-                  align: "right",
-                  render: (t) => n0(t.rate),
-                },
-                {
-                  label: "City rate",
-                  width: 54,
-                  align: "right",
-                  render: (t) => n0(t.cityRate),
-                },
-                {
-                  label: `Trend ${crime.firstYear}–${crime.year}`,
-                  width: 90,
-                  align: "right",
-                  render: (t) => (
-                    <Sparkbars values={t.trend} width={70} height={12} />
-                  ),
-                },
-              ]}
-            />
-          </Card>
-          <Note>{crime.source}.</Note>
-        </View>
-      ) : sf.crimeNote ? (
-        <Note>{sf.crimeNote}</Note>
-      ) : null}
-
-      <View wrap={false}>
-        <H2 icon={DropletsIcon} color="#0891b2">
-          Flood regulation
-        </H2>
-        <Card accent={flood.color}>
-          <Facts
-            columns={2}
-            items={[
-              { label: "Status", value: flood.label },
-              {
-                label: "Conservation authority",
-                value: sf.flood.authority ?? "—",
-              },
-              ...(sf.flood.criteria.length
-                ? [
-                    {
-                      label: "Regulated for",
-                      value: sf.flood.criteria.join(", "),
-                    },
-                  ]
-                : []),
-            ]}
-          />
-          <Text style={[s.small, { marginTop: 6 }]}>{sf.flood.note}</Text>
-        </Card>
-      </View>
-
-      {/* Noise and air in one grid: six tiles, no orphaned row. */}
-      <View wrap={false}>
-        <H2 icon={Volume2Icon} color="#7c3aed">
-          Noise and air quality
-        </H2>
-        <Grid columns={3} gap={6}>
-          {[
-            {
-              label: "Nearest highway",
-              value: sf.noise.highway
-                ? km(sf.noise.highway.meters)
-                : sf.noise.roadsCovered
-                  ? "None nearby"
-                  : "Not available",
-              icon: Volume2Icon,
-              color: "#7c3aed",
-            },
-            {
-              label: "Nearest rail line",
-              value: sf.noise.railway
-                ? km(sf.noise.railway.meters)
-                : sf.noise.roadsCovered
-                  ? "None nearby"
-                  : "Not available",
-              icon: Volume2Icon,
-              color: "#7c3aed",
-            },
-            {
-              label: "Nearest airport",
-              value: sf.noise.airport
-                ? `${sf.noise.airport.km.toFixed(1)} km`
-                : "None nearby",
-              sub: sf.noise.airport?.name,
-              icon: Volume2Icon,
-              color: "#7c3aed",
-            },
-            ...(sf.airQuality
-              ? [
-                  {
-                    label: "Air Quality Index",
-                    value: String(sf.airQuality.aqi),
-                    sub: sf.airQuality.category,
-                    icon: WindIcon,
-                    color: C.good,
-                    valueColor: C.good,
-                  },
-                  {
-                    label: "Main pollutant",
-                    value:
-                      sf.airQuality.dominantPollutant?.toUpperCase() ?? "—",
-                    icon: WindIcon,
-                    color: C.good,
-                  },
-                  {
-                    label: "Observed",
-                    value: shortDate(sf.airQuality.observedAt),
-                    sub: "A snapshot, not a long-term average",
-                    icon: WindIcon,
-                    color: C.good,
-                  },
-                ]
-              : []),
-          ].map((x) => (
-            <Stat key={x.label} {...x} />
-          ))}
-        </Grid>
-        {!sf.airQuality && sf.airQualityNote ? (
-          <Note>{sf.airQualityNote}</Note>
-        ) : null}
-      </View>
-      <Note>Air quality from Google; updated {date(sf.fetchedAt)}.</Note>
-    </ReportPage>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Neighbourhood (census)
-// ---------------------------------------------------------------------------
-
-const CENSUS_GROUPS: { title: string; ids: CensusFieldId[] }[] = [
-  {
-    title: "People",
-    ids: [
-      "population",
-      "density",
-      "medianAge",
-      "age0to14",
-      "age15to64",
-      "age65plus",
-    ],
-  },
-  {
-    title: "Households",
-    ids: [
-      "householdSize",
-      "coupleWithChildren",
-      "coupleNoChildren",
-      "oneParent",
-      "onePerson",
-    ],
-  },
-  {
-    title: "Income, tenure and education",
-    ids: ["medianIncome", "owners", "renters", "bachelorPlus"],
-  },
-  {
-    title: "Housing types",
-    ids: [
-      "singleDetached",
-      "semiDetached",
-      "rowHouse",
-      "duplex",
-      "lowRise",
-      "highRise",
-    ],
-  },
-];
-
-function census(id: CensusFieldId, v: number | null | undefined) {
-  if (v == null) return "—";
-  const f = CENSUS_FIELDS.find((x) => x.id === id)!;
-  switch (f.format) {
-    case "percent":
-      return `${v.toFixed(1)}%`;
-    case "currency":
-      return money(v);
-    case "decimal":
-      return v.toFixed(1);
-    default:
-      return Math.round(v).toLocaleString("en-CA");
-  }
-}
-
-export function NeighbourhoodPage({ d, n }: { d: PdfData; n: number }) {
-  const dm = d.demographics;
-  if (!dm) return null;
-  const v = dm.area.values;
-  const city = dm.city?.values;
-  const vs = (id: CensusFieldId) =>
-    city?.[id] != null
-      ? `${dm.city!.label}: ${census(id, city[id])}`
-      : undefined;
-  const colWidth = (PAGE.content - 14) / 2;
-
-  return (
-    <ReportPage section="Neighbourhood" address={d.address} brand={d.brand}>
-      <SectionHead
-        record={d.recordPage}
-        id="neighbourhood"
-        number={n}
-        eyebrow="Neighbourhood"
-        title="The neighbourhood in numbers"
-        lede={`Statistics Canada ${dm.censusYear} Census for ${dm.area.label}${dm.city ? `, compared with ${dm.city.label}` : ""}.`}
-      />
-      <Kpis
-        items={[
-          {
-            label: "Population",
-            value: census("population", v.population),
-            sub: vs("population"),
-            icon: UsersIcon,
-          },
-          {
-            label: "Median age",
-            value: census("medianAge", v.medianAge),
-            sub: vs("medianAge"),
-          },
-          {
-            label: "Owners",
-            value: census("owners", v.owners),
-            sub: vs("owners"),
-            icon: HomeIcon,
-          },
-          {
-            label: "People per km²",
-            value: census("density", v.density),
-            sub: vs("density"),
-            icon: LayersIcon,
-          },
-        ]}
-      />
-      {/* Two columns, so the whole census fits on one page. */}
-      <View style={[s.row, { gap: 14 }]}>
-        {[CENSUS_GROUPS.slice(0, 2), CENSUS_GROUPS.slice(2)].map(
-          (groups, col) => (
-            <View key={col} style={{ width: colWidth }}>
-              {groups.map((g) => (
-                <View key={g.title} wrap={false} style={{ marginBottom: 12 }}>
-                  <Text style={[s.h3, { marginBottom: 5 }]}>{g.title}</Text>
-                  <Card style={{ padding: 0 }}>
-                    <Table
-                      dense
-                      rows={g.ids.map((id) => ({
-                        id,
-                        label: CENSUS_FIELDS.find((f) => f.id === id)!.label,
-                      }))}
-                      columns={[
-                        { label: "Measure", flex: 2, render: (r) => r.label },
-                        {
-                          label:
-                            dm.area.level === "tract" ? "This area" : "Area",
-                          flex: 1,
-                          align: "right",
-                          render: (r) => census(r.id, v[r.id]),
-                        },
-                        ...(dm.city
-                          ? [
-                              {
-                                label: dm.city.label,
-                                flex: 1,
-                                align: "right" as const,
-                                render: (r: { id: CensusFieldId }) =>
-                                  census(r.id, dm.city!.values[r.id]),
-                              },
-                            ]
-                          : []),
-                      ]}
-                    />
-                  </Card>
-                </View>
-              ))}
-            </View>
-          ),
-        )}
-      </View>
-      <Note>
-        Factual census figures for context only. Under the Ontario Human Rights
-        Code, don&apos;t use them to describe or steer buyers by age, family
-        status or income. Updated {date(dm.fetchedAt)}.
-      </Note>
-    </ReportPage>
   );
 }
 
@@ -648,7 +126,7 @@ export function UpsidePage({
         caption="Numbers are development applications; letters are public projects."
       />
 
-      <H2 icon={ConstructionIcon} color="#d97706" first>
+      <H2 nav={{ section: "upside", record: d.recordSub }} icon={ConstructionIcon} color="#d97706" first>
         Development applications
       </H2>
       {dev ? (
@@ -723,7 +201,7 @@ export function UpsidePage({
         </Text>
       )}
 
-      <H2 icon={BuildingIcon} color="#2563eb">
+      <H2 nav={{ section: "upside", record: d.recordSub }} icon={BuildingIcon} color="#2563eb">
         Public projects
       </H2>
       {u.projects.length > 0 ? (
@@ -884,7 +362,7 @@ export function MarketingPage({ d, n }: { d: PdfData; n: number }) {
         title="Listing copy, ready to use"
         lede={`MLS descriptions in three tones, social posts and an email. Travel times use ${GERUND[d.copyMode]}.`}
       />
-      <H2 icon={MegaphoneIcon} color={C.accent} first>
+      <H2 nav={{ section: "marketing", record: d.recordSub }} icon={MegaphoneIcon} color={C.accent} first>
         Listing descriptions
       </H2>
       {m.listingDescriptions.map((x) => (
@@ -896,7 +374,7 @@ export function MarketingPage({ d, n }: { d: PdfData; n: number }) {
           <Text style={s.p}>{x.text}</Text>
         </Block>
       ))}
-      <H2 icon={MessageSquareIcon} color={C.accent}>
+      <H2 nav={{ section: "marketing", record: d.recordSub }} icon={MessageSquareIcon} color={C.accent}>
         Social posts
       </H2>
       {m.socialPosts.map((x) => (
@@ -922,7 +400,7 @@ export function MarketingPage({ d, n }: { d: PdfData; n: number }) {
       ))}
       {/* Heading and its (unbreakable) box move to a new page together. */}
       <View wrap={false}>
-        <H2 icon={MailIcon} color={C.accent}>
+        <H2 nav={{ section: "marketing", record: d.recordSub }} icon={MailIcon} color={C.accent}>
           Email to your buyer list
         </H2>
         <Email title="Email" email={m.email} />
@@ -944,7 +422,7 @@ export function CampaignPage({ d, n }: { d: PdfData; n: number }) {
         title="The full campaign, stage by stage"
         lede="Headlines, short MLS remarks, a post for every stage, a Reel script, carousel slides, ads and emails."
       />
-      <H2 icon={MegaphoneIcon} color={C.accent} first>
+      <H2 nav={{ section: "campaign", record: d.recordSub }} icon={MegaphoneIcon} color={C.accent} first>
         Headlines
       </H2>
       <Card>
@@ -961,7 +439,7 @@ export function CampaignPage({ d, n }: { d: PdfData; n: number }) {
       </Card>
 
       <View wrap={false}>
-        <H2>Short MLS remarks</H2>
+        <H2 nav={{ section: "campaign", record: d.recordSub }}>Short MLS remarks</H2>
         <Block
           title="MLS public remarks"
           meta={`${c.mlsShort.length} / 450 characters`}
@@ -970,7 +448,7 @@ export function CampaignPage({ d, n }: { d: PdfData; n: number }) {
         </Block>
       </View>
 
-      <H2 icon={MessageSquareIcon} color={C.accent}>
+      <H2 nav={{ section: "campaign", record: d.recordSub }} icon={MessageSquareIcon} color={C.accent}>
         Posts for each stage
       </H2>
       {c.stagePosts.map((p, i) => (
@@ -985,7 +463,7 @@ export function CampaignPage({ d, n }: { d: PdfData; n: number }) {
       ))}
 
       <View>
-        <H2 icon={ClapperboardIcon} color={C.accent}>
+        <H2 nav={{ section: "campaign", record: d.recordSub }} icon={ClapperboardIcon} color={C.accent}>
           30-second Reel / TikTok
         </H2>
         <Card accent={C.accent} style={{ marginBottom: 6 }}>
@@ -1016,7 +494,7 @@ export function CampaignPage({ d, n }: { d: PdfData; n: number }) {
         </Para>
       </View>
 
-      <H2 icon={BRAND_ICONS.instagram} color="#E4405F">
+      <H2 nav={{ section: "campaign", record: d.recordSub }} icon={BRAND_ICONS.instagram} color="#E4405F">
         Instagram carousel
       </H2>
       <Grid columns={3} gap={6}>
@@ -1051,7 +529,7 @@ export function CampaignPage({ d, n }: { d: PdfData; n: number }) {
       </Grid>
 
       <View wrap={false}>
-        <H2 icon={GaugeIcon} color={C.accent}>
+        <H2 nav={{ section: "campaign", record: d.recordSub }} icon={GaugeIcon} color={C.accent}>
           Ads (Google / Meta)
         </H2>
         <Grid columns={2}>
@@ -1076,7 +554,7 @@ export function CampaignPage({ d, n }: { d: PdfData; n: number }) {
         </Grid>
       </View>
 
-      <H2 icon={MailIcon} color={C.accent}>
+      <H2 nav={{ section: "campaign", record: d.recordSub }} icon={MailIcon} color={C.accent}>
         Emails
       </H2>
       <Email title="Open house invitation" email={c.openHouseEmail} />
@@ -1101,7 +579,7 @@ export function PlaybookPage({ d, n }: { d: PdfData; n: number }) {
       />
       {sh && (
         <>
-          <H2 icon={UsersIcon} color={C.accent} first>
+          <H2 nav={{ section: "playbook", record: d.recordSub }} icon={UsersIcon} color={C.accent} first>
             Buyer personas
           </H2>
           <Grid columns={3} gap={6}>
@@ -1130,7 +608,7 @@ export function PlaybookPage({ d, n }: { d: PdfData; n: number }) {
               </Card>
             ))}
           </Grid>
-          <H2 icon={MessageSquareIcon} color={C.accent}>
+          <H2 nav={{ section: "playbook", record: d.recordSub }} icon={MessageSquareIcon} color={C.accent}>
             Tough questions, answered with proof
           </H2>
           {sh.provenAnswers.map((q, i) => (
@@ -1150,7 +628,7 @@ export function PlaybookPage({ d, n }: { d: PdfData; n: number }) {
                 <Text style={{ fontSize: 7.5, fontWeight: 600, color: C.good }}>
                   Proof:
                 </Text>
-                <Text style={{ fontSize: 7.5, flex: 1 }}>{q.proof}</Text>
+                <Text style={{ fontSize: 7.5, flex: 1 }}>{readableProof(q.proof)}</Text>
               </View>
             </Block>
           ))}
@@ -1160,12 +638,12 @@ export function PlaybookPage({ d, n }: { d: PdfData; n: number }) {
       {pb && (
         <>
           <View wrap={false}>
-            <H2 first={!sh}>Talking points</H2>
+            <H2 nav={{ section: "playbook", record: d.recordSub }} first={!sh}>Talking points</H2>
             <Card>
               <Bullets items={pb.talkingPoints} />
             </Card>
           </View>
-          <H2>Objections and responses</H2>
+          <H2 nav={{ section: "playbook", record: d.recordSub }}>Objections and responses</H2>
           <Card style={{ padding: 0 }}>
             <Table
               rows={pb.objections}
@@ -1176,7 +654,7 @@ export function PlaybookPage({ d, n }: { d: PdfData; n: number }) {
             />
           </Card>
           <View wrap={false}>
-            <H2 icon={UsersIcon} color={C.accent}>
+            <H2 nav={{ section: "playbook", record: d.recordSub }} icon={UsersIcon} color={C.accent}>
               Likely buyer
             </H2>
             <Card accent={C.accent}>
@@ -1186,7 +664,7 @@ export function PlaybookPage({ d, n }: { d: PdfData; n: number }) {
             </Card>
           </View>
           <View wrap={false}>
-            <H2>Showing checklist</H2>
+            <H2 nav={{ section: "playbook", record: d.recordSub }}>Showing checklist</H2>
             <Card>
               <Checklist name="showing-checklist" items={pb.showingChecklist} />
             </Card>
@@ -1197,7 +675,7 @@ export function PlaybookPage({ d, n }: { d: PdfData; n: number }) {
       {sh && (
         <>
           <View wrap={false}>
-            <H2>Open house plan</H2>
+            <H2 nav={{ section: "playbook", record: d.recordSub }}>Open house plan</H2>
             <Grid columns={3} gap={6}>
               {(
                 [
@@ -1230,7 +708,7 @@ export function PlaybookPage({ d, n }: { d: PdfData; n: number }) {
             </Grid>
           </View>
           <View wrap={false}>
-            <H2>Follow-ups</H2>
+            <H2 nav={{ section: "playbook", record: d.recordSub }}>Follow-ups</H2>
             <Block
               title="Same-evening text"
               icon={MessageSquareIcon}
@@ -1395,7 +873,7 @@ export function DetailsPage({ d, n }: { d: PdfData; n: number }) {
           ) : null}
         </View>
       )}
-      <H2 icon={HomeIcon} color={C.accent} first={!l}>
+      <H2 nav={{ section: "details", record: d.recordSub }} icon={HomeIcon} color={C.accent} first={!l}>
         Identification
       </H2>
       <Card style={{ padding: 0 }}>
@@ -1414,7 +892,7 @@ export function DetailsPage({ d, n }: { d: PdfData; n: number }) {
         />
       </Card>
 
-      <H2 icon={LayersIcon} color={C.accent}>
+      <H2 nav={{ section: "details", record: d.recordSub }} icon={LayersIcon} color={C.accent}>
         Where the data comes from
       </H2>
       <Card style={{ padding: 0 }}>

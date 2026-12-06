@@ -49,6 +49,7 @@ import {
   mergeInputs,
 } from "@/lib/finance/scenario";
 import { cloneElement } from "react";
+import { CHART } from "./charts";
 import type { PdfData } from "./data";
 import {
   H2,
@@ -56,6 +57,7 @@ import {
   Note,
   ReportPage,
   SectionHead,
+  type SubNav,
   tint,
 } from "./primitives";
 import { C, s } from "./theme";
@@ -128,10 +130,19 @@ function ScenarioTable({
 }) {
   const cellBg = (i: number) =>
     i === highlight ? { backgroundColor: tint(C.accent, 0.05) } : {};
+  // The first total row, drawn as one bar per option under its column, so
+  // the three scenarios compare at a glance. Only when every value is a
+  // positive amount (a row like "Not needed" stays a table row only).
+  const key = rows.find((r) => r.strong);
+  const keyValues = key?.values.map((v) => Number(v.replace(/[^0-9.]/g, "")));
+  const chart =
+    key && keyValues && keyValues.length === columns.length && keyValues.every((v) => Number.isFinite(v) && v > 0)
+      ? { label: key.label, values: keyValues, max: Math.max(...keyValues) }
+      : null;
   return (
     <View
       wrap={nested ? undefined : false}
-      style={{ borderWidth: 0.75, borderColor: C.line, marginBottom: 10 }}
+      style={{ borderWidth: 1, borderColor: C.line, borderRadius: 6, overflow: "hidden", marginBottom: 10 }}
     >
       <View
         style={[
@@ -186,6 +197,32 @@ function ScenarioTable({
           </View>
         ))}
       </View>
+      {chart ? (
+        <View style={[s.row, { borderBottomWidth: 0.5, borderBottomColor: C.line }]}>
+          <View style={{ flex: 1.5, paddingHorizontal: 9, paddingVertical: 5, justifyContent: "flex-end" }}>
+            <Text style={{ fontSize: 6.8, color: C.muted }}>{chart.label}, compared</Text>
+          </View>
+          {chart.values.map((v, i) => (
+            <View
+              key={i}
+              style={[
+                { flex: 1, height: 24, paddingHorizontal: 9, paddingTop: 4, paddingBottom: 3, alignItems: "flex-end", justifyContent: "flex-end" },
+                cellBg(i),
+              ]}
+            >
+              <View
+                style={{
+                  width: 16,
+                  height: Math.max(2, (v / chart.max) * 17),
+                  borderTopLeftRadius: 3,
+                  borderTopRightRadius: 3,
+                  backgroundColor: i === highlight ? CHART.focus : CHART.compare,
+                }}
+              />
+            </View>
+          ))}
+        </View>
+      ) : null}
       {rows.map((r, ri) => (
         <View
           key={ri}
@@ -243,11 +280,13 @@ function Group({
   title,
   icon,
   first,
+  nav,
   children,
 }: {
   title: string;
   icon: LucideIcon;
   first?: boolean;
+  nav?: SubNav;
   children:
     | React.ReactElement<{ nested?: boolean }>
     | React.ReactElement<{ nested?: boolean }>[];
@@ -256,7 +295,7 @@ function Group({
   return (
     <>
       <View wrap={false}>
-        <H2 icon={icon} color={C.accent} first={first}>
+        <H2 icon={icon} color={C.accent} first={first} nav={nav}>
           {title}
         </H2>
         {cloneElement(lead, { nested: true })}
@@ -723,7 +762,7 @@ export function FinancePage({ d, n }: { d: PdfData; n: number }) {
         </Text>
       </View>
 
-      <Group title="Buying" icon={HandCoinsIcon} first>
+      <Group title="Buying" icon={HandCoinsIcon} nav={{ section: "finance", record: d.recordSub }} first>
         <ScenarioTable
           title="Mortgage by down payment"
           icon={CalculatorIcon}
@@ -1041,7 +1080,7 @@ export function FinancePage({ d, n }: { d: PdfData; n: number }) {
         />
       </Group>
 
-      <Group title="Owning" icon={WalletCardsIcon}>
+      <Group title="Owning" icon={WalletCardsIcon} nav={{ section: "finance", record: d.recordSub }}>
         <ScenarioTable
           title="Monthly cost of owning by interest rate"
           icon={WalletCardsIcon}
@@ -1162,7 +1201,7 @@ export function FinancePage({ d, n }: { d: PdfData; n: number }) {
         />
       </Group>
 
-      <Group title="Selling" icon={HouseIcon}>
+      <Group title="Selling" icon={HouseIcon} nav={{ section: "finance", record: d.recordSub }}>
         <ScenarioTable
           title="Seller net by commission"
           icon={HouseIcon}
@@ -1250,7 +1289,7 @@ export function FinancePage({ d, n }: { d: PdfData; n: number }) {
         />
       </Group>
 
-      <Group title="Investing" icon={ScaleIcon}>
+      <Group title="Investing" icon={ScaleIcon} nav={{ section: "finance", record: d.recordSub }}>
         <ScenarioTable
           title="As a rental, by down payment"
           icon={BuildingIcon}
@@ -1343,7 +1382,7 @@ export function FinancePage({ d, n }: { d: PdfData; n: number }) {
         />
       </Group>
 
-      <Group title="Agent" icon={BadgeDollarSignIcon}>
+      <Group title="Agent" icon={BadgeDollarSignIcon} nav={{ section: "finance", record: d.recordSub }}>
         <ScenarioTable
           title={flat ? "Commission by rate" : "Commission by split"}
           icon={BadgeDollarSignIcon}
