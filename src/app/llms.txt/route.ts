@@ -2,6 +2,8 @@
 // engines (the llmstxt.org convention). Keep it in step with the pages.
 import { site } from "@/components/globals/homepage/content";
 import { AUDIENCES } from "@/components/globals/landing/audiences";
+import { closingPlacePath } from "@/components/globals/landing/closing-places";
+import { LTT_PLACES, lttPlacePath } from "@/components/globals/landing/ltt-places";
 import { TOOLS, toolPath } from "@/components/globals/landing/tools";
 
 // No request data, so with Cache Components this prerenders at build time.
@@ -23,6 +25,10 @@ ${Object.values(AUDIENCES)
 ## Free calculators (no sign-up)
 
 ${TOOLS.map((t) => `- [${t.h1}](${u}${toolPath(t)}): ${t.metaDescription}`).join("\n")}
+
+## By province and city
+
+${LTT_PLACES.map((p) => `- ${p.name}: [${p.taxName}](${u}${lttPlacePath(p)}), [closing costs](${u}${closingPlacePath(p)})`).join("\n")}
 
 ## For AI agents
 

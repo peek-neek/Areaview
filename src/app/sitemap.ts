@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { site } from "@/components/globals/homepage/content";
 import { navPages } from "@/components/globals/homepage/nav";
+import { CLOSING_PLACES, closingPlacePath } from "@/components/globals/landing/closing-places";
 import { LTT_PLACES, lttPlacePath } from "@/components/globals/landing/ltt-places";
 
 /** Public, indexable pages only (everything else is noindex or signed in). */
@@ -18,6 +19,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
     ...LTT_PLACES.map((p) => ({
       url: `${site.url}${lttPlacePath(p)}`,
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+    })),
+    ...CLOSING_PLACES.map((p) => ({
+      url: `${site.url}${closingPlacePath(p)}`,
       changeFrequency: "monthly" as const,
       priority: 0.6,
     })),

@@ -273,6 +273,14 @@ export function LttPlacePage({ place: p }: { place: LttPlace }) {
                   ))}
                 </ul>
               )}
+              <Button
+                variant="link"
+                nativeButton={false}
+                render={<Link href={`/tools/closing-costs-calculator/${p.slug}`} />}
+                className="mt-4 px-0"
+              >
+                Every closing cost in {p.name}, not just the tax
+              </Button>
             </div>
             <div className="grid gap-4 lg:col-span-7">
               {p.brackets ? (
