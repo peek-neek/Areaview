@@ -312,7 +312,7 @@ export function UpsideTab({
                             variant="outline"
                             className={
                               p.status === "Under construction"
-                                ? "border-amber-500/40 bg-amber-500/10 text-amber-800"
+                                ? "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300"
                                 : "text-foreground/70"
                             }
                           >
@@ -386,7 +386,7 @@ export function UpsideTab({
                               variant="outline"
                               className={
                                 p.status === "Under construction"
-                                  ? "border-amber-500/40 bg-amber-500/10 text-amber-800"
+                                  ? "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300"
                                   : "text-foreground/70"
                               }
                             >

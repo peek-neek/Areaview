@@ -139,7 +139,7 @@ function isWorking(kind: Kind, report: ReportData) {
  * plain data (compared as JSON) so the toast only updates when it changes.
  */
 type View =
-  | { phase: "working"; title: string; description: string }
+  | { phase: "working"; title: string; description: string; progress?: number }
   | {
       phase: "done";
       outcome: "ready" | "partial" | "failed";
@@ -211,7 +211,8 @@ function exportView(report: ReportData, video: VideoSection | null): View {
     return {
       phase: "working",
       title: "Exporting your MP4",
-      description: `${streetOf(report)} · ${Math.round((render?.progress ?? 0) * 100)}%`,
+      description: streetOf(report),
+      progress: Math.round((render?.progress ?? 0) * 100),
     };
   }
   return render?.status === "ready"
@@ -277,7 +278,11 @@ function BuildToast({ build }: { build: Build }) {
     }
     const view = JSON.parse(state) as View;
     if (view.phase === "working") {
-      notify.loading(view.title, { id: toastId, description: view.description });
+      notify.loading(view.title, {
+        id: toastId,
+        description: view.description,
+        progress: view.progress,
+      });
       return;
     }
 

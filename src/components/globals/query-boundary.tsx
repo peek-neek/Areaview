@@ -49,7 +49,7 @@ export function QueryBoundary({
           )}
         >
           <Suspense fallback={fallback}>
-            {/* Eases in over the skeleton it replaces. */}
+            {/* Takes the skeleton's place and eases in there. */}
             <FadeIn>{children}</FadeIn>
           </Suspense>
         </ErrorBoundary>

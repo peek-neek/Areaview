@@ -5,7 +5,6 @@ import { Suspense } from "react";
 import { AuthFormSkeleton } from "@/components/globals/auth/auth-form-skeleton";
 import { authFormAppearance } from "@/components/globals/auth/clerk-appearance";
 import { ClerkFormSlot } from "@/components/globals/auth/clerk-form-slot";
-import { ForgetDashboard } from "@/components/globals/auth/forget-dashboard";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
@@ -18,7 +17,6 @@ const legalLink = "h-auto p-0 text-xs font-normal text-foreground underline unde
 export default function SignUpPage() {
   return (
     <div className="flex flex-col items-center gap-4">
-      <ForgetDashboard />
       <Suspense fallback={<AuthFormSkeleton fields={2} />}>
         {/* Skeleton until Clerk's card has loaded in the browser. */}
         <ClerkFormSlot fields={2} label="Loading sign up">

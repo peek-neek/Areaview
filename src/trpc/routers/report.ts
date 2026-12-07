@@ -172,7 +172,7 @@ export const reportRouter = createTRPCRouter({
     reportStore.listForUser(ctx.userId),
   ),
 
-  /** The dashboard home for a time range: totals, activity, cities, latest reports. */
+  /** The analytics page for a time range: totals, activity, cities. */
   summary: protectedProcedure
     .input(z.object({ range: z.enum(ACTIVITY_RANGE_IDS).catch(DEFAULT_ACTIVITY_RANGE) }))
     .query(({ ctx, input }) => dashboardSummary(ctx.userId, input.range)),

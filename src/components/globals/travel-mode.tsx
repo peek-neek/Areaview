@@ -209,14 +209,9 @@ export function TravelModeToggle() {
   );
 }
 
-const ROLL_IN: Keyframe[] = [
-  { opacity: 0, transform: "translateY(0.6em)" },
-  { opacity: 1, transform: "none" },
-];
-const ROLL_OUT: Keyframe[] = [
-  { opacity: 1, transform: "none" },
-  { opacity: 0, transform: "translateY(-0.6em)" },
-];
+// A cross-fade, not a roll: nothing on the site slides.
+const ROLL_IN: Keyframe[] = [{ opacity: 0 }, { opacity: 1 }];
+const ROLL_OUT: Keyframe[] = [{ opacity: 1 }, { opacity: 0 }];
 const reducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** Reduced motion: the same swap as a plain cross-fade. */

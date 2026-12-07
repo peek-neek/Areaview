@@ -7,10 +7,9 @@ import {
 import { db } from "@/server/db";
 
 /**
- * Everything the dashboard home shows, in one round trip, for a time range:
+ * Everything the analytics page shows, in one round trip, for a time range:
  * totals (with the same-length period before, for comparison), activity per
- * bucket, top cities, and the latest reports (always the latest, whatever the
- * range). Dates are ISO strings (no superjson).
+ * bucket and top cities. Dates are ISO strings (no superjson).
  */
 export async function dashboardSummary(
   userId: string,
@@ -20,7 +19,7 @@ export async function dashboardSummary(
   const { unit, since, previousSince } = rangeWindow(range, now);
   const window = { gte: previousSince, lte: now };
 
-  const [reports, leads, shares, recent, allTime] = await Promise.all([
+  const [reports, leads, shares, allTime] = await Promise.all([
     db.report.findMany({
       where: { userId, createdAt: window },
       select: {
@@ -39,21 +38,6 @@ export async function dashboardSummary(
       where: { report: { userId }, createdAt: window },
       select: { createdAt: true },
       take: 10_000,
-    }),
-    db.report.findMany({
-      where: { userId },
-      orderBy: { createdAt: "desc" },
-      take: 6,
-      select: {
-        id: true,
-        name: true,
-        inputAddress: true,
-        mode: true,
-        createdAt: true,
-        property: { select: { city: true, formattedAddress: true } },
-        share: { select: { access: true } },
-        _count: { select: { leads: true } },
-      },
     }),
     db.report.count({ where: { userId } }),
   ]);
@@ -74,7 +58,7 @@ export async function dashboardSummary(
   return {
     range,
     unit,
-    /** Reports ever made: the dashboard hides analytics until there's one. */
+    /** Reports ever made: the analytics page shows an empty state until there's one. */
     allTimeReports: allTime,
     totals: {
       reports: current.reports.length,
@@ -98,15 +82,6 @@ export async function dashboardSummary(
       .sort((a, b) => b[1] - a[1])
       .slice(0, 5)
       .map(([city, count]) => ({ city, count })),
-    recent: recent.map((r) => ({
-      id: r.id,
-      title: r.name ?? r.property?.formattedAddress ?? r.inputAddress,
-      city: r.property?.city ?? null,
-      mode: r.mode,
-      createdAt: r.createdAt.toISOString(),
-      leads: r._count.leads,
-      shared: r.share != null,
-    })),
   };
 }
 

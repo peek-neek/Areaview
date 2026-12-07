@@ -1,5 +1,5 @@
+import { RevealSuspense } from "@/components/globals/fade-in";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import {
   ClosingPlacePage,
   closingPlaceMetadata,
@@ -42,8 +42,8 @@ function PlaceFallback() {
 // shell for client navigations can't depend on one URL.
 export default function Page({ params }: Props) {
   return (
-    <Suspense fallback={<PlaceFallback />}>
+    <RevealSuspense fallback={<PlaceFallback />}>
       <Place params={params} />
-    </Suspense>
+    </RevealSuspense>
   );
 }

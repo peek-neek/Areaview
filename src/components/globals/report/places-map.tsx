@@ -1,10 +1,10 @@
 "use client";
 
+import { BrandMark } from "@/components/globals/brand-mark";
 import { FadeImg } from "./fade-img";
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
   ArrowUpRightIcon,
-  HouseIcon,
   LocateFixedIcon,
   type LucideIcon,
   StarIcon,
@@ -399,7 +399,8 @@ export function PlacesMap({
                   className="relative grid size-9 place-items-center border-2 border-white text-white shadow-md"
                   style={{ backgroundColor: h.color, color: h.textColor }}
                 >
-                  <HouseIcon aria-hidden className="size-4.5" />
+                  {/* One colour: A / B pins are coloured fills. */}
+                  <BrandMark mono className="size-5" />
                   <span className="absolute -top-2 -right-2 grid size-4 place-items-center border border-foreground/15 bg-card text-[10px] leading-none font-bold text-foreground">
                     {h.label}
                   </span>
@@ -417,7 +418,8 @@ export function PlacesMap({
                 title="The property"
                 className="grid size-9 place-items-center border-2 border-white bg-foreground text-background shadow-md"
               >
-                <HouseIcon aria-hidden className="size-4.5" />
+                {/* Areaview's mark: red pin, house in the text colour. */}
+                <BrandMark className="size-5" />
               </span>
             </Marker>
           )}

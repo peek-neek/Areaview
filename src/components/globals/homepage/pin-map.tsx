@@ -1,7 +1,7 @@
 "use client";
 
+import { BrandMark } from "@/components/globals/brand-mark";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { HouseIcon } from "lucide-react";
 import { getVersion, setWorkerUrl } from "maplibre-gl";
 import type { StyleSpecification } from "maplibre-gl";
 import { useEffect, useState } from "react";
@@ -94,7 +94,7 @@ export function PinMap({
                 title="The property (drag to adjust)"
                 className="grid size-10 cursor-grab animate-in place-items-center border-2 border-white bg-primary text-primary-foreground shadow-lg duration-150 zoom-in-75 active:cursor-grabbing"
               >
-                <HouseIcon aria-hidden className="size-5" />
+                <BrandMark mono className="size-6" />
               </span>
             </Marker>
           )}

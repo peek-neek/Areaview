@@ -36,7 +36,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { THEMES } from "@/components/globals/mode-toggle";
 import { useReveal } from "@/hooks/use-presence-open";
 import { useSoundsEnabled } from "@/hooks/use-sounds-enabled";
-import { clearOverviewPrefs } from "./overview-prefs";
 import { setSoundsEnabled } from "@/lib/sounds";
 
 const initials = (name: string) =>
@@ -153,17 +152,12 @@ export function SidebarUser() {
               {sounds ? <Volume2Icon /> : <VolumeXIcon />}
               Sounds
             </DropdownMenuCheckboxItem>
-            {/* Light / dark / system: hidden while the app is light only.
+            {/* Light / dark / system. */}
             <ThemeSubmenu />
-            */}
             <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"
-              onClick={() => {
-                // The next person to sign in here may have no reports.
-                clearOverviewPrefs();
-                void signOut({ redirectUrl: "/" });
-              }}
+              onClick={() => void signOut({ redirectUrl: "/" })}
             >
               <LogOutIcon />
               Sign out
@@ -176,8 +170,6 @@ export function SidebarUser() {
 }
 
 /** "Theme ›" with Light / Dark / System (the menu only opens after hydration). */
-// Unused while the app is light only (see ThemeProvider in app/layout.tsx).
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function ThemeSubmenu() {
   const { theme, setTheme } = useTheme();
   return (

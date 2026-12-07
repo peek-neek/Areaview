@@ -11,6 +11,7 @@ import { createContext, useContext } from "react";
 import { ModeSwap } from "@/components/globals/travel-mode";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Reveal } from "@/components/globals/reveal";
 import { SECTION_ACCENT } from "./section-theme";
 import { WIDGET } from "./widget-styles";
 
@@ -125,15 +126,19 @@ function Widget({
         </span>
       </span>
 
+      {/* Each part takes its skeleton's place and eases in once the score arrives
+          (same sizes, so the tile never changes height). */}
       <span className="mt-2 flex items-end justify-between gap-3">
-        <span className="min-w-0">
-          {loading ? (
-            <Skeleton className="h-8 w-16" />
-          ) : (
+        <span className="min-w-0 flex-1">
+          <Reveal
+            as="span"
+            loading={!!loading}
+            skeleton={<Skeleton className="h-8 w-16" />}
+          >
             <span className="flex items-baseline gap-1.5">
               <span className="text-[2rem] leading-none font-semibold tracking-tight tabular-nums">
                 {typeof value === "string" || typeof value === "number" ? (
-                  // Rolls to a new number (e.g. walk → car) instead of snapping.
+                  // Changes to a new number (e.g. walk → car) with a fade.
                   <ModeSwap swapKey={String(value)}>{value}</ModeSwap>
                 ) : (
                   value
@@ -150,44 +155,56 @@ function Widget({
                 </span>
               )}
             </span>
-          )}
+          </Reveal>
           {/* Loading keeps the caption's two lines so the tile doesn't grow. */}
-          {loading && (
-            <span className="mt-1.5 flex h-[2.25rem] flex-col justify-center gap-1.5">
-              <Skeleton className="h-3 w-28" />
-              <Skeleton className="h-3 w-16" />
-            </span>
-          )}
-          {caption && !loading && (
-            <span
-              className={cn(
-                // Full text, wrapped (smaller on wide grids); two lines of
-                // room reserved so tiles in a row stay the same height.
-                "mt-1.5 block min-h-[2.25rem] text-[13px] leading-snug text-pretty break-words xl:text-xs",
-                solid ? "text-white/75" : "text-foreground/55",
-              )}
+          {(loading || caption) && (
+            <Reveal
+              as="span"
+              loading={!!loading}
+              className="mt-1.5 min-h-[2.25rem]"
+              skeleton={
+                <span className="flex h-[2.25rem] flex-col justify-center gap-1.5">
+                  <Skeleton className="h-3 w-28" />
+                  <Skeleton className="h-3 w-16" />
+                </span>
+              }
             >
-              {typeof caption === "string" ? (
-                <ModeSwap swapKey={caption} className="block">
-                  {caption}
-                </ModeSwap>
-              ) : (
-                caption
-              )}
-            </span>
+              <span
+                className={cn(
+                  // Full text, wrapped (smaller on wide grids); two lines of
+                  // room reserved so tiles in a row stay the same height.
+                  "block text-[13px] leading-snug text-pretty break-words xl:text-xs",
+                  solid ? "text-white/75" : "text-foreground/55",
+                )}
+              >
+                {typeof caption === "string" ? (
+                  <ModeSwap swapKey={caption} className="block">
+                    {caption}
+                  </ModeSwap>
+                ) : (
+                  caption
+                )}
+              </span>
+            </Reveal>
           )}
         </span>
         {aside && !loading && <span className="shrink-0">{aside}</span>}
       </span>
 
-      {visual && !loading && (
-        <span className="mt-auto block pt-3">{visual}</span>
-      )}
       {/* Room for the score bar the tile shows once loaded (h-1.5). */}
-      {loading && (
-        <span className="mt-auto block pt-3">
-          <Skeleton className="h-1.5 w-full" />
-        </span>
+      {(loading || visual) && (
+        <Reveal
+          as="span"
+          loading={!!loading}
+          className="mt-auto"
+          skeleton={
+            <span className="block pt-3">
+              <Skeleton className="h-1.5 w-full" />
+            </span>
+          }
+        >
+          <span className="block pt-3">{visual}</span>
+        </Reveal>
       )}
     </Comp>
   );

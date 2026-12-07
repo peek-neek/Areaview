@@ -4,7 +4,6 @@ import {
   BillingPanel,
   BillingPanelSkeleton,
 } from "@/components/globals/dashboard/billing-panel";
-import { DashboardOverview } from "@/components/globals/dashboard/dashboard-overview";
 import { AddressSearch } from "@/components/globals/homepage/address-search";
 import { FlashToast } from "@/components/globals/flash-toast";
 import { legal } from "@/components/globals/homepage/content";
@@ -18,12 +17,13 @@ export default function DashboardPage({
   searchParams,
 }: PageProps<"/dashboard">) {
   return (
-    <div className="flex flex-1 flex-col items-center gap-10 px-4 py-12 sm:px-8">
+    // Centred on the page, nudged a little above the middle (optical centre).
+    <div className="flex flex-1 flex-col items-center justify-center px-4 pt-12 pb-[12vh] sm:px-8">
       {/* No entrance animation: it started hidden in the server HTML, so the
           heading and search showed as a blank space, then slid in. */}
-      <div className="w-full max-w-2xl pt-[6vh]">
+      <div className="w-full max-w-2xl">
         <h1 className="text-center text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-          Hey bud, beauty day to sell, eh?
+          Hey, beauty day to sell, eh?
         </h1>
         {/* <motion.p
           variants={fadeIn}
@@ -41,9 +41,6 @@ export default function DashboardPage({
             <BillingPanel searchParams={searchParams} />
           </Suspense>
         </motion.div> */}
-      </div>
-      <div className="w-full max-w-6xl">
-        <DashboardOverview />
       </div>
       {/* Back from Stripe Checkout (?checkout=…): a toast, once. */}
       <Suspense fallback={null}>

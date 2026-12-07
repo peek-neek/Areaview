@@ -1,6 +1,7 @@
 "use client";
 
-import { HouseIcon, TrainFrontIcon } from "lucide-react";
+import { BrandMark } from "@/components/globals/brand-mark";
+import { TrainFrontIcon } from "lucide-react";
 import { motion, useInView, useReducedMotion } from "motion/react";
 import { cn } from "cn";
 import { useRef } from "react";
@@ -183,7 +184,7 @@ export function SampleMap({
             />
           )}
           <span className="relative grid size-8 place-items-center bg-foreground text-background shadow-md">
-            <HouseIcon aria-hidden className="size-4" />
+            <BrandMark className="size-5" />
           </span>
         </span>
       </div>

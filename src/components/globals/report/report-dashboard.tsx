@@ -3,7 +3,6 @@
 import {
   AlertCircleIcon,
   CalendarIcon,
-  LoaderCircleIcon,
   LockIcon,
   type LucideIcon,
   MapPinIcon,
@@ -48,7 +47,7 @@ import { type AmenityFilter, AmenitiesTab } from "./amenities-tab";
 import { AMENITY_ICONS } from "./amenity-icons";
 import { CommuteTab, type StopFilter } from "./commute-tab";
 import { NeighbourhoodTab } from "./neighbourhood-tab";
-import { HomeFacts } from "./home-facts";
+import { EditHomeDetailsButton, HomeFacts } from "./home-facts";
 import { OverviewTab } from "./overview-tab";
 import { MarketingPanel, PlaybookPanel } from "./copy-panels";
 import { DownloadPdfButton } from "./download-pdf-button";
@@ -374,13 +373,21 @@ export function ReportDashboard({
                       <span className="sr-only"> ({addressLink.sr})</span>
                     </a>
                   </h1>
-                  {/* The agent's private note: never on a shared link. */}
+                  {/* The agent's private note, then the pen for the home's
+                      details: never on a shared link. */}
                   {!readOnly && (
-                    <StickyNote
-                      key={report.id}
-                      report={report}
-                      street={street}
-                    />
+                    <>
+                      <StickyNote
+                        key={report.id}
+                        report={report}
+                        street={street}
+                      />
+                      <EditHomeDetailsButton
+                        report={report}
+                        listing={data.listing}
+                        onSaved={() => setDetailsChanged(true)}
+                      />
+                    </>
                   )}
                 </div>
                 <p className="mt-0.5 flex items-center gap-1.5 text-sm text-foreground/60">
@@ -659,9 +666,14 @@ export function ReportDashboard({
                           becomes the section's name at a glance. */}
                       <span
                         aria-hidden
-                        className="grid size-6 place-items-center bg-[color-mix(in_oklch,var(--tab-accent)_10%,transparent)] text-(--tab-accent) opacity-75 transition-[opacity,background-color] group-hover/tab:opacity-100 group-data-active/tab:bg-(--tab-accent) group-data-active/tab:text-white group-data-active/tab:opacity-100 [&_svg]:size-3.5"
+                        className="relative grid size-6 place-items-center bg-[color-mix(in_oklch,var(--tab-accent)_10%,transparent)] text-(--tab-accent) opacity-75 transition-[opacity,background-color] group-hover/tab:opacity-100 group-data-active/tab:bg-(--tab-accent) group-data-active/tab:text-white group-data-active/tab:opacity-100 [&_svg]:size-3.5"
                       >
                         <t.icon />
+                        {/* Preparing: a light runs around the square's
+                            inner edge, in the icon's colour. */}
+                        {state === "active" && (
+                          <span className="border-spinner" />
+                        )}
                       </span>
                       <span className="hidden sm:inline">{t.label}</span>
                       <span className="sr-only sm:hidden">{t.label}</span>
@@ -672,10 +684,7 @@ export function ReportDashboard({
                         />
                       )}
                       {state === "active" && (
-                        <LoaderCircleIcon
-                          aria-label="Preparing"
-                          className="size-3.5 animate-spin"
-                        />
+                        <span className="sr-only">(preparing)</span>
                       )}
                       {state === "failed" && (
                         <span

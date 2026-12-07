@@ -793,20 +793,21 @@ export function ReportPageSkeleton({
               </div>
             )}
           </div>
-          {/* Home details chips and the edit button. */}
+          {/* Home details (their edit pen sits by the address now). */}
           <div className="flex flex-wrap items-center gap-1.5">
             <Skeleton className="h-9 w-24" />
             <Skeleton className="h-9 w-28" />
             <Skeleton className="h-9 w-14" />
             <Skeleton className="h-9 w-14" />
-            {!readOnly && <Skeleton className="size-9" />}
           </div>
         </div>
         <div className="space-y-1">
           <div className="flex h-6 items-center">
             <Skeleton className="h-3 w-36" />
           </div>
-          <div className="flex min-h-9 flex-wrap items-center gap-1.5">
+          {/* Hidden when the agent keeps the tiles folded: then only the
+              label line shows, like the loaded header. */}
+          <div className="flex min-h-9 flex-wrap items-center gap-1.5 [html[data-shortcuts-pref=closed]_&]:hidden">
             {Array.from({ length: SHORTCUTS }, (_, i) => (
               <Skeleton key={i} className="size-9" />
             ))}

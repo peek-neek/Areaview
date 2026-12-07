@@ -40,13 +40,13 @@ import {
   useBrandingDraft,
 } from "@/components/globals/branding/agent-branding-tab";
 import { Spinner } from "@/components/ui/spinner";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
   isPdfSectionId,
   PDF_SECTIONS,
   type PdfSectionId,
 } from "@/lib/pdf-sections";
-import { ToggleTiles } from "@/components/globals/option-tiles";
+import { SegmentedTabsList, ToggleTiles } from "@/components/globals/option-tiles";
 import { SECTION_ACCENT } from "./section-theme";
 
 /** Each PDF section's icon and colour: the same ones its tab uses. */
@@ -238,7 +238,7 @@ export function DownloadPdfButton({
   const toastId = `pdf:${reportId}`;
   useEffect(() => {
     if (loading) {
-      notify.loading("Preparing your PDF", { id: toastId, description: `${percent}%` });
+      notify.loading("Preparing your PDF", { id: toastId, progress: percent });
     }
   }, [loading, percent, toastId]);
 
@@ -285,10 +285,12 @@ export function DownloadPdfButton({
           </DialogHeader>
 
           <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
-            <TabsList className="w-full">
-              <TabsTrigger value="report">Report data</TabsTrigger>
-              <TabsTrigger value="agent">Agent / broker</TabsTrigger>
-            </TabsList>
+            <SegmentedTabsList
+              items={[
+                { value: "report", label: "Report data" },
+                { value: "agent", label: "Agent / broker" },
+              ]}
+            />
             <TabsContent value="report" className="space-y-3 pt-3">
               <ToggleTiles
                 label="Sections in the PDF"

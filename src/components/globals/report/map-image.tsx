@@ -37,7 +37,8 @@ export function MapImage({
         </div>
       ) : (
         <>
-          {/* Shimmer until the map arrives, then it comes into focus over it. */}
+          {/* Shimmer until the map arrives; then it goes and the map eases
+              in where it was. */}
           {!loaded && (
             <Skeleton className="absolute inset-0 print:hidden" aria-hidden />
           )}

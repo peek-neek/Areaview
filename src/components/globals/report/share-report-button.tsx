@@ -85,9 +85,10 @@ function ShareFormSkeleton() {
       </div>
       <div className="space-y-2 pt-5 md:border-l md:pt-0 md:pl-8">
         <p className="text-sm font-medium">Who can view</p>
-        <div className="grid grid-cols-2 gap-1 bg-muted p-1">
-          <Skeleton className="h-10 bg-card" />
-          <div className="h-10" />
+        {/* The segmented switch: an outlined box, the chosen half filled. */}
+        <div className="grid grid-cols-2 border bg-card">
+          <Skeleton className="h-9 rounded-none" />
+          <div className="h-9" />
         </div>
         <Skeleton className="h-3 w-40" />
         <p className="pt-3 text-sm font-medium">Listing link</p>
@@ -261,12 +262,14 @@ function ShareForm({ reportId }: { reportId: string }) {
         </DialogDescription>
       </DialogHeader>
 
+      {/* Once loaded, the skeleton goes and the form eases in where it
+          was. */}
       <AnimatePresence mode="wait" initial={false}>
       {shareQuery.isPending ? (
         <motion.div
           key="loading"
           className="min-w-0"
-          exit={{ opacity: 0, transition: { duration: 0.1 } }}
+          exit={{ opacity: 0, transition: { duration: 0 } }}
         >
           <ShareFormSkeleton />
         </motion.div>
@@ -275,7 +278,7 @@ function ShareForm({ reportId }: { reportId: string }) {
           key="form"
           className="min-w-0"
           initial={{ opacity: 0 }}
-          animate={{ opacity: 1, transition: { duration: 0.2, ease: "easeOut" } }}
+          animate={{ opacity: 1, transition: { duration: 0.3, ease: "easeOut" } }}
         >
           {/* Spacing sits inside each section (pt-*), so sections that come
               and go (Collapse) slide everything below instead of jumping.

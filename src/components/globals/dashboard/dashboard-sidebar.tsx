@@ -3,8 +3,10 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   CalculatorIcon,
+  ChartSplineIcon,
   FileTextIcon,
   GitCompareArrowsIcon,
+  type LucideIcon,
   MoreVerticalIcon,
   PencilIcon,
   PlusIcon,
@@ -440,47 +442,71 @@ export function ReportHistory() {
   );
 }
 
-/** The sidebar's Calculators link: icon and label centred, icon only collapsed. */
-function CalculatorsLink({
+/**
+ * A page link under New report (Calculators, Analytics): icon and label
+ * centred, icon only collapsed.
+ */
+function NavLink({
+  href,
+  label,
+  icon: Icon,
   active = false,
   onNavigate,
 }: {
+  href: string;
+  label: string;
+  icon: LucideIcon;
   active?: boolean;
   onNavigate: () => void;
 }) {
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
-        tooltip="Calculators"
+        tooltip={label}
         isActive={active}
         render={
           <Link
-            href="/calculators"
+            href={href}
             onClick={onNavigate}
             onNavigate={startNavigationProgress}
           />
         }
         className="flex h-10 items-center justify-center px-4"
       >
-        <CalculatorIcon />
+        <Icon />
         {/* Removed when collapsed: its gap would push the icon off-centre. */}
-        <span className="group-data-[collapsible=icon]:hidden">
-          Calculators
-        </span>
+        <span className="group-data-[collapsible=icon]:hidden">{label}</span>
       </SidebarMenuButton>
     </SidebarMenuItem>
   );
 }
 
-/** Highlighted on /calculators; reads the path, so render it in Suspense. */
-function CalculatorsLinkLive({ onNavigate }: { onNavigate: () => void }) {
-  const pathname = usePathname();
-  return (
-    <CalculatorsLink
-      active={pathname === "/calculators"}
+const PAGE_LINKS = [
+  { href: "/calculators", label: "Calculators", icon: CalculatorIcon },
+  { href: "/analytics", label: "Analytics", icon: ChartSplineIcon },
+] as const;
+
+/** The page links, none highlighted (the fallback while the path loads). */
+function PageLinks({
+  pathname,
+  onNavigate,
+}: {
+  pathname?: string;
+  onNavigate: () => void;
+}) {
+  return PAGE_LINKS.map((link) => (
+    <NavLink
+      key={link.href}
+      {...link}
+      active={pathname === link.href}
       onNavigate={onNavigate}
     />
-  );
+  ));
+}
+
+/** The page links, the current one highlighted; reads the path, so render it in Suspense. */
+function PageLinksLive({ onNavigate }: { onNavigate: () => void }) {
+  return <PageLinks pathname={usePathname()} onNavigate={onNavigate} />;
 }
 
 /**
@@ -526,11 +552,12 @@ export function DashboardSidebar({ history }: { history: React.ReactNode }) {
                 </span>
               </SidebarMenuButton>
             </SidebarMenuItem>
-            {/* Every calculator, without opening a report. */}
-            {/* The path is runtime data, so it streams in; until then the same
-              link, just not highlighted (no layout shift). */}
-            <Suspense fallback={<CalculatorsLink onNavigate={closeOnMobile} />}>
-              <CalculatorsLinkLive onNavigate={closeOnMobile} />
+            {/* Every calculator without opening a report, then the agent's
+              analytics. The path is runtime data, so it streams in; until
+              then the same links, just not highlighted (no layout shift). */}
+            {/* One boundary for both, like the single link before. */}
+            <Suspense fallback={<PageLinks onNavigate={closeOnMobile} />}>
+              <PageLinksLive onNavigate={closeOnMobile} />
             </Suspense>
             {/* Collapsed only: expand and jump straight into search. */}
             <SidebarMenuItem className="hidden group-data-[collapsible=icon]:block">
@@ -579,7 +606,7 @@ export function DashboardSidebar({ history }: { history: React.ReactNode }) {
         <SidebarFooter className="border-t p-2">
           <SidebarUser />
         </SidebarFooter>
-        <SidebarRail />
+        {/* <SidebarRail /> */}
       </Sidebar>
     </UsageDialogsProvider>
   );

@@ -1,7 +1,6 @@
 "use client";
 
-import { cn } from "cn";
-import { useState } from "react";
+import { Reveal } from "@/components/globals/reveal";
 import type { JobKind } from "@/lib/report-sections";
 import type { ReportData } from "./report-format";
 import { getJob, isJobActive } from "./report-hooks";
@@ -37,37 +36,23 @@ export function SectionGate<T>({
   children: (data: T) => React.ReactNode;
 }) {
   const job = getJob(report, kind);
-  // Shown a placeholder at some point: the content eases in over it. (Not
-  // when it was there from the start: the page itself fades in.)
-  const loading = isJobActive(job) && !data;
-  const [wasLoading, setWasLoading] = useState(loading);
-  if (loading && !wasLoading) setWasLoading(true);
-  // Always the same wrapper, so the content never remounts.
-  const content = (data: T) => (
-    <div
-      className={cn(
-        contentClassName,
-        wasLoading && "animate-content-in motion-reduce:animate-none",
-      )}
-    >
-      {children(data)}
-    </div>
-  );
-
-  if (!job && !data && labels.missing && report.property) {
-    return (
-      <SectionMissing reportId={report.id} kind={kind} label={labels.missing} />
-    );
-  }
+  // While the step runs with nothing to show yet: the skeleton. Whatever
+  // comes next (the content, or a failed / empty note) takes its place
+  // and eases in there.
   // While a step re-runs, keep showing what we have; the tab and progress
   // strip already show that it's updating.
-  if (isJobActive(job)) {
-    return data
-      ? content(data)
-      : (skeleton ?? <SectionPending label={labels.pending} />);
-  }
-  if (job?.status === "failed" && !data) {
-    return (
+  const loading = isJobActive(job) && !data;
+
+  let body: React.ReactNode;
+  if (data) {
+    // Always the same wrapper, so the content never remounts.
+    body = <div className={contentClassName}>{children(data)}</div>;
+  } else if (!job && labels.missing && report.property) {
+    body = (
+      <SectionMissing reportId={report.id} kind={kind} label={labels.missing} />
+    );
+  } else if (job?.status === "failed") {
+    body = (
       <SectionFailed
         reportId={report.id}
         kind={kind}
@@ -75,7 +60,16 @@ export function SectionGate<T>({
         title={labels.failed}
       />
     );
+  } else {
+    body = <p className="text-sm text-foreground/60">{labels.empty}</p>;
   }
-  if (data) return content(data);
-  return <p className="text-sm text-foreground/60">{labels.empty}</p>;
+
+  return (
+    <Reveal
+      loading={loading}
+      skeleton={skeleton ?? <SectionPending label={labels.pending} />}
+    >
+      {body}
+    </Reveal>
+  );
 }

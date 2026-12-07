@@ -5,6 +5,7 @@ import { Toast as ToastPrimitive } from "@base-ui/react/toast"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
+import { Progress, ProgressValue } from "@/components/ui/progress"
 import {
   XIcon,
   CircleCheckIcon,
@@ -174,8 +175,11 @@ function ToastIcon({ type }: { type: string | undefined }) {
   )
 }
 
+/** Custom toast data: `progress` (0–100) adds a bar with the percentage. */
+type ToastData = { progress?: number }
+
 function ToastList() {
-  const { toasts } = ToastPrimitive.useToastManager()
+  const { toasts } = ToastPrimitive.useToastManager<ToastData>()
 
   return toasts.map((toastItem) => (
     <Toast key={toastItem.id} toast={toastItem}>
@@ -184,6 +188,15 @@ function ToastList() {
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <ToastTitle />
           <ToastDescription />
+          {toastItem.data?.progress != null && (
+            <Progress
+              value={Math.round(toastItem.data.progress)}
+              aria-label="Progress"
+              className="mt-1 flex-nowrap items-center gap-2"
+            >
+              <ProgressValue className="order-last ml-0 min-w-[4ch] shrink-0 text-right text-xs" />
+            </Progress>
+          )}
         </div>
         <ToastAction />
         <ToastClose />

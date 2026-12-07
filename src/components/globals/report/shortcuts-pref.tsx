@@ -6,6 +6,10 @@ import { useSyncExternalStore } from "react";
 import { Collapse } from "@/components/globals/collapse";
 import { InlineScript } from "@/components/globals/inline-script";
 import { Button } from "@/components/ui/button";
+import {
+  SHORTCUTS_STORAGE_KEY,
+  syncShortcutsPref,
+} from "./shortcuts-pref-script";
 
 /*
  * Whether the header's "Within 15 min" shortcut tiles are folded away,
@@ -13,7 +17,7 @@ import { Button } from "@/components/ui/button";
  * open; ShortcutsPrePaint marks <html> before first paint so a folded row
  * never flashes open on a full page load, and hydration then catches up.
  */
-const STORAGE_KEY = "report-shortcuts";
+const STORAGE_KEY = SHORTCUTS_STORAGE_KEY;
 const ATTR = "data-report-shortcuts";
 const listeners = new Set<() => void>();
 
@@ -40,6 +44,8 @@ export function setShortcutsOpen(open: boolean) {
     // Blocked storage: still folds for this page view.
   }
   unmark(open);
+  // The loading skeleton's shape for the next report (see shortcuts-pref-script).
+  syncShortcutsPref(open);
   listeners.forEach((l) => l());
 }
 
@@ -49,6 +55,7 @@ function subscribe(listener: () => void) {
   const onStorage = (e: StorageEvent) => {
     if (e.key !== STORAGE_KEY) return;
     unmark(readOpen());
+    syncShortcutsPref(readOpen());
     listener();
   };
   window.addEventListener("storage", onStorage);

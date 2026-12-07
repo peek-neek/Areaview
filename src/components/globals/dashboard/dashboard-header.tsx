@@ -5,8 +5,7 @@ import { MarketScoreBadge } from "@/components/globals/report/market-score-badge
 import { TravelModeToggle } from "@/components/globals/travel-mode";
 import { TopProgressBar } from "@/components/globals/top-progress";
 import { HelpDialog } from "./help-dialog";
-// Light only for now (see ThemeProvider in app/layout.tsx).
-// import { ModeToggle } from "@/components/globals/mode-toggle";
+import { ModeToggle } from "@/components/globals/mode-toggle";
 
 export function DashboardHeader({ nav }: { nav: React.ReactNode }) {
   return (
@@ -15,7 +14,10 @@ export function DashboardHeader({ nav }: { nav: React.ReactNode }) {
       className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b border-foreground/10 bg-background/85 px-3 backdrop-blur-md sm:px-4 print:hidden"
     >
       <SidebarTrigger />
+      {/* data-report-only: hidden on pages whose nav slot is a BareHeader
+          (dashboard home, calculators, analytics). */}
       <Separator
+        data-report-only
         orientation="vertical"
         className="mx-1 h-5 data-vertical:self-center"
       />
@@ -29,17 +31,19 @@ export function DashboardHeader({ nav }: { nav: React.ReactNode }) {
           <MarketScoreBadge />
         </Suspense>
         <Separator
+          data-report-only
           orientation="vertical"
           className="mx-1 h-5 data-vertical:self-center"
         />
         {/* Walk / car: switches every travel time in the app. */}
-        <TravelModeToggle />
+        <div data-report-only className="flex">
+          <TravelModeToggle />
+        </div>
         {/* Bug reports, ideas and questions, emailed to us. */}
         <HelpDialog />
-        {/* Light / dark / system: hidden while the app is light only.
-            Phones: in the account menu instead (the header is full there).
+        {/* Light / dark / system. Phones: in the account menu instead (the
+            header is full there). */}
         <ModeToggle className="hidden size-8 bg-card sm:inline-flex dark:border-muted dark:bg-muted dark:hover:bg-accent dark:aria-expanded:bg-accent" />
-        */}
       </div>
       {/* Loading bar along the bottom edge (pages, reports, chat). */}
       <Suspense fallback={null}>

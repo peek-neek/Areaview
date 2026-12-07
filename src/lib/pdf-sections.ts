@@ -2,25 +2,25 @@ import type { ShareableTab } from "./report-share";
 
 /**
  * The PDF's optional sections, in PDF order: the download dialog's
- * checkboxes and the `?sections=` filter the PDF route accepts. The cover
+ * checkboxes (one-word labels, so the tiles never truncate) and the `?sections=` filter the PDF route accepts. The cover
  * and contents pages are always included. Ids match `sectionsFor` in
  * `src/server/pdf/render.tsx`.
  */
 export const PDF_SECTIONS = [
   { id: "scores", label: "Scores" },
   { id: "overview", label: "Overview" },
-  { id: "story", label: "Neighbourhood story" },
+  { id: "story", label: "Story" },
   { id: "amenities", label: "Amenities" },
-  { id: "commute", label: "Commute & transit" },
+  { id: "commute", label: "Commute" },
   { id: "schools", label: "Schools" },
-  { id: "safety", label: "Safety & environment" },
+  { id: "safety", label: "Safety" },
   { id: "neighbourhood", label: "Neighbourhood" },
-  { id: "upside", label: "Future upside" },
-  { id: "finance", label: "Financial scenarios" },
-  { id: "marketing", label: "Marketing kit" },
-  { id: "campaign", label: "Listing campaign" },
-  { id: "playbook", label: "Showing playbook" },
-  { id: "details", label: "Property details" },
+  { id: "upside", label: "Upside" },
+  { id: "finance", label: "Finances" },
+  { id: "marketing", label: "Marketing" },
+  { id: "campaign", label: "Campaign" },
+  { id: "playbook", label: "Playbook" },
+  { id: "details", label: "Details" },
 ] as const;
 
 export type PdfSectionId = (typeof PDF_SECTIONS)[number]["id"];

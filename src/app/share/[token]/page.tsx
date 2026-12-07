@@ -2,7 +2,6 @@ import { LockIcon, Link2OffIcon, SearchIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { Logo } from "@/components/globals/homepage/logo";
 import { LeadCapture } from "@/components/globals/report/lead-capture";
 import { MadeWithAreaview } from "@/components/globals/report/made-with-areaview";
@@ -32,7 +31,7 @@ import {
 } from "@/server/report-share";
 import { smsConfigured } from "@/server/twilio-verify";
 import { SwitchAccountButton } from "./switch-account-button";
-import { FadeIn } from "@/components/globals/fade-in";
+import { RevealSuspense } from "@/components/globals/fade-in";
 
 const shareDescription =
   "A property report shared with you: the neighbourhood, schools, commute and more.";
@@ -83,11 +82,9 @@ export default function SharedReportPage({
         </div>
       </header>
       <main className="flex-1 px-4 py-6 sm:px-8 sm:py-10">
-        <Suspense fallback={<ReportPageSkeleton readOnly />}>
-          <FadeIn>
-            <SharedReportLoader params={params} />
-          </FadeIn>
-        </Suspense>
+        <RevealSuspense fallback={<ReportPageSkeleton readOnly />}>
+          <SharedReportLoader params={params} />
+        </RevealSuspense>
       </main>
     </div>
   );

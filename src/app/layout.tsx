@@ -12,7 +12,7 @@ import { SmoothScroll } from "@/components/globals/smooth-scroll";
 import { AppToaster } from "@/components/globals/app-toaster";
 import { HashLinks } from "@/components/globals/hash-links";
 import { InlineScript } from "@/components/globals/inline-script";
-import { OVERVIEW_PREFS_SCRIPT } from "@/components/globals/dashboard/overview-prefs";
+import { SHORTCUTS_PREF_SCRIPT } from "@/components/globals/report/shortcuts-pref-script";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next"
@@ -70,25 +70,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
-        {/* Before anything paints: the dashboard overview's skeleton takes
-            the shape it had last time (see overview-prefs). */}
-        <InlineScript html={OVERVIEW_PREFS_SCRIPT} />
+        {/* Before anything paints: the report skeleton's "Within 15 min"
+            tiles, when the agent keeps them folded (see shortcuts-pref-script). */}
+        <InlineScript html={SHORTCUTS_PREF_SCRIPT} />
         {/* Fallbacks only: a redirect_url (e.g. back to a report) wins. */}
         <ClerkProvider
           appearance={{ theme: shadcn, variables: { borderRadius: "0" } }}
           signInFallbackRedirectUrl="/dashboard"
           signUpFallbackRedirectUrl="/dashboard"
         >
-          {/* Light only for now: dark mode is switched off (forcedTheme
-              also overrides a "dark" choice saved earlier). To bring it
-              back, restore defaultTheme="system" + enableSystem, drop
-              forcedTheme and uncomment the ModeToggle / ThemeSubmenu. */}
+          {/* Light, dark or the system's choice (ModeToggle / ThemeSubmenu). */}
           <ThemeProvider
             attribute="class"
-            defaultTheme="light"
-            forcedTheme="light"
-            // defaultTheme="system"
-            // enableSystem
+            defaultTheme="system"
+            enableSystem
             disableTransitionOnChange
           >
             <TRPCReactProvider>

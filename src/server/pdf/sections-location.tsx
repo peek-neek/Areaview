@@ -1,4 +1,4 @@
-import { Image, Link, Text, View } from "@react-pdf/renderer";
+import { Image, Link, Path, Svg, Text, View } from "@react-pdf/renderer";
 import {
   AlertTriangleIcon,
   CheckIcon,
@@ -7,6 +7,7 @@ import {
   MapPinnedIcon,
 } from "lucide-react";
 import { formatDuration } from "@/components/globals/report/report-format";
+import { AREAVIEW } from "@/lib/branding";
 import type { TravelMode } from "@/lib/travel";
 import type { PdfData, PdfImage, PdfImages, PdfMap } from "./data";
 import {
@@ -129,7 +130,20 @@ export function MapFrame({
           { backgroundColor: C.ink, borderWidth: homeSize > HOME_PIN ? 2 : 1.5 },
         ]}
       >
-        <Icon icon={HouseIcon} size={homeSize * 0.56} color="#ffffff" strokeWidth={2.25} />
+        {/* Areaview's mark: red pin, white house (on the ink square). */}
+        <Svg viewBox="0 0 24 24" style={{ width: homeSize * 0.66, height: homeSize * 0.66 }}>
+          {AREAVIEW.markPaths.map(({ d, tone }) => (
+            <Path
+              key={d}
+              d={d}
+              fill="none"
+              stroke={tone === "pin" ? C.accent : "#ffffff"}
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          ))}
+        </Svg>
       </View>
     </View>
   );
@@ -209,7 +223,7 @@ export function CoverPage({ d, images }: { d: PdfData; images: PdfImages }) {
       </View>
       {cover ? (
         <Text style={[s.small, { marginTop: 4 }]}>
-          Map: Google Maps. The house marks the home.
+          Map: Google Maps. The Areaview pin marks the home.
         </Text>
       ) : null}
 

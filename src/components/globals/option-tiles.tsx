@@ -8,6 +8,8 @@ import { motion } from "motion/react";
 import { useId } from "react";
 import { cn } from "cn";
 import { Toggle } from "@/components/ui/toggle";
+import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
+import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 const tintOf = (accent: string, percent: number) =>
@@ -129,10 +131,14 @@ export type SegmentOption<T extends string> = {
   disabled?: boolean;
 };
 
+/** The pricing modal's Monthly / Annual feel: the fill slides across. */
+const SEGMENT_SLIDE = { type: "spring", bounce: 0.15, visualDuration: 0.3 } as const;
+
 /**
- * Either/or on one row: a muted track with the chosen option raised on it
- * (white, with a shadow) that slides between options, like a real switch.
- * `stacked` puts each icon above its label, for four or five short options.
+ * Either/or on one row, styled like the pricing modal's Monthly / Annual
+ * switch: joined outline buttons, the chosen one filled dark, and the fill
+ * slides between options. `stacked` puts each icon above its label, for
+ * four or five short options.
  */
 export function SegmentedChoice<T extends string>({
   options,
@@ -162,8 +168,11 @@ export function SegmentedChoice<T extends string>({
       aria-labelledby={labelledBy}
       value={[value]}
       onValueChange={(v) => v[0] && onChange(v[0] as T)}
-      spacing={1}
-      className={cn("grid w-full auto-cols-fr grid-flow-col gap-1 bg-muted p-1", className)}
+      spacing={0}
+      className={cn(
+        "grid w-full auto-cols-fr grid-flow-col gap-0 border bg-card",
+        className,
+      )}
     >
       {options.map((o) => {
         const on = o.id === value;
@@ -173,19 +182,18 @@ export function SegmentedChoice<T extends string>({
             value={o.id}
             disabled={o.disabled}
             className={cn(
-              "relative w-full border-0 bg-transparent font-medium text-foreground/60 transition-colors hover:bg-card/50 hover:text-foreground data-pressed:bg-transparent data-pressed:text-foreground",
+              "relative w-full rounded-none border-0 border-l bg-transparent px-3 font-medium text-foreground/70 transition-colors duration-200 first:border-l-0 hover:bg-muted hover:text-foreground data-pressed:bg-transparent data-pressed:text-background data-pressed:hover:bg-transparent data-pressed:hover:text-background aria-pressed:bg-transparent",
               stacked
                 ? "h-auto flex-col gap-1 py-2 text-xs [&_svg]:size-4.5"
-                : cn("gap-2", size === "sm" ? "h-8 text-xs" : "h-10"),
+                : cn("gap-2", size === "sm" ? "h-8 text-xs" : "h-9"),
             )}
           >
             {on && (
               <motion.span
                 layoutId={indicator}
                 aria-hidden
-                transition={{ type: "spring", bounce: 0.15, duration: 0.4 }}
-                className="absolute inset-0 bg-card shadow-[0_1px_2px_rgb(0_0_0/0.08),0_4px_12px_-6px_rgb(0_0_0/0.2)]"
-                style={o.color ? { boxShadow: `inset 0 -2px 0 ${o.color}, 0 4px 12px -6px rgb(0 0 0 / 0.2)` } : undefined}
+                transition={SEGMENT_SLIDE}
+                className="absolute inset-0 bg-foreground"
               />
             )}
             {o.icon &&
@@ -212,5 +220,42 @@ export function SegmentedChoice<T extends string>({
         );
       })}
     </ToggleGroup>
+  );
+}
+
+/**
+ * A Tabs list in the same style as SegmentedChoice (joined outline buttons,
+ * the active tab filled dark, the fill sliding across), for switching
+ * between panels in a dialog. Put it inside <Tabs>.
+ */
+export function SegmentedTabsList({
+  items,
+  className,
+}: {
+  items: readonly { value: string; label: string }[];
+  className?: string;
+}) {
+  return (
+    <TabsList
+      className={cn(
+        "relative grid h-9 w-full auto-cols-fr grid-flow-col gap-0 rounded-none border bg-card p-0 group-data-horizontal/tabs:h-9",
+        className,
+      )}
+    >
+      {items.map((item) => (
+        <TabsTrigger
+          key={item.value}
+          value={item.value}
+          className="z-[1] h-full rounded-none border-0 border-l px-3 text-foreground/70 transition-colors duration-200 first:border-l-0 after:hidden hover:bg-muted hover:text-foreground data-active:bg-transparent data-active:text-background data-active:shadow-none data-active:hover:bg-transparent data-active:hover:text-background group-data-[variant=default]/tabs-list:data-active:shadow-none dark:data-active:border-border dark:data-active:bg-transparent dark:data-active:text-background dark:data-active:hover:text-background"
+        >
+          {item.label}
+        </TabsTrigger>
+      ))}
+      {/* The dark fill behind the active tab; Base UI sets its position. */}
+      <TabsPrimitive.Indicator
+        renderBeforeHydration
+        className="absolute top-0 left-0 h-full w-(--active-tab-width) translate-x-(--active-tab-left) bg-foreground transition-[translate,width] duration-300 ease-out motion-reduce:transition-none"
+      />
+    </TabsList>
   );
 }

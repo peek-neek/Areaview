@@ -1,5 +1,5 @@
+import { RevealSuspense } from "@/components/globals/fade-in";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import {
   AFFORDABILITY_CITIES,
   affordabilityCityBySlug,
@@ -44,8 +44,8 @@ function CityFallback() {
 // shell for client navigations can't depend on one URL.
 export default function Page({ params }: Props) {
   return (
-    <Suspense fallback={<CityFallback />}>
+    <RevealSuspense fallback={<CityFallback />}>
       <City params={params} />
-    </Suspense>
+    </RevealSuspense>
   );
 }

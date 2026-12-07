@@ -50,20 +50,17 @@ function Fact({
 
 const plural = (n: number, word: string) => (n === 1 ? word : `${word}s`);
 
-/** The agent's details about the home, as one listing line, with an editor. */
-export function HomeFacts({
-  report,
-  listing,
-  onSaved,
-}: {
-  report: ReportData;
-  listing: ListingData | null;
-  onSaved: () => void;
-}) {
-  const [editing, setEditing] = useState(false);
-  const { readOnly } = useReportAccess();
+type FactItem = {
+  icon: LucideIcon;
+  label: string;
+  value: string;
+  unit?: string;
+};
+
+/** The facts the agent has given about the home, in display order. */
+function homeFacts(report: ReportData, listing: ListingData | null) {
   const unit = report.property?.unitNumber;
-  const facts = [
+  return [
     listing?.propertyType && {
       icon: HomeIcon,
       label: "Type",
@@ -87,12 +84,24 @@ export function HomeFacts({
       unit: plural(listing.bathrooms, "bath"),
     },
     unit && { icon: DoorOpenIcon, label: "Unit", value: `Unit ${unit}` },
-  ].filter(Boolean) as {
-    icon: LucideIcon;
-    label: string;
-    value: string;
-    unit?: string;
-  }[];
+  ].filter(Boolean) as FactItem[];
+}
+
+type FactsProps = {
+  report: ReportData;
+  listing: ListingData | null;
+  onSaved: () => void;
+};
+
+/**
+ * The agent's details about the home, as one listing line. Its editor is
+ * the pen beside the address (EditHomeDetailsButton); with no details yet,
+ * an "Add home details" button stands here instead.
+ */
+export function HomeFacts({ report, listing, onSaved }: FactsProps) {
+  const [editing, setEditing] = useState(false);
+  const { readOnly } = useReportAccess();
+  const facts = homeFacts(report, listing);
 
   return (
     <>
@@ -106,45 +115,68 @@ export function HomeFacts({
               {f.value}
             </Fact>
           ))}
-          {!readOnly && (
-            <li>
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setEditing(true)}
-                      aria-label="Edit home details"
-                      className="size-9 text-foreground/45 hover:text-foreground"
-                    />
-                  }
-                >
-                  <PencilIcon />
-                </TooltipTrigger>
-                <TooltipContent>
-                  {listing?.features
-                    ? `Edit details · ${listing.features}`
-                    : "Edit details"}
-                </TooltipContent>
-              </Tooltip>
-            </li>
-          )}
         </ul>
       ) : readOnly ? null : (
-        <Button
-          variant="outline"
-          onClick={() => setEditing(true)}
-          className="h-9 bg-card"
-        >
-          <PlusIcon data-icon="inline-start" />
-          Add home details
-        </Button>
+        <>
+          <Button
+            variant="outline"
+            onClick={() => setEditing(true)}
+            className="h-9 bg-card"
+          >
+            <PlusIcon data-icon="inline-start" />
+            Add home details
+          </Button>
+          <EditListingDialog
+            key={editing ? "open" : "closed"}
+            reportId={report.id}
+            unitNumber={report.property?.unitNumber ?? null}
+            listing={listing}
+            open={editing}
+            onOpenChange={setEditing}
+            onSaved={onSaved}
+          />
+        </>
       )}
+    </>
+  );
+}
+
+/**
+ * The pen that edits the home's details, beside the address after the
+ * note (same size as the note). Only once there are details: before
+ * that, "Add home details" under the address does the job.
+ */
+export function EditHomeDetailsButton({ report, listing, onSaved }: FactsProps) {
+  const [editing, setEditing] = useState(false);
+  const { readOnly } = useReportAccess();
+  if (readOnly || homeFacts(report, listing).length === 0) return null;
+
+  return (
+    <>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setEditing(true)}
+              aria-label="Edit home details"
+              className="size-7 shrink-0 text-foreground/45 hover:text-foreground sm:size-8"
+            />
+          }
+        >
+          <PencilIcon />
+        </TooltipTrigger>
+        <TooltipContent>
+          {listing?.features
+            ? `Edit details · ${listing.features}`
+            : "Edit details"}
+        </TooltipContent>
+      </Tooltip>
       <EditListingDialog
         key={editing ? "open" : "closed"}
         reportId={report.id}
-        unitNumber={unit ?? null}
+        unitNumber={report.property?.unitNumber ?? null}
         listing={listing}
         open={editing}
         onOpenChange={setEditing}

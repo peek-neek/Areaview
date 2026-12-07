@@ -428,7 +428,8 @@ export function CalcLayout({
             WIDGET,
             fit
               ? "flex min-h-0 flex-col lg:col-span-5 xl:col-span-4"
-              : "lg:sticky lg:top-32 lg:col-span-5",
+              : // Scrolls with the page, like the results beside it.
+                "lg:col-span-5",
           )}
         >
           <header
@@ -883,7 +884,7 @@ export function Notice({
         "col-span-full flex gap-2 p-3 text-sm",
         fit && "lg:py-2.5",
         tone === "warn"
-          ? "bg-amber-500/10 text-amber-900"
+          ? "bg-amber-500/10 text-amber-900 dark:bg-amber-400/10 dark:text-amber-200"
           : "bg-muted text-foreground/70",
       )}
     >

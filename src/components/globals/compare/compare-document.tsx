@@ -57,7 +57,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTravelMode } from "@/components/globals/travel-mode";
 import { JOB_KINDS, type JobKind } from "@/lib/report-sections";
-import { HomeFacts } from "@/components/globals/report/home-facts";
+import {
+  EditHomeDetailsButton,
+  HomeFacts,
+} from "@/components/globals/report/home-facts";
 import { StickyNote } from "@/components/globals/report/sticky-note";
 import { ReportDashboard } from "@/components/globals/report/report-dashboard";
 import {
@@ -278,6 +281,11 @@ export function CompareDocument({ comparisonId }: { comparisonId: string }) {
                         <StickyNote
                           report={props[side].report}
                           street={props[side].street}
+                        />
+                        <EditHomeDetailsButton
+                          report={props[side].report}
+                          listing={props[side].data.listing}
+                          onSaved={() => {}}
                         />
                       </span>
                     </span>

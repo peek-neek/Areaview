@@ -19,7 +19,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { SegmentedTabsList } from "@/components/globals/option-tiles";
 import {
   currentRender,
   isRenderActive,
@@ -155,9 +156,9 @@ export function VideoDownload({
             </DialogDescription>
           </DialogHeader>
           <Tabs defaultValue="agent">
-            <TabsList className="w-full">
-              <TabsTrigger value="agent">Agent / broker</TabsTrigger>
-            </TabsList>
+            <SegmentedTabsList
+              items={[{ value: "agent", label: "Agent / broker" }]}
+            />
             <TabsContent value="agent" className="pt-3">
               <AgentBrandingTab draft={brand} />
             </TabsContent>

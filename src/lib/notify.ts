@@ -26,6 +26,8 @@ export type NotifyOptions = {
   action?: Action;
   /** Skip the sound (e.g. a quiet confirmation of a tiny action). */
   silent?: boolean;
+  /** 0–100: a progress bar with the percentage, under the description. */
+  progress?: number;
 };
 
 type ToastType = "success" | "error" | "info" | "warning" | "loading";
@@ -34,13 +36,15 @@ function show(
   type: ToastType,
   sound: SoundKind | null,
   title: ReactNode,
-  { description, id, timeout, action, silent }: NotifyOptions = {},
+  { description, id, timeout, action, silent, progress }: NotifyOptions = {},
 ) {
   const toastId = toast.add({
     id,
     type,
     title,
     description,
+    // Always set, so a finished toast replacing a loading one drops the bar.
+    data: { progress },
     timeout: type === "loading" ? 0 : timeout ?? (type === "error" ? 7000 : 5000),
     priority: type === "error" || type === "warning" ? "high" : "low",
     actionProps: action

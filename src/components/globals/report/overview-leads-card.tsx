@@ -1,7 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { BadgeCheckIcon, InboxIcon, LockIcon, MailIcon, MessageSquareTextIcon } from "lucide-react";
+import {
+  BadgeCheckIcon,
+  InboxIcon,
+  LockIcon,
+  MailIcon,
+  MessageSquareTextIcon,
+} from "lucide-react";
 import { SeePlansButton } from "@/components/globals/dashboard/see-plans-prompt";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +19,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
+import { Reveal } from "@/components/globals/reveal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatPhone } from "@/lib/format-phone";
 import { useTRPC } from "@/trpc/client";
@@ -75,110 +82,140 @@ export function OverviewLeadsCard({
       className={className}
       action={
         total > 0 && (
-          <span className="text-xs text-foreground/55 tabular-nums">{total} total</span>
+          <span className="text-xs text-foreground/55 tabular-nums">
+            {total} total
+          </span>
         )
       }
     >
-      {isPending ? (
-        <LeadGrid>
-          {Array.from({ length: SHOWN }, (_, i) => (
-            <li key={i} aria-hidden className="flex items-start gap-3 rounded-lg border px-3 py-2.5">
-              <Skeleton className="size-9 shrink-0 rounded-full" />
-              <span className="flex-1 space-y-2 py-0.5">
-                <Skeleton className="h-3.5 w-28" />
-                <Skeleton className="h-3 w-40" />
-                <Skeleton className="h-3 w-24" />
-              </span>
-            </li>
-          ))}
-        </LeadGrid>
-      ) : isError ? (
-        <Muted>We couldn&apos;t load your leads. Refresh the page to try again.</Muted>
-      ) : !data.pro ? (
-        <Item variant="muted" className="gap-3">
-          <ItemMedia variant="icon">
-            <LockIcon />
-          </ItemMedia>
-          <ItemContent>
-            <ItemTitle>Get leads from this report</ItemTitle>
-            <ItemDescription>
-              On Pro, people who open your share link confirm their email or phone to get
-              the PDF, and their details show up here.
-            </ItemDescription>
-          </ItemContent>
-          <ItemActions>
-            <SeePlansButton label="Upgrade to Pro" />
-          </ItemActions>
-        </Item>
-      ) : data.leads.length === 0 ? (
-        <Muted>
-          No leads yet. Share this report on your listing page or an open-house QR code:
-          anyone who asks for the PDF shows up here.
-        </Muted>
-      ) : (
-        <LeadGrid>
-          {data.leads.slice(0, SHOWN).map((lead) => {
-            const sms = lead.channel === "sms";
-            const ChannelIcon = sms ? MessageSquareTextIcon : MailIcon;
-            const verified = lead.verifiedAt != null;
-            return (
-              <li key={lead.id} className="min-w-0">
-                <Item
-                  variant="outline"
-                  render={<button type="button" onClick={onOpen} />}
-                  className="h-full flex-nowrap items-start gap-3 text-left hover:bg-muted"
-                  aria-label={`${lead.name}: open Leads`}
-                >
-                  <Avatar className="size-9">
-                    <AvatarFallback
-                      className="text-xs font-semibold"
-                      style={{ backgroundColor: tint(accent, 16), color: accent }}
-                    >
-                      {initials(lead.name)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <ItemContent className="min-w-0 gap-1">
-                    <ItemTitle className="flex w-full min-w-0 items-center gap-1.5">
-                      <LeadStatusDot status={lead.status} />
-                      <span className="sr-only">{LEAD_STATUS[lead.status].label}: </span>
-                      <span className="truncate">{lead.name}</span>
-                      {verified && (
-                        <BadgeCheckIcon
-                          aria-label="Verified"
-                          className="size-4 shrink-0"
-                          style={{ color: accent }}
-                        />
-                      )}
-                    </ItemTitle>
-                    <ItemDescription className="flex min-w-0 items-center gap-1.5 text-xs text-foreground/70">
-                      <ChannelIcon aria-hidden className="size-3.5 shrink-0" />
-                      <span className="shrink-0 font-medium">{sms ? "Text" : "Email"}</span>
-                      <span aria-hidden>·</span>
-                      <span className="truncate">
-                        {sms ? formatPhone(lead.phone) : lead.email}
-                      </span>
-                    </ItemDescription>
-                    <ItemDescription className="flex min-w-0 items-center gap-2 text-xs">
-                      <span className="truncate">{when.format(new Date(lead.createdAt))}</span>
-                      <Badge
-                        variant="outline"
-                        className="shrink-0 px-1.5 text-[10px]"
-                        style={verified ? { color: accent } : undefined}
-                      >
-                        {verified ? "Verified" : "Code not entered"}
-                      </Badge>
-                    </ItemDescription>
-                  </ItemContent>
-                </Item>
+      <Reveal
+        loading={isPending}
+        skeleton={
+          <LeadGrid>
+            {Array.from({ length: SHOWN }, (_, i) => (
+              <li
+                key={i}
+                aria-hidden
+                className="flex items-start gap-3 rounded-lg border px-3 py-2.5"
+              >
+                <Skeleton className="size-9 shrink-0 rounded-full" />
+                <span className="flex-1 space-y-2 py-0.5">
+                  <Skeleton className="h-3.5 w-28" />
+                  <Skeleton className="h-3 w-40" />
+                  <Skeleton className="h-3 w-24" />
+                </span>
               </li>
-            );
-          })}
-        </LeadGrid>
-      )}
+            ))}
+          </LeadGrid>
+        }
+      >
+        {!isPending &&
+          (isError ? (
+            <Muted>
+              We couldn&apos;t load your leads. Refresh the page to try again.
+            </Muted>
+          ) : !data.pro ? (
+            <Item variant="muted" className="gap-3">
+              <ItemMedia variant="icon">
+                <LockIcon />
+              </ItemMedia>
+              <ItemContent>
+                <ItemTitle>Get leads from this report</ItemTitle>
+                <ItemDescription>
+                  On Pro, people who open your share link confirm their email or
+                  phone to get the PDF, and their details show up here.
+                </ItemDescription>
+              </ItemContent>
+              <ItemActions>
+                <SeePlansButton label="Upgrade to Pro" />
+              </ItemActions>
+            </Item>
+          ) : data.leads.length === 0 ? (
+            <Muted>
+              No leads yet. Share this report on your listing page or an
+              open-house QR code: anyone who asks for the PDF shows up here.
+            </Muted>
+          ) : (
+            <LeadGrid>
+              {data.leads.slice(0, SHOWN).map((lead) => {
+                const sms = lead.channel === "sms";
+                const ChannelIcon = sms ? MessageSquareTextIcon : MailIcon;
+                const verified = lead.verifiedAt != null;
+                return (
+                  <li key={lead.id} className="min-w-0">
+                    <Item
+                      variant="outline"
+                      render={<button type="button" onClick={onOpen} />}
+                      className="h-full flex-nowrap items-start gap-3 text-left hover:bg-muted"
+                      aria-label={`${lead.name}: open Leads`}
+                    >
+                      <Avatar className="size-9">
+                        <AvatarFallback
+                          className="text-xs font-semibold"
+                          style={{
+                            backgroundColor: tint(accent, 16),
+                            color: accent,
+                          }}
+                        >
+                          {initials(lead.name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <ItemContent className="min-w-0 gap-1">
+                        <ItemTitle className="flex w-full min-w-0 items-center gap-1.5">
+                          <LeadStatusDot status={lead.status} />
+                          <span className="sr-only">
+                            {LEAD_STATUS[lead.status].label}:{" "}
+                          </span>
+                          <span className="truncate">{lead.name}</span>
+                          {verified && (
+                            <BadgeCheckIcon
+                              aria-label="Verified"
+                              className="size-4 shrink-0"
+                              style={{ color: accent }}
+                            />
+                          )}
+                        </ItemTitle>
+                        <ItemDescription className="flex min-w-0 items-center gap-1.5 text-xs text-foreground/70">
+                          <ChannelIcon
+                            aria-hidden
+                            className="size-3.5 shrink-0"
+                          />
+                          <span className="shrink-0 font-medium">
+                            {sms ? "Text" : "Email"}
+                          </span>
+                          <span aria-hidden>·</span>
+                          <span className="truncate">
+                            {sms ? formatPhone(lead.phone) : lead.email}
+                          </span>
+                        </ItemDescription>
+                        <ItemDescription className="flex min-w-0 items-center gap-2 text-xs">
+                          <span className="truncate">
+                            {when.format(new Date(lead.createdAt))}
+                          </span>
+                          <Badge
+                            variant="outline"
+                            className="shrink-0 px-1.5 text-[10px]"
+                            style={verified ? { color: accent } : undefined}
+                          >
+                            {verified ? "Verified" : "Code not entered"}
+                          </Badge>
+                        </ItemDescription>
+                      </ItemContent>
+                    </Item>
+                  </li>
+                );
+              })}
+            </LeadGrid>
+          ))}
+      </Reveal>
     </DashCard>
   );
 }
 
 function LeadGrid({ children }: { children: React.ReactNode }) {
-  return <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">{children}</ul>;
+  return (
+    <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      {children}
+    </ul>
+  );
 }

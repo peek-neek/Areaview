@@ -1,5 +1,5 @@
+import { RevealSuspense } from "@/components/globals/fade-in";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { GuidePage, guideMetadata } from "@/components/globals/guides/guide-page";
 import { GUIDES, guideBySlug } from "@/components/globals/guides/guides";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -37,8 +37,8 @@ function GuideFallback() {
 // shell for client navigations can't depend on one URL.
 export default function Page({ params }: Props) {
   return (
-    <Suspense fallback={<GuideFallback />}>
+    <RevealSuspense fallback={<GuideFallback />}>
       <Guide params={params} />
-    </Suspense>
+    </RevealSuspense>
   );
 }
