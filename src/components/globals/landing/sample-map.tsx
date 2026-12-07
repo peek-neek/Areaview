@@ -46,7 +46,8 @@ export function SampleMap({
   return (
     <div
       ref={ref}
-      className={cn("relative overflow-hidden bg-[#eef0ea]", className)}
+      // Light and dark map colours (dark: like the app's dark map style).
+      className={cn("relative overflow-hidden bg-[#eef0ea] dark:bg-[#1c1e1b]", className)}
     >
       {/* One plane with the map's exact proportions, sized to cover the
           frame and centred (cropped evenly like a photo). Streets, pins and
@@ -61,26 +62,26 @@ export function SampleMap({
           {/* Lake Ontario */}
           <path
             d={`M0 ${H} L0 228 C 80 214, 150 236, 230 222 S 360 206, ${W} 214 L ${W} ${H} Z`}
-            fill="#cfe1ea"
+            className="fill-[#cfe1ea] dark:fill-[#1b2a33]"
           />
           <path
             d="M0 228 C 80 214, 150 236, 230 222 S 360 206, 400 214"
             fill="none"
-            stroke="#b7d0dc"
+            className="stroke-[#b7d0dc] dark:stroke-[#26404d]"
             strokeWidth="1.5"
           />
           {/* Parks */}
-          <path d="M70 130 L150 120 L160 190 L84 198 Z" fill="#d7e5cf" />
-          <path d="M300 40 L360 34 L366 82 L306 88 Z" fill="#d7e5cf" />
+          <path d="M70 130 L150 120 L160 190 L84 198 Z" className="fill-[#d7e5cf] dark:fill-[#1f2e22]" />
+          <path d="M300 40 L360 34 L366 82 L306 88 Z" className="fill-[#d7e5cf] dark:fill-[#1f2e22]" />
           {/* Creek */}
           <path
             d="M40 0 C 60 60, 30 110, 66 160 S 70 220, 60 230"
             fill="none"
-            stroke="#c5dbe5"
+            className="stroke-[#c5dbe5] dark:stroke-[#22394a]"
             strokeWidth="4"
           />
           {/* Local streets */}
-          <g stroke="#ffffff" strokeWidth="5" fill="none" strokeLinecap="round">
+          <g className="stroke-white dark:stroke-[#2f322e]" strokeWidth="5" fill="none" strokeLinecap="round">
             <path d="M0 70 L400 58" />
             <path d="M0 175 L400 162" />
             <path d="M120 0 L132 260" />
@@ -90,12 +91,12 @@ export function SampleMap({
             <path d="M330 60 L340 210" />
           </g>
           {/* Arterial roads */}
-          <g stroke="#f6dfb4" strokeWidth="7" fill="none" strokeLinecap="round">
+          <g className="stroke-[#f6dfb4] dark:stroke-[#4a3f2a]" strokeWidth="7" fill="none" strokeLinecap="round">
             <path d="M0 116 L400 100" />
             <path d="M366 0 L384 260" />
           </g>
           <g
-            fill="#8a8f86"
+            className="fill-[#8a8f86] dark:fill-[#80857d]"
             fontSize="7"
             letterSpacing="0.6"
             style={{ fontFamily: "var(--font-inter), system-ui" }}

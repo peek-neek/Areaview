@@ -3,8 +3,8 @@
 // "Download" for a calculator: a PNG made in the browser (no server, no
 // cost), ready to text or email to a client. The calculator is captured as
 // it looks on screen, between a header (which calculator, the address, the
-// date) and a footer (who prepared it). Phones open the share sheet instead,
-// so the image goes straight to Messages or WhatsApp.
+// date) and a footer (who prepared it). It downloads straight away on every
+// device (no share sheet), with its progress in a toast like the PDF's.
 import { useQueryClient } from "@tanstack/react-query";
 import { DownloadIcon, type LucideIcon } from "lucide-react";
 import { type RefObject, useState } from "react";
@@ -17,6 +17,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { AREAVIEW, type Branding } from "@/lib/branding";
+import { notify } from "@/lib/notify";
 import { useTRPC } from "@/trpc/client";
 import { useReportAccess } from "../report-access";
 
@@ -68,8 +69,17 @@ export function CalcExportButton({
     const node = target.current;
     if (!node || frame) return;
     setFailed(false);
+    const toastId = `calc-image:${title}`;
+    // Each step's share of the work; a frame between them lets the toast
+    // repaint before the next (heavy) capture starts.
+    const step = async (progress: number) => {
+      notify.loading("Preparing your image", { id: toastId, progress });
+      await nextFrame();
+    };
     try {
+      await step(5);
       const branding = await brandingNow();
+      await step(15);
       const date = new Date().toLocaleDateString("en-CA", {
         year: "numeric",
         month: "long",
@@ -120,11 +130,13 @@ export function CalcExportButton({
       await nextFrame();
       let parts: Awaited<ReturnType<typeof domToCanvas>>[];
       try {
-        parts = [
-          await domToCanvas(header, options),
-          await domToCanvas(node, options),
-          await domToCanvas(footer, options),
-        ];
+        await step(25);
+        const headerPart = await domToCanvas(header, options);
+        await step(40);
+        const body = await domToCanvas(node, options);
+        await step(80);
+        const footerPart = await domToCanvas(footer, options);
+        parts = [headerPart, body, footerPart];
       } finally {
         node.removeAttribute("data-exporting");
       }
@@ -145,6 +157,7 @@ export function CalcExportButton({
         y += p.height + gap;
       }
 
+      await step(90);
       const blob = await new Promise<Blob | null>((r) =>
         canvas.toBlob(r, "image/png"),
       );
@@ -154,28 +167,30 @@ export function CalcExportButton({
           /[\\/:*?"<>|]+/g,
           "",
         );
-      const file = new File([blob], name, { type: "image/png" });
+      await step(100);
 
-      const touch = window.matchMedia("(pointer: coarse)").matches;
-      if (touch && navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title });
-          return;
-        } catch (error) {
-          // Closing the share sheet isn't a failure.
-          if (error instanceof DOMException && error.name === "AbortError")
-            return;
-        }
-      }
+      // A plain download everywhere (phones too): no share sheet to pick
+      // "Save Image" from. In the page, so every browser follows it.
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
       link.download = name;
+      document.body.append(link);
       link.click();
+      link.remove();
+      // Give the browser a moment to start the download before freeing it.
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      notify.success("Your image is downloading", {
+        id: toastId,
+        description: name,
+      });
     } catch (error) {
       console.error("Calculator image failed", error);
       setFailed(true);
+      notify.error("Couldn't make the image", {
+        id: toastId,
+        description: "Try again in a moment.",
+      });
     } finally {
       setFrame(null);
     }

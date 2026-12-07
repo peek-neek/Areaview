@@ -40,17 +40,17 @@ export function VideoVisual() {
 
   return (
     <div ref={ref} className="flex flex-col items-center">
-      <div className="relative aspect-9/16 w-[min(17rem,78%)] overflow-hidden border-[6px] border-foreground bg-[#ece9e4] shadow-[0_24px_48px_-20px_rgb(0_0_0/0.45)]">
+      <div className="relative aspect-9/16 w-[min(17rem,78%)] overflow-hidden border-[6px] border-foreground bg-[#ece9e4] dark:bg-[#1f1e1c] shadow-[0_24px_48px_-20px_rgb(0_0_0/0.45)]">
         {/* Streets */}
         <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full" aria-hidden>
           {[70, 150, 250, 340, 420].map((y) => (
-            <line key={`h${y}`} x1={0} x2={W} y1={y} y2={y + 18} stroke="#fff" strokeWidth={7} />
+            <line key={`h${y}`} x1={0} x2={W} y1={y} y2={y + 18} className="stroke-white dark:stroke-[#2f2e2b]" strokeWidth={7} />
           ))}
           {[40, 120, 200].map((x) => (
-            <line key={`v${x}`} x1={x} x2={x + 24} y1={0} y2={H} stroke="#fff" strokeWidth={7} />
+            <line key={`v${x}`} x1={x} x2={x + 24} y1={0} y2={H} className="stroke-white dark:stroke-[#2f2e2b]" strokeWidth={7} />
           ))}
-          <rect x={150} y={360} width={70} height={50} fill="#d7e8cf" />
-          <rect x={20} y={180} width={60} height={40} fill="#d7e8cf" />
+          <rect x={150} y={360} width={70} height={50} className="fill-[#d7e8cf] dark:fill-[#1f2e22]" />
+          <rect x={20} y={180} width={60} height={40} className="fill-[#d7e8cf] dark:fill-[#1f2e22]" />
 
           {/* The route */}
           <motion.path

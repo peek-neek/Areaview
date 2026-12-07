@@ -56,8 +56,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: AREAVIEW.colors.paper,
-  colorScheme: "light",
+  // Light and dark themes: the browser's own UI (address bar on phones,
+  // scrollbars, form controls) follows the system setting.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: AREAVIEW.colors.paper },
+    { media: "(prefers-color-scheme: dark)", color: "#1f1f1f" },
+  ],
+  colorScheme: "light dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
