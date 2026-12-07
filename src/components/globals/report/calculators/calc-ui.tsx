@@ -563,8 +563,8 @@ export function BigResult({
       <p className="text-sm font-medium text-foreground/60">{label}</p>
       <motion.p
         key={typeof value === "string" ? value : undefined}
-        initial={{ opacity: 0.4, y: 4 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={{ opacity: 0.4 }}
+        animate={{ opacity: 1 }}
         transition={{ duration: 0.25 }}
         className={cn(
           "mt-1 text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl",
@@ -585,10 +585,10 @@ export function BigResult({
           <motion.div
             {...EXPORT_HIDE}
             aria-hidden
-            initial={{ y: "100%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "100%" }}
-            transition={{ type: "spring", bounce: 0, visualDuration: 0.25 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
             className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-4 border-t bg-card px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.25)] lg:hidden"
           >
             <span

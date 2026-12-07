@@ -84,7 +84,7 @@ export function LockedTabPanel({ tab, label }: { tab: string; label: string }) {
       <div
         aria-hidden
         inert
-        className="pointer-events-none select-none blur-[3px] [&_*]:animate-none [&_[data-slot=skeleton]]:bg-foreground/10"
+        className="pointer-events-none select-none blur-[3px] [&_*]:animate-none"
       >
         {teaser?.skeleton}
       </div>
@@ -196,7 +196,7 @@ export function LockedFactsCard({ className }: { className?: string }) {
         <div
           aria-hidden
           inert
-          className="pointer-events-none grid select-none gap-x-6 blur-[3px] sm:grid-cols-2 [&_*]:animate-none [&_[data-slot=skeleton]]:bg-foreground/10"
+          className="pointer-events-none grid select-none gap-x-6 blur-[3px] sm:grid-cols-2 [&_*]:animate-none"
         >
           <ListSkeleton rows={4} trailing />
           <ListSkeleton rows={4} trailing />

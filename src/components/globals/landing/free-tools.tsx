@@ -92,8 +92,8 @@ export function FreeTools() {
             return (
               <motion.li
                 key={tool.slug}
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
+                initial={{ opacity: 0 }}
+                whileInView={{ opacity: 1 }}
                 viewport={{ once: true, amount: 0.3 }}
                 transition={{ duration: 0.6, delay: (i % 4) * 0.06, ease: EASE }}
                 className="flex"
@@ -122,8 +122,8 @@ export function FreeTools() {
           })}
           {/* The eighth cell: the full report the calculators come from. */}
           <motion.li
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
             viewport={{ once: true, amount: 0.3 }}
             transition={{ duration: 0.6, delay: 0.18, ease: EASE }}
             className="flex"

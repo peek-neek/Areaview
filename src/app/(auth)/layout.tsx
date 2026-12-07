@@ -1,10 +1,8 @@
 import { ArrowLeftIcon } from "lucide-react";
-import * as motion from "motion/react-client";
 import Link from "next/link";
 import { AuthShowcase } from "@/components/globals/auth/auth-showcase";
 import { Logo } from "@/components/globals/homepage/logo";
 import { Button } from "@/components/ui/button";
-import { easeOutExpo } from "@/components/globals/homepage/motion-presets";
 
 export default function AuthLayout({
   children,
@@ -29,14 +27,11 @@ export default function AuthLayout({
           </Button>
         </header>
 
-        <motion.main
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: easeOutExpo, delay: 0.1 }}
-          className="flex flex-1 items-center justify-center py-10"
-        >
+        {/* No entrance animation: it started hidden in the server HTML, so
+            the form's skeleton showed as a blank space, then slid up. */}
+        <main className="flex flex-1 items-center justify-center py-10">
           {children}
-        </motion.main>
+        </main>
       </div>
     </div>
   );

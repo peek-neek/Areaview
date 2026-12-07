@@ -5,7 +5,7 @@ import Link from "next/link";
 import { dataSources, legalLinks, site } from "./content";
 import { productNav, solutionsNav, toolsNav } from "./nav";
 import { Logo } from "./logo";
-import { fadeUp, inViewOnce, stagger } from "./motion-presets";
+import { fadeIn, inViewOnce, stagger } from "./motion-presets";
 
 export function Footer() {
   return (
@@ -18,7 +18,7 @@ export function Footer() {
         viewport={inViewOnce}
         className="mx-auto grid max-w-7xl gap-12 px-5 py-16 sm:px-8 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.1fr)_repeat(3,minmax(0,0.85fr))_minmax(0,1.2fr)]"
       >
-        <motion.div variants={fadeUp}>
+        <motion.div variants={fadeIn}>
           <Logo />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-foreground/65">
             {site.tagline}. Branded, data-backed reports for any Canadian
@@ -27,7 +27,7 @@ export function Footer() {
         </motion.div>
 
         {[productNav, solutionsNav, toolsNav].map((group) => (
-          <motion.nav key={group.label} variants={fadeUp} aria-label={group.label}>
+          <motion.nav key={group.label} variants={fadeIn} aria-label={group.label}>
             <h2 className="text-sm font-semibold">{group.label}</h2>
             <ul className="mt-4 space-y-2.5">
               {[...group.items, ...(group.all ? [group.all] : [])].map((link) => (
@@ -46,7 +46,7 @@ export function Footer() {
           </motion.nav>
         ))}
 
-        <motion.div variants={fadeUp}>
+        <motion.div variants={fadeIn}>
           <h2 className="text-sm font-semibold">Data sources</h2>
           <p className="mt-4 text-xs leading-relaxed text-foreground/55">
             {dataSources.join(" · ")}

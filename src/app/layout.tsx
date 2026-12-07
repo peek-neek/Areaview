@@ -10,6 +10,9 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { TRPCReactProvider } from "@/trpc/client";
 import { SmoothScroll } from "@/components/globals/smooth-scroll";
 import { AppToaster } from "@/components/globals/app-toaster";
+import { HashLinks } from "@/components/globals/hash-links";
+import { InlineScript } from "@/components/globals/inline-script";
+import { OVERVIEW_PREFS_SCRIPT } from "@/components/globals/dashboard/overview-prefs";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next"
@@ -67,6 +70,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
+        {/* Before anything paints: the dashboard overview's skeleton takes
+            the shape it had last time (see overview-prefs). */}
+        <InlineScript html={OVERVIEW_PREFS_SCRIPT} />
         {/* Fallbacks only: a redirect_url (e.g. back to a report) wins. */}
         <ClerkProvider
           appearance={{ theme: shadcn, variables: { borderRadius: "0" } }}
@@ -97,6 +103,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </ClerkProvider>
         {/* Eased wheel/trackpad scrolling across the site. */}
         <SmoothScroll />
+        {/* Section links scroll without leaving #section in the URL. */}
+        <HashLinks />
         <Analytics />
         <SpeedInsights />
       </body>

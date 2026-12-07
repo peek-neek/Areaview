@@ -1,6 +1,5 @@
 import { CheckIcon } from "lucide-react";
 import Image from "next/image";
-import * as motion from "motion/react-client";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import {
@@ -9,11 +8,6 @@ import {
   site,
 } from "@/components/globals/homepage/content";
 import { Logo } from "@/components/globals/homepage/logo";
-import {
-  easeOutExpo,
-  fadeUp,
-  stagger,
-} from "@/components/globals/homepage/motion-presets";
 
 const facts = [
   { value: "1 free", label: "Report, no card needed" },
@@ -48,13 +42,9 @@ export function AuthShowcase() {
         <div className="relative flex h-full flex-col justify-between p-10 xl:p-12">
           <Logo className="text-white" />
 
-          <motion.div
-            variants={stagger(0.1, 0.2)}
-            initial="hidden"
-            animate="visible"
-            className="max-w-xl text-white"
-          >
-            <motion.div variants={fadeUp}>
+          {/* No entrance: it showed as a blank panel, then slid in. */}
+          <div className="max-w-xl text-white">
+            <div>
               <Badge
                 variant="outline"
                 className="h-auto gap-2 border-white/30 bg-white/10 px-3 py-1 text-white backdrop-blur-md"
@@ -62,24 +52,21 @@ export function AuthShowcase() {
                 <span className="size-1.5 bg-primary" />
                 Built for Canadian real estate agents
               </Badge>
-            </motion.div>
-            <motion.h2
-              variants={fadeUp}
+            </div>
+            <h2
               className="mt-6 text-3xl leading-tight font-semibold tracking-tight text-balance xl:text-4xl"
             >
               Property reports for any Canadian address.
-            </motion.h2>
-            <motion.p
-              variants={fadeUp}
+            </h2>
+            <p
               className="mt-4 max-w-md text-base leading-relaxed text-white/75 text-pretty"
             >
               Type the address and {site.name} does the homework: the
               neighbourhood, the commute, the schools and the copy, ready in
               minutes.
-            </motion.p>
+            </p>
 
-            <motion.ul
-              variants={fadeUp}
+            <ul
               aria-label="Every report includes"
               className="mt-6 flex flex-wrap gap-2"
             >
@@ -94,11 +81,9 @@ export function AuthShowcase() {
                   </Badge>
                 </li>
               ))}
-            </motion.ul>
+            </ul>
 
-            <motion.ul
-              variants={fadeUp}
-              transition={{ duration: 0.7, ease: easeOutExpo }}
+            <ul
               className="mt-10 grid grid-cols-3 gap-3"
             >
               {facts.map((fact) => (
@@ -109,8 +94,8 @@ export function AuthShowcase() {
                   </Card>
                 </li>
               ))}
-            </motion.ul>
-          </motion.div>
+            </ul>
+          </div>
         </div>
       </div>
     </aside>

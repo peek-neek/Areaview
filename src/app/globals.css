@@ -90,15 +90,12 @@
     }
   }
 
-  /* A tab's panel when its tab is picked: fades in and eases up a little.
-     Only for tab panels: nothing in them is position: fixed (popups render
-     in a portal), so the brief translate re-anchors nothing. */
+  /* A tab's panel when its tab is picked: fades in (no movement). */
   --animate-tab-in: tab-in 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 
   @keyframes tab-in {
     from {
       opacity: 0;
-      translate: 0 0.5rem;
     }
   }
 

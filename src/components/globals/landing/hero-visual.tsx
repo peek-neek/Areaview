@@ -44,13 +44,9 @@ export function HeroVisual() {
 
   return (
     <div ref={ref} className="relative">
-      {/* Photo, settling in */}
-      <motion.div
-        initial={reduce ? false : { opacity: 0, scale: 1.04 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 1.2, ease: EASE }}
-        className="relative ml-auto aspect-[4/5] w-full overflow-hidden sm:aspect-[5/4] lg:aspect-[4/5] lg:w-[78%]"
-      >
+      {/* Photo. Above the fold, so no entrance: it shows as it loads, over
+          a muted block of the same size. */}
+      <div className="relative ml-auto aspect-[4/5] w-full overflow-hidden bg-muted sm:aspect-[5/4] lg:aspect-[4/5] lg:w-[78%]">
         <Image
           src="/images/hero-home.jpg"
           alt="Two-storey modern home at dusk, lit from inside"
@@ -60,13 +56,10 @@ export function HeroVisual() {
           className="object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
-      </motion.div>
+      </div>
 
       {/* The report, over the photo */}
-      <motion.div
-        initial={reduce ? false : { opacity: 0, y: 32 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.9, delay: 0.35, ease: EASE }}
+      <div
         className="relative z-10 mx-3 -mt-28 bg-card shadow-[0_2px_4px_rgb(0_0_0/0.04),0_30px_60px_-24px_rgb(0_0_0/0.35)] ring-1 ring-foreground/[0.06] sm:mx-6 sm:-mt-40 lg:absolute lg:inset-x-auto lg:bottom-10 lg:left-0 lg:mx-0 lg:mt-0 lg:w-[86%]"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
@@ -168,7 +161,7 @@ export function HeroVisual() {
             <SampleTag className="mt-auto" />
           </div>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

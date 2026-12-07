@@ -13,12 +13,6 @@ import { JsonLd } from "./json-ld";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-const line = (delay: number) => ({
-  initial: { opacity: 0, y: 24 },
-  animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.8, delay, ease: EASE },
-});
-
 export const audiencePath = (a: Audience) => `/for/${a.slug}`;
 
 export function audienceMetadata(a: Audience): Metadata {
@@ -126,37 +120,34 @@ export function AudiencePage({ audience: a }: { audience: Audience }) {
           aria-labelledby="hero-title"
           className="mx-auto grid max-w-7xl items-center gap-12 px-5 pt-6 pb-16 sm:px-8 lg:grid-cols-12 lg:gap-10 lg:pt-10 lg:pb-24"
         >
+          {/* Above the fold: no entrance (no blank space before it shows). */}
           <div className="lg:col-span-6 lg:pr-4">
-            <motion.p
-              {...line(0)}
-              className="flex items-center gap-2 text-xs font-medium tracking-[0.14em] text-foreground/55 uppercase"
+            <p className="flex items-center gap-2 text-xs font-medium tracking-[0.14em] text-foreground/55 uppercase"
             >
               <span className="h-px w-8 bg-primary" />
               {a.eyebrow}
-            </motion.p>
+            </p>
             <h1
               id="hero-title"
               className="mt-6 text-[clamp(2.4rem,4.8vw,4rem)] leading-[0.98] font-semibold tracking-tighter text-balance"
             >
-              <motion.span {...line(0.08)} className="block">
+              <span className="block">
                 {a.headline[0]}
-              </motion.span>
-              <motion.span {...line(0.16)} className="block text-primary">
+              </span>
+              <span className="block text-primary">
                 {a.headline[1]}
-              </motion.span>
+              </span>
             </h1>
-            <motion.p
-              {...line(0.3)}
-              className="mt-6 max-w-md text-lg leading-relaxed text-foreground/70 text-pretty"
+            <p className="mt-6 max-w-md text-lg leading-relaxed text-foreground/70 text-pretty"
             >
               {a.intro}
-            </motion.p>
-            <motion.div {...line(0.42)} className="relative z-20 mt-8">
+            </p>
+            <div className="relative z-20 mt-8">
               <AddressSearch />
-            </motion.div>
-            <motion.p {...line(0.52)} className="mt-5 text-sm text-foreground/50">
+            </div>
+            <p className="mt-5 text-sm text-foreground/50">
               Your first address is free · No card needed · From C$109.95 a month
-            </motion.p>
+            </p>
           </div>
           <div className="lg:col-span-6">{a.heroVisual}</div>
         </section>
@@ -165,8 +156,8 @@ export function AudiencePage({ audience: a }: { audience: Audience }) {
           <div className="mx-auto max-w-7xl px-5 sm:px-8">
             <motion.h2
               id="questions-title"
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
               viewport={{ once: true, amount: 0.5 }}
               transition={{ duration: 0.8, ease: EASE }}
               className="max-w-4xl text-[clamp(1.9rem,3.6vw,3.1rem)] leading-[1.08] font-semibold tracking-tight text-balance"
@@ -177,8 +168,8 @@ export function AudiencePage({ audience: a }: { audience: Audience }) {
               {a.questions.map((item, i) => (
                 <motion.li
                   key={item.q}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
+                  initial={{ opacity: 0 }}
+                  whileInView={{ opacity: 1 }}
                   viewport={{ once: true, amount: 0.4 }}
                   transition={{ duration: 0.7, delay: i * 0.1, ease: EASE }}
                   className="bg-background py-8 lg:px-8 lg:first:pl-0 lg:last:pr-0"

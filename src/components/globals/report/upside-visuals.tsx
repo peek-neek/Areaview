@@ -99,8 +99,8 @@ function ProjectTimeline({
                   return (
                     <motion.div
                       key={p.id}
-                      initial={{ opacity: 0, y: 8 }}
-                      whileInView={{ opacity: 1, y: 0 }}
+                      initial={{ opacity: 0 }}
+                      whileInView={{ opacity: 1 }}
                       viewport={{ once: true }}
                       transition={{ delay: ci * 0.04 + i * 0.05, duration: 0.3 }}
                     >

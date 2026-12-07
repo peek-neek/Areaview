@@ -79,8 +79,8 @@ export function SafetyVisual() {
             <motion.div
               key={f.label}
               className="bg-card p-4 sm:last:col-span-2"
-              initial={{ opacity: reduce ? 1 : 0, y: reduce ? 0 : 10 }}
-              animate={inView ? { opacity: 1, y: 0 } : undefined}
+              initial={{ opacity: reduce ? 1 : 0 }}
+              animate={inView ? { opacity: 1 } : undefined}
               transition={{ duration: 0.6, delay: 0.5 + i * 0.1, ease: EASE }}
             >
               <p className="flex items-center gap-2 text-sm font-medium">

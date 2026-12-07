@@ -48,8 +48,8 @@ export function Sources() {
             <motion.li
               key={s}
               variants={{
-                hidden: { opacity: 0, y: 8 },
-                visible: { opacity: 1, y: 0 },
+                hidden: { opacity: 0 },
+                visible: { opacity: 1 },
               }}
               className="text-sm font-medium text-foreground/70"
             >

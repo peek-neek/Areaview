@@ -79,9 +79,9 @@ export function MarketingVisual() {
             <motion.p
               key={tone.id}
               className="[grid-area:1/1]"
-              initial={{ opacity: 0, y: reduce ? 0 : 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: reduce ? 0 : -4 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
               transition={{ duration: 0.25, ease: EASE }}
             >
               {tone.text}

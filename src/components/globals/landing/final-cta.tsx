@@ -17,8 +17,8 @@ export function FinalCta() {
       />
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/90 via-black/70 to-black/35" />
       <motion.div
-        initial={{ opacity: 0, y: 24 }}
-        whileInView={{ opacity: 1, y: 0 }}
+        initial={{ opacity: 0 }}
+        whileInView={{ opacity: 1 }}
         viewport={{ once: true, amount: 0.4 }}
         transition={{ duration: 0.8, ease: EASE }}
         className="mx-auto grid max-w-7xl gap-10 px-5 py-20 text-white sm:px-8 sm:py-28 lg:grid-cols-12 lg:items-center lg:gap-12"

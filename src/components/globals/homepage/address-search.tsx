@@ -850,7 +850,7 @@ function AddressCheckPanel({
     <section
       aria-live="polite"
       aria-label="Address check"
-      className="mt-2 animate-in bg-card p-2 text-card-foreground shadow-[0_24px_60px_-20px_oklch(0.2_0_0/0.35)] duration-200 fade-in-0 slide-in-from-top-1 sm:p-2.5"
+      className="mt-2 animate-in bg-card p-2 text-card-foreground shadow-[0_24px_60px_-20px_oklch(0.2_0_0/0.35)] duration-200 fade-in-0 sm:p-2.5"
     >
       <div className="flex items-start gap-3 px-3 pt-2 pb-1">
         {list.length === 0 && (

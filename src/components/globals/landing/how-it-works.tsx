@@ -47,8 +47,8 @@ export function HowItWorks() {
             {STEPS.map((s, i) => (
               <motion.li
                 key={s.title}
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
+                initial={{ opacity: 0 }}
+                whileInView={{ opacity: 1 }}
                 viewport={{ once: true, amount: 0.5 }}
                 transition={{ duration: 0.7, delay: i * 0.08, ease: EASE }}
                 className={cn(WIDGET, "grid grid-cols-[2.5rem_minmax(0,1fr)] gap-4 p-5")}

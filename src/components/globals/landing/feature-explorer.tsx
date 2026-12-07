@@ -156,8 +156,8 @@ export function FeatureExplorer({ chapters }: { chapters: ExplorerChapter[] }) {
                 {active === id && (
                   <motion.div
                     key={id}
-                    initial={reduce ? false : { opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
+                    initial={reduce ? false : { opacity: 0 }}
+                    animate={{ opacity: 1 }}
                     transition={{ duration: 0.35, ease: EASE }}
                     className={cn(WIDGET, "grid gap-8 p-5 sm:p-8")}
                   >

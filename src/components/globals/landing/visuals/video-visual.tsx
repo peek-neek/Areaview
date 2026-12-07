@@ -87,8 +87,8 @@ export function VideoVisual() {
         <AnimatePresence mode="wait">
           <motion.div
             key={scene.label}
-            initial={reduce ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={reduce ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.35, delay: reduce ? 0 : 0.6, ease: EASE }}
             className="absolute inset-x-3 bottom-20 bg-card px-3 py-2 shadow-sm"

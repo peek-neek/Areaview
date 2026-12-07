@@ -36,6 +36,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { THEMES } from "@/components/globals/mode-toggle";
 import { useReveal } from "@/hooks/use-presence-open";
 import { useSoundsEnabled } from "@/hooks/use-sounds-enabled";
+import { clearOverviewPrefs } from "./overview-prefs";
 import { setSoundsEnabled } from "@/lib/sounds";
 
 const initials = (name: string) =>
@@ -158,7 +159,11 @@ export function SidebarUser() {
             <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"
-              onClick={() => signOut({ redirectUrl: "/" })}
+              onClick={() => {
+                // The next person to sign in here may have no reports.
+                clearOverviewPrefs();
+                void signOut({ redirectUrl: "/" });
+              }}
             >
               <LogOutIcon />
               Sign out

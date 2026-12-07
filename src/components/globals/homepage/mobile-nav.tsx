@@ -68,8 +68,8 @@ export function MobileNav() {
             {mainNav.map((entry, i) => (
               <motion.div
                 key={isGroup(entry) ? entry.label : entry.href}
-                initial={{ opacity: 0, x: 16 }}
-                animate={open ? { opacity: 1, x: 0 } : { opacity: 0, x: 16 }}
+                initial={{ opacity: 0 }}
+                animate={open ? { opacity: 1 } : { opacity: 0 }}
                 transition={{
                   duration: 0.4,
                   delay: 0.05 + i * 0.04,

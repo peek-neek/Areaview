@@ -259,8 +259,8 @@ export function SchoolScoresChart({
               key={i}
               className="size-4"
               style={{ backgroundColor: d >= 0 ? ABOVE : tintOf(BELOW, 70) }}
-              initial={{ opacity: 0, y: 4 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
               viewport={{ once: true }}
               transition={{ delay: 0.04 * i }}
             />

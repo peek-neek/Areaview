@@ -17,6 +17,7 @@ import {
   Share2Icon,
 } from "lucide-react";
 import { motion } from "motion/react";
+import { OVERVIEW_KEYS, syncOverviewAttrs } from "./overview-prefs";
 import Link from "next/link";
 import { cn } from "cn";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
@@ -26,7 +27,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -99,9 +100,9 @@ function cityColors(cities: DashboardSummary["cities"]) {
 }
 
 // Range and open/closed are remembered in this browser.
-const RANGE_KEY = "areaview:dashboard-range";
-const OPEN_KEY = "areaview:dashboard-analytics-open";
-const LATEST_OPEN_KEY = "areaview:dashboard-latest-open";
+const RANGE_KEY = OVERVIEW_KEYS.range;
+const OPEN_KEY = OVERVIEW_KEYS.analyticsOpen;
+const LATEST_OPEN_KEY = OVERVIEW_KEYS.latestOpen;
 const storageListeners = new Set<() => void>();
 const subscribeStorage = (cb: () => void) => {
   storageListeners.add(cb);
@@ -133,6 +134,8 @@ function useStored<T extends string>(
     try {
       localStorage.setItem(key, next);
     } catch {}
+    // The skeleton's shape next time (see overview-prefs).
+    syncOverviewAttrs();
     storageListeners.forEach((l) => l());
   };
   return [value, set] as const;
@@ -159,9 +162,37 @@ export function DashboardOverview() {
     ...trpc.report.summary.queryOptions({ range }),
     placeholderData: keepPreviousData,
   });
+  const hasReports = data ? data.allTimeReports > 0 : null;
+
+  // Whether the skeleton is worth showing next time: a new agent sees no
+  // skeleton (there's nothing to load), so nothing appears and vanishes.
+  useEffect(() => {
+    if (hasReports === null) return;
+    try {
+      localStorage.setItem(OVERVIEW_KEYS.hasReports, hasReports ? "1" : "0");
+    } catch {}
+    syncOverviewAttrs();
+  }, [hasReports]);
+
+  // How the overview appears once it loads. Read when this mounts (in the
+  // browser; never used for the server/hydration render): with the data
+  // already cached it's simply there; over the skeleton it fades in; with
+  // no skeleton (first visit in this browser) it eases open.
+  const [arrival] = useState<"none" | "fade" | "open">(() =>
+    data
+      ? "none"
+      : typeof document !== "undefined" &&
+          document.documentElement.getAttribute("data-overview") === "1"
+        ? "fade"
+        : "open",
+  );
+  // Clipped only while easing open, so focus rings and shadows show after.
+  const [opened, setOpened] = useState(false);
+
+  // Hidden by CSS unless this browser saw reports here before.
   if (!data) return <DashboardOverviewSkeleton />;
   if (data.allTimeReports === 0) return null;
-  return (
+  const view = (
     <DashboardOverviewView
       data={data}
       range={range}
@@ -173,6 +204,23 @@ export function DashboardOverview() {
       updating={isPlaceholderData}
     />
   );
+  if (arrival === "fade") {
+    return <div className="animate-content-in motion-reduce:animate-none">{view}</div>;
+  }
+  if (arrival === "open") {
+    return (
+      <motion.div
+        initial={{ height: 0, opacity: 0 }}
+        animate={{ height: "auto", opacity: 1 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        onAnimationComplete={() => setOpened(true)}
+        className={opened ? undefined : "overflow-hidden"}
+      >
+        {view}
+      </motion.div>
+    );
+  }
+  return view;
 }
 
 const RANGE_OPTIONS = ACTIVITY_RANGE_IDS.map((id) => ({
@@ -326,8 +374,8 @@ export function DashboardOverviewView({
           {recent.map((r, i) => (
             <motion.li
               key={r.id}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
               transition={{ duration: 0.3, delay: i * 0.04 }}
             >
               <Item
@@ -801,70 +849,155 @@ function TopCities({
   );
 }
 
-/** Same footprint as the overview, so nothing jumps when it loads. */
+/*
+ * The skeleton's shape follows how the overview was left (overview-prefs
+ * mirrors it onto <html> before the page paints): hidden for an agent with
+ * no reports, and each section open or collapsed as last time.
+ */
+const SHOW_IF_HAS_REPORTS = "hidden [html[data-overview='1']_&]:block";
+const IF_ANALYTICS_OPEN = "[html[data-overview-analytics='closed']_&]:hidden";
+const IF_ANALYTICS_CLOSED = "hidden [html[data-overview-analytics='closed']_&]:block";
+const IF_LATEST_OPEN = "[html[data-overview-latest='closed']_&]:hidden";
+
+/** A section heading's footprint: tile, name, chevron (h-9, like SectionToggle). */
+function SectionToggleSkeleton({ width }: { width: string }) {
+  return (
+    <span className="flex h-9 items-center gap-2.5">
+      <Skeleton className="size-6" />
+      <Skeleton className={cn("h-3.5", width)} />
+      <Skeleton className="size-4" />
+    </span>
+  );
+}
+
+/** One KPI card, row for row like <Kpi>. */
+function KpiSkeleton({ spark, meter }: { spark?: boolean; meter?: boolean }) {
+  return (
+    <div className={cn(WIDGET, "flex flex-col gap-3 p-4")}>
+      <div className="flex h-6 items-center gap-2">
+        <Skeleton className="size-6" />
+        <Skeleton className="h-3 w-20" />
+      </div>
+      <div className={cn("flex items-end justify-between gap-3", spark ? "h-8" : "h-[30px]")}>
+        <Skeleton className="h-[30px] w-14" />
+        {spark && <Skeleton className="h-8 w-16" />}
+      </div>
+      {meter && <Skeleton className="h-1.5 w-full" />}
+      {/* The note (with the change chip on two of them) wraps on phones. */}
+      <div className={cn("flex items-center", spark ? "h-[18px] max-sm:h-10" : "h-4 max-sm:h-8")}>
+        <Skeleton className={cn("h-3", spark ? "w-32" : "w-28")} />
+      </div>
+    </div>
+  );
+}
+
+/** A DashCard's footprint: the h-14 header, then the body. */
+function DashCardSkeleton({
+  titleWidth,
+  className,
+  children,
+}: {
+  titleWidth: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={cn(WIDGET, "flex min-w-0 flex-col", className)}>
+      <div className="flex h-14 items-center gap-2.5 px-4">
+        <Skeleton className="size-7" />
+        <Skeleton className={cn("h-3.5", titleWidth)} />
+      </div>
+      <div className="flex-1 px-4 pb-4">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * Same footprint as the overview, section by section (measured against the
+ * real one), so it's replaced without anything moving.
+ */
 export function DashboardOverviewSkeleton() {
   return (
-    <div aria-hidden className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Skeleton className="size-6" />
-        <Skeleton className="h-3.5 w-20" />
-        <Skeleton className="h-10 w-full sm:ml-auto sm:w-[21rem]" />
-      </div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className={cn(WIDGET, "flex flex-col gap-3 p-4")}>
-            <div className="flex items-center gap-2">
-              <Skeleton className="size-6" />
-              <Skeleton className="h-3 w-20" />
+    <div aria-hidden className={cn("space-y-4", SHOW_IF_HAS_REPORTS)}>
+      {/* Analytics */}
+      <div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <SectionToggleSkeleton width="w-16" />
+          {/* Collapsed: "9 reports · 4 leads in the last 30 days". */}
+          <span className={cn("h-4 items-center max-sm:basis-full", IF_ANALYTICS_CLOSED)}>
+            <Skeleton className="mt-0.5 h-3 w-52" />
+          </span>
+          <Skeleton className="h-10 w-full sm:ml-auto sm:w-[21rem]" />
+        </div>
+        <div className={cn("-mx-2 px-2", IF_ANALYTICS_OPEN)}>
+          <div className="space-y-4 pt-3 pb-2">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <KpiSkeleton spark />
+              <KpiSkeleton spark />
+              <KpiSkeleton meter />
+              <KpiSkeleton />
             </div>
-            <Skeleton className="h-7 w-14" />
-            <Skeleton className="h-3 w-24" />
-          </div>
-        ))}
-      </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className={cn(WIDGET, "lg:col-span-8")}>
-          <div className="flex h-14 items-center gap-2.5 px-4">
-            <Skeleton className="size-7" />
-            <Skeleton className="h-3.5 w-28" />
-          </div>
-          <div className="h-56 px-4 pb-4">
-            <svg
-              viewBox="0 0 320 100"
-              preserveAspectRatio="none"
-              className="h-full w-full animate-pulse"
-            >
-              {[20, 45, 70, 95].map((y) => (
-                <line
-                  key={y}
-                  x1="0"
-                  x2="320"
-                  y1={y}
-                  y2={y}
-                  className="stroke-muted"
-                  strokeDasharray="3 4"
-                />
-              ))}
-              <polyline
-                points="0,70 45,52 90,62 135,35 180,48 225,30 270,40 320,18"
-                fill="none"
-                className="stroke-muted"
-                strokeWidth={4}
-                vectorEffect="non-scaling-stroke"
-              />
-            </svg>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+              <DashCardSkeleton titleWidth="w-28" className="lg:col-span-8">
+                <div className="h-56">
+                  <svg
+                    viewBox="0 0 320 100"
+                    preserveAspectRatio="none"
+                    className="h-full w-full animate-pulse"
+                  >
+                    {[20, 45, 70, 95].map((y) => (
+                      <line
+                        key={y}
+                        x1="0"
+                        x2="320"
+                        y1={y}
+                        y2={y}
+                        className="stroke-foreground/10"
+                        strokeDasharray="3 4"
+                      />
+                    ))}
+                    <polyline
+                      points="0,70 45,52 90,62 135,35 180,48 225,30 270,40 320,18"
+                      fill="none"
+                      className="stroke-foreground/10"
+                      strokeWidth={4}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  </svg>
+                </div>
+              </DashCardSkeleton>
+              <DashCardSkeleton titleWidth="w-28" className="lg:col-span-4">
+                <div className="space-y-3">
+                  {[100, 60, 25].map((w) => (
+                    <div key={w} className="space-y-1">
+                      <div className="flex h-5 items-center justify-between">
+                        <Skeleton className="h-3 w-24" />
+                        <Skeleton className="h-3 w-4" />
+                      </div>
+                      <Skeleton className="h-2" style={{ width: `${w}%` }} />
+                    </div>
+                  ))}
+                </div>
+              </DashCardSkeleton>
+            </div>
           </div>
         </div>
-        <div className={cn(WIDGET, "lg:col-span-4")}>
-          <div className="flex h-14 items-center gap-2.5 px-4">
-            <Skeleton className="size-7" />
-            <Skeleton className="h-3.5 w-24" />
-          </div>
-          <div className="space-y-4 px-4 pb-4">
-            {[100, 70, 45, 30].map((w, i) => (
-              <div key={i} className="space-y-1.5">
-                <Skeleton className="h-3 w-24" />
-                <Skeleton className="h-2" style={{ width: `${w}%` }} />
+      </div>
+
+      {/* Latest reports */}
+      <div>
+        <div className="flex items-center pt-2">
+          <SectionToggleSkeleton width="w-24" />
+        </div>
+        <div className={cn("-mx-2 px-2", IF_LATEST_OPEN)}>
+          <div className="grid grid-cols-1 gap-2 pt-2 pb-2 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }, (_, i) => (
+              <div key={i} className={cn(WIDGET, "flex h-[66px] items-center gap-3 p-3")}>
+                <Skeleton className="size-10 shrink-0" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <Skeleton className="h-3.5 w-4/5" />
+                  <Skeleton className="h-3 w-1/2" />
+                </div>
               </div>
             ))}
           </div>

@@ -21,8 +21,8 @@ export function ChatVisual() {
   const { ref, inView } = useReveal(0.4);
   const reduce = useReducedMotion();
   const show = (delay: number) => ({
-    initial: reduce ? false : { opacity: 0, y: 10 },
-    animate: inView ? { opacity: 1, y: 0 } : undefined,
+    initial: reduce ? false : { opacity: 0 },
+    animate: inView ? { opacity: 1 } : undefined,
     transition: { duration: 0.5, delay: reduce ? 0 : delay, ease: EASE },
   });
 

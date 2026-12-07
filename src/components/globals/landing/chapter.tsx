@@ -34,8 +34,8 @@ export function Chapter({
     >
       <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
           viewport={{ once: true, amount: 0.3 }}
           transition={{ duration: 0.8, ease: EASE }}
           className={cn("lg:col-span-5", flip && "lg:order-last")}

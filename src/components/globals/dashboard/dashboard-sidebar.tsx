@@ -73,21 +73,20 @@ const layoutTransition: Transition = {
 };
 
 /**
- * Rows fade and rise in (staggered on first load), slide out when deleted or
- * filtered away, and the rest glide into the gap.
+ * Rows fade in (staggered on first load) and fade out when deleted or
+ * filtered away; the rest glide into the gap. No sliding.
  */
 const rowVariants: Variants = {
-  hidden: { opacity: 0, y: 6 },
+  hidden: { opacity: 0 },
   visible: (index: number) => ({
     opacity: 1,
-    y: 0,
     transition: {
       duration: 0.25,
       ease: "easeOut",
       delay: Math.min(index, 10) * 0.03,
     },
   }),
-  exit: { opacity: 0, x: -16, transition: { duration: 0.18, ease: "easeIn" } },
+  exit: { opacity: 0, transition: { duration: 0.18, ease: "easeIn" } },
 };
 
 // Fixed widths: random ones break prerendering (cacheComponents).
@@ -256,6 +255,7 @@ export function ReportHistory() {
   );
   const [toDelete, setToDelete] = useState<ReportToDelete | null>(null);
   const [toRename, setToRename] = useState<ReportToRename | null>(null);
+  const { isMobile } = useSidebar();
 
   const term = search.trim().toLowerCase();
   // A report that's part of a comparison is listed once, as the comparison
@@ -288,7 +288,8 @@ export function ReportHistory() {
   });
   if (reports.length === 0) {
     return (
-      <p className="px-5 py-3 text-sm text-foreground/60">
+      // Fades in over the skeleton it replaces (no swap).
+      <p className="animate-content-in px-5 py-3 text-sm text-foreground/60 motion-reduce:animate-none">
         {term
           ? "No reports match your search."
           : "No reports yet. Enter an address to create your first one."}
@@ -299,6 +300,8 @@ export function ReportHistory() {
   let rowIndex = 0;
   return (
     <>
+      {/* Fades in over the skeleton it replaces (no swap). */}
+      <div className="flex flex-col animate-content-in motion-reduce:animate-none">
       <AnimatePresence initial={false}>
         {groupByAge(reports).map((group) => (
           <MotionSidebarGroup
@@ -375,17 +378,22 @@ export function ReportHistory() {
                             // the dots stuck around after a mouse dismiss (focus
                             // returns to the trigger). :focus-visible only
                             // matches keyboard focus.
+                            // Hidden until hover only where hovering exists (a
+                            // mouse or trackpad): phones and tablets can't
+                            // hover, so there the dots always show.
                             <SidebarMenuAction
                               aria-label={`More actions for ${title}`}
-                              className="-translate-y-1/2 peer-data-[size=lg]/menu-button:top-1/2 group-hover/menu-item:opacity-100 focus-visible:opacity-100 data-popup-open:bg-sidebar-accent data-popup-open:opacity-100 md:opacity-0"
+                              className="-translate-y-1/2 peer-data-[size=lg]/menu-button:top-1/2 group-hover/menu-item:opacity-100 focus-visible:opacity-100 data-popup-open:bg-sidebar-accent data-popup-open:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0"
                             />
                           }
                         >
                           <MoreVerticalIcon />
                         </DropdownMenuTrigger>
+                        {/* Beside the row; below it on phones, where the
+                            sidebar is a drawer with no room to its right. */}
                         <DropdownMenuContent
-                          side="right"
-                          align="start"
+                          side={isMobile ? "bottom" : "right"}
+                          align={isMobile ? "end" : "start"}
                           className="w-40"
                         >
                           <DropdownMenuItem
@@ -425,6 +433,7 @@ export function ReportHistory() {
           </MotionSidebarGroup>
         ))}
       </AnimatePresence>
+      </div>
       <RenameReportDialog report={toRename} onClose={() => setToRename(null)} />
       <DeleteReportDialog report={toDelete} onClose={() => setToDelete(null)} />
     </>

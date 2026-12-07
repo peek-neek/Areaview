@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import * as motion from "motion/react-client";
 import { Suspense } from "react";
 import {
   BillingPanel,
@@ -7,7 +6,6 @@ import {
 } from "@/components/globals/dashboard/billing-panel";
 import { DashboardOverview } from "@/components/globals/dashboard/dashboard-overview";
 import { AddressSearch } from "@/components/globals/homepage/address-search";
-import { fadeUp, stagger } from "@/components/globals/homepage/motion-presets";
 import { FlashToast } from "@/components/globals/flash-toast";
 import { legal } from "@/components/globals/homepage/content";
 
@@ -21,35 +19,29 @@ export default function DashboardPage({
 }: PageProps<"/dashboard">) {
   return (
     <div className="flex flex-1 flex-col items-center gap-10 px-4 py-12 sm:px-8">
-      <motion.div
-        variants={stagger(0.08)}
-        initial="hidden"
-        animate="visible"
-        className="w-full max-w-2xl pt-[6vh]"
-      >
-        <motion.h1
-          variants={fadeUp}
-          className="text-center text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
-        >
-          Know more. Sell with confidence.
-        </motion.h1>
+      {/* No entrance animation: it started hidden in the server HTML, so the
+          heading and search showed as a blank space, then slid in. */}
+      <div className="w-full max-w-2xl pt-[6vh]">
+        <h1 className="text-center text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+          Hey bud, beauty day to sell, eh?
+        </h1>
         {/* <motion.p
-          variants={fadeUp}
+          variants={fadeIn}
           className="mt-3 text-center text-foreground/65 text-pretty"
         >
           The more you know about a home, the more confident you are, and the
           more confident you are, the more you sell. Enter a Canadian address
           and we&apos;ll build the report while you get on with your day.
         </motion.p> */}
-        <motion.div variants={fadeUp} className="mt-8">
+        <div className="mt-8">
           <AddressSearch />
-        </motion.div>
-        {/* <motion.div variants={fadeUp} className="mt-6">
+        </div>
+        {/* <motion.div variants={fadeIn} className="mt-6">
           <Suspense fallback={<BillingPanelSkeleton />}>
             <BillingPanel searchParams={searchParams} />
           </Suspense>
         </motion.div> */}
-      </motion.div>
+      </div>
       <div className="w-full max-w-6xl">
         <DashboardOverview />
       </div>

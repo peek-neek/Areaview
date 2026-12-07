@@ -117,10 +117,10 @@ export function LeadCapture({
       <AnimatePresence>
         {!heroVisible && (
           <motion.div
-            initial={{ y: "100%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "100%" }}
-            transition={{ type: "spring", bounce: 0, visualDuration: 0.3 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
             className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/90 px-4 py-3 shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.2)] backdrop-blur-md lg:hidden"
           >
             <div className="flex items-center gap-3">
@@ -345,8 +345,8 @@ function ClosingPanel({
           {evidenceTabs.map((t, i) => (
             <motion.li
               key={t.id}
-              initial={{ opacity: 0, y: 10 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
               viewport={{ once: true, margin: "-40px" }}
               transition={{ delay: i * 0.06, type: "spring", bounce: 0.3, visualDuration: 0.4 }}
               className="flex w-20 flex-col items-center gap-1.5 bg-white/[0.06] px-2 py-3 ring-1 ring-white/10 sm:w-24"

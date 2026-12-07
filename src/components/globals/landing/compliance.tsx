@@ -61,8 +61,8 @@ export function Compliance() {
           {RULES.map((r, i) => (
             <motion.li
               key={r.title}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
               viewport={{ once: true, amount: 0.4 }}
               transition={{ duration: 0.7, delay: i * 0.08, ease: EASE }}
               className={cn(WIDGET, "p-6")}
