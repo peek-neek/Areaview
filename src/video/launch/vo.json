@@ -1,0 +1,2481 @@
+[
+  {
+    "id": "hook",
+    "vo": "Is the street safe? How far is the school? What's the commute? What's being built next door?",
+    "duration": 6.974,
+    "words": [
+      {
+        "word": "Is",
+        "start": 0.0,
+        "end": 0.313
+      },
+      {
+        "word": "the",
+        "start": 0.313,
+        "end": 0.609
+      },
+      {
+        "word": "street",
+        "start": 0.609,
+        "end": 0.852
+      },
+      {
+        "word": "safe",
+        "start": 0.852,
+        "end": 1.27
+      },
+      {
+        "word": "How",
+        "start": 2.174,
+        "end": 2.278
+      },
+      {
+        "word": "far",
+        "start": 2.278,
+        "end": 2.678
+      },
+      {
+        "word": "is",
+        "start": 2.678,
+        "end": 2.904
+      },
+      {
+        "word": "the",
+        "start": 2.904,
+        "end": 3.13
+      },
+      {
+        "word": "school",
+        "start": 3.13,
+        "end": 3.322
+      },
+      {
+        "word": "What's",
+        "start": 4.174,
+        "end": 4.383
+      },
+      {
+        "word": "the",
+        "start": 4.383,
+        "end": 4.626
+      },
+      {
+        "word": "commute",
+        "start": 4.626,
+        "end": 4.817
+      },
+      {
+        "word": "What's",
+        "start": 5.565,
+        "end": 5.809
+      },
+      {
+        "word": "being",
+        "start": 5.809,
+        "end": 6.017
+      },
+      {
+        "word": "built",
+        "start": 6.017,
+        "end": 6.278
+      },
+      {
+        "word": "next",
+        "start": 6.278,
+        "end": 6.609
+      },
+      {
+        "word": "door",
+        "start": 6.609,
+        "end": 6.852
+      }
+    ]
+  },
+  {
+    "id": "problem",
+    "vo": "Every listing comes with a hundred questions. And answering them takes hours.",
+    "duration": 4.783,
+    "words": [
+      {
+        "word": "Every",
+        "start": 0.0,
+        "end": 0.452
+      },
+      {
+        "word": "listing",
+        "start": 0.452,
+        "end": 0.783
+      },
+      {
+        "word": "comes",
+        "start": 0.783,
+        "end": 1.217
+      },
+      {
+        "word": "with",
+        "start": 1.217,
+        "end": 1.426
+      },
+      {
+        "word": "a",
+        "start": 1.426,
+        "end": 1.53
+      },
+      {
+        "word": "hundred",
+        "start": 1.53,
+        "end": 1.826
+      },
+      {
+        "word": "questions",
+        "start": 1.826,
+        "end": 2.313
+      },
+      {
+        "word": "and",
+        "start": 2.852,
+        "end": 3.026
+      },
+      {
+        "word": "answering",
+        "start": 3.026,
+        "end": 3.304
+      },
+      {
+        "word": "them",
+        "start": 3.304,
+        "end": 3.843
+      },
+      {
+        "word": "takes",
+        "start": 3.843,
+        "end": 4.139
+      },
+      {
+        "word": "hours",
+        "start": 4.139,
+        "end": 4.609
+      }
+    ]
+  },
+  {
+    "id": "reveal",
+    "vo": "Meet Areaview. Type any Canadian address, and in a few minutes, you get a complete AI property report.",
+    "duration": 6.374,
+    "words": [
+      {
+        "word": "Meet",
+        "start": 0.0,
+        "end": 0.435
+      },
+      {
+        "word": "AreaView",
+        "start": 0.435,
+        "end": 1.13
+      },
+      {
+        "word": "Type",
+        "start": 1.739,
+        "end": 1.739
+      },
+      {
+        "word": "any",
+        "start": 1.739,
+        "end": 2.122
+      },
+      {
+        "word": "Canadian",
+        "start": 2.122,
+        "end": 2.452
+      },
+      {
+        "word": "address",
+        "start": 2.452,
+        "end": 2.904
+      },
+      {
+        "word": "and",
+        "start": 2.904,
+        "end": 3.235
+      },
+      {
+        "word": "in",
+        "start": 3.235,
+        "end": 3.322
+      },
+      {
+        "word": "a",
+        "start": 3.322,
+        "end": 3.53
+      },
+      {
+        "word": "few",
+        "start": 3.53,
+        "end": 3.687
+      },
+      {
+        "word": "minutes",
+        "start": 3.687,
+        "end": 3.948
+      },
+      {
+        "word": "you",
+        "start": 3.948,
+        "end": 4.313
+      },
+      {
+        "word": "get",
+        "start": 4.313,
+        "end": 4.417
+      },
+      {
+        "word": "a",
+        "start": 4.417,
+        "end": 4.626
+      },
+      {
+        "word": "complete",
+        "start": 4.626,
+        "end": 5.009
+      },
+      {
+        "word": "AI",
+        "start": 5.009,
+        "end": 5.426
+      },
+      {
+        "word": "property",
+        "start": 5.426,
+        "end": 5.861
+      },
+      {
+        "word": "report",
+        "start": 5.861,
+        "end": 6.226
+      }
+    ]
+  },
+  {
+    "id": "tabs",
+    "vo": "Twelve tabs. Everything your buyers will ask, and everything you need to sell. Let's take a look.",
+    "duration": 5.939,
+    "words": [
+      {
+        "word": "12",
+        "start": 0.0,
+        "end": 0.539
+      },
+      {
+        "word": "tabs",
+        "start": 0.539,
+        "end": 1.009
+      },
+      {
+        "word": "everything",
+        "start": 1.635,
+        "end": 1.913
+      },
+      {
+        "word": "your",
+        "start": 1.913,
+        "end": 2.191
+      },
+      {
+        "word": "buyers",
+        "start": 2.191,
+        "end": 2.348
+      },
+      {
+        "word": "will",
+        "start": 2.348,
+        "end": 2.609
+      },
+      {
+        "word": "ask",
+        "start": 2.609,
+        "end": 2.904
+      },
+      {
+        "word": "and",
+        "start": 3.304,
+        "end": 3.478
+      },
+      {
+        "word": "everything",
+        "start": 3.478,
+        "end": 3.826
+      },
+      {
+        "word": "you",
+        "start": 3.826,
+        "end": 4.035
+      },
+      {
+        "word": "need",
+        "start": 4.035,
+        "end": 4.174
+      },
+      {
+        "word": "to",
+        "start": 4.174,
+        "end": 4.574
+      },
+      {
+        "word": "sell",
+        "start": 4.574,
+        "end": 4.574
+      },
+      {
+        "word": "Let's",
+        "start": 5.096,
+        "end": 5.461
+      },
+      {
+        "word": "take",
+        "start": 5.461,
+        "end": 5.565
+      },
+      {
+        "word": "a",
+        "start": 5.565,
+        "end": 5.791
+      },
+      {
+        "word": "look",
+        "start": 5.791,
+        "end": 5.861
+      }
+    ]
+  },
+  {
+    "id": "overview",
+    "vo": "Overview is your one-page summary. A sell, rent and buy score from one to five, weighing errands, transit, schools, safety and more. Plus the top selling points, and the questions buyers are likely to ask.",
+    "duration": 12.27,
+    "words": [
+      {
+        "word": "Overview",
+        "start": 0.0,
+        "end": 0.435
+      },
+      {
+        "word": "is",
+        "start": 0.435,
+        "end": 0.696
+      },
+      {
+        "word": "your",
+        "start": 0.696,
+        "end": 0.957
+      },
+      {
+        "word": "one",
+        "start": 0.957,
+        "end": 1.27
+      },
+      {
+        "word": "page",
+        "start": 1.27,
+        "end": 1.513
+      },
+      {
+        "word": "summary",
+        "start": 1.513,
+        "end": 1.826
+      },
+      {
+        "word": "A",
+        "start": 2.4,
+        "end": 2.574
+      },
+      {
+        "word": "sell",
+        "start": 2.574,
+        "end": 2.852
+      },
+      {
+        "word": "rent",
+        "start": 3.322,
+        "end": 3.322
+      },
+      {
+        "word": "and",
+        "start": 3.461,
+        "end": 3.635
+      },
+      {
+        "word": "buy",
+        "start": 3.635,
+        "end": 3.896
+      },
+      {
+        "word": "score",
+        "start": 3.896,
+        "end": 4.104
+      },
+      {
+        "word": "from",
+        "start": 4.104,
+        "end": 4.33
+      },
+      {
+        "word": "one",
+        "start": 4.33,
+        "end": 4.452
+      },
+      {
+        "word": "to",
+        "start": 4.452,
+        "end": 4.643
+      },
+      {
+        "word": "five",
+        "start": 4.643,
+        "end": 4.922
+      },
+      {
+        "word": "weighing",
+        "start": 5.322,
+        "end": 5.496
+      },
+      {
+        "word": "errands",
+        "start": 5.496,
+        "end": 6.0
+      },
+      {
+        "word": "transit",
+        "start": 6.383,
+        "end": 6.487
+      },
+      {
+        "word": "schools",
+        "start": 7.096,
+        "end": 7.096
+      },
+      {
+        "word": "safety",
+        "start": 7.617,
+        "end": 7.617
+      },
+      {
+        "word": "and",
+        "start": 7.687,
+        "end": 7.965
+      },
+      {
+        "word": "more",
+        "start": 7.965,
+        "end": 8.122
+      },
+      {
+        "word": "Plus",
+        "start": 8.73,
+        "end": 8.957
+      },
+      {
+        "word": "the",
+        "start": 8.957,
+        "end": 9.165
+      },
+      {
+        "word": "top",
+        "start": 9.165,
+        "end": 9.426
+      },
+      {
+        "word": "selling",
+        "start": 9.426,
+        "end": 9.652
+      },
+      {
+        "word": "points",
+        "start": 9.652,
+        "end": 9.965
+      },
+      {
+        "word": "and",
+        "start": 9.965,
+        "end": 10.365
+      },
+      {
+        "word": "the",
+        "start": 10.365,
+        "end": 10.661
+      },
+      {
+        "word": "questions",
+        "start": 10.661,
+        "end": 10.87
+      },
+      {
+        "word": "buyers",
+        "start": 10.87,
+        "end": 11.235
+      },
+      {
+        "word": "are",
+        "start": 11.235,
+        "end": 11.513
+      },
+      {
+        "word": "likely",
+        "start": 11.513,
+        "end": 11.67
+      },
+      {
+        "word": "to",
+        "start": 11.67,
+        "end": 12.104
+      },
+      {
+        "word": "ask",
+        "start": 12.104,
+        "end": 12.139
+      }
+    ]
+  },
+  {
+    "id": "marketing",
+    "vo": "Marketing writes your entire listing campaign. Five headlines. MLS descriptions in three tones. Posts for Instagram, Facebook and LinkedIn. A five-stage timeline, from coming soon to sold. Plus a Reel script, a six-slide carousel, ad copy, and ready-to-send emails.",
+    "duration": 18.078,
+    "words": [
+      {
+        "word": "Marketing",
+        "start": 0.0,
+        "end": 0.539
+      },
+      {
+        "word": "writes",
+        "start": 0.539,
+        "end": 0.957
+      },
+      {
+        "word": "your",
+        "start": 0.957,
+        "end": 1.252
+      },
+      {
+        "word": "entire",
+        "start": 1.252,
+        "end": 1.67
+      },
+      {
+        "word": "listing",
+        "start": 1.67,
+        "end": 2.017
+      },
+      {
+        "word": "campaign",
+        "start": 2.017,
+        "end": 2.47
+      },
+      {
+        "word": "Five",
+        "start": 3.443,
+        "end": 3.443
+      },
+      {
+        "word": "headlines",
+        "start": 3.443,
+        "end": 3.861
+      },
+      {
+        "word": "MLS",
+        "start": 4.574,
+        "end": 4.817
+      },
+      {
+        "word": "descriptions",
+        "start": 4.817,
+        "end": 5.235
+      },
+      {
+        "word": "in",
+        "start": 5.235,
+        "end": 5.548
+      },
+      {
+        "word": "three",
+        "start": 5.548,
+        "end": 5.826
+      },
+      {
+        "word": "tones",
+        "start": 5.826,
+        "end": 6.122
+      },
+      {
+        "word": "posts",
+        "start": 7.183,
+        "end": 7.183
+      },
+      {
+        "word": "for",
+        "start": 7.183,
+        "end": 7.53
+      },
+      {
+        "word": "Instagram",
+        "start": 7.53,
+        "end": 7.878
+      },
+      {
+        "word": "Facebook",
+        "start": 8.348,
+        "end": 8.557
+      },
+      {
+        "word": "and",
+        "start": 8.574,
+        "end": 8.922
+      },
+      {
+        "word": "LinkedIn",
+        "start": 8.922,
+        "end": 9.13
+      },
+      {
+        "word": "a",
+        "start": 9.583,
+        "end": 10.017
+      },
+      {
+        "word": "five",
+        "start": 10.017,
+        "end": 10.313
+      },
+      {
+        "word": "stage",
+        "start": 10.313,
+        "end": 10.557
+      },
+      {
+        "word": "timeline",
+        "start": 10.557,
+        "end": 10.957
+      },
+      {
+        "word": "from",
+        "start": 10.957,
+        "end": 11.443
+      },
+      {
+        "word": "coming",
+        "start": 11.443,
+        "end": 11.739
+      },
+      {
+        "word": "soon",
+        "start": 11.739,
+        "end": 12.07
+      },
+      {
+        "word": "to",
+        "start": 12.07,
+        "end": 12.487
+      },
+      {
+        "word": "sold",
+        "start": 12.487,
+        "end": 12.765
+      },
+      {
+        "word": "plus",
+        "start": 13.374,
+        "end": 13.513
+      },
+      {
+        "word": "a",
+        "start": 13.513,
+        "end": 13.687
+      },
+      {
+        "word": "real",
+        "start": 13.687,
+        "end": 13.965
+      },
+      {
+        "word": "script",
+        "start": 13.965,
+        "end": 14.174
+      },
+      {
+        "word": "a",
+        "start": 14.574,
+        "end": 14.713
+      },
+      {
+        "word": "six",
+        "start": 14.713,
+        "end": 14.887
+      },
+      {
+        "word": "slide",
+        "start": 14.887,
+        "end": 15.096
+      },
+      {
+        "word": "carousel",
+        "start": 15.096,
+        "end": 15.548
+      },
+      {
+        "word": "ad",
+        "start": 16.122,
+        "end": 16.226
+      },
+      {
+        "word": "copy",
+        "start": 16.226,
+        "end": 16.522
+      },
+      {
+        "word": "and",
+        "start": 16.609,
+        "end": 17.061
+      },
+      {
+        "word": "ready",
+        "start": 17.061,
+        "end": 17.217
+      },
+      {
+        "word": "to",
+        "start": 17.217,
+        "end": 17.357
+      },
+      {
+        "word": "send",
+        "start": 17.357,
+        "end": 17.548
+      },
+      {
+        "word": "emails",
+        "start": 17.548,
+        "end": 17.878
+      }
+    ]
+  },
+  {
+    "id": "playbook",
+    "vo": "Playbook is your private showing-day kit. Buyer personas, talking points, proven answers to tough questions, an open house plan, a checklist, and follow-ups.",
+    "duration": 9.287,
+    "words": [
+      {
+        "word": "Playbook",
+        "start": 0.0,
+        "end": 0.487
+      },
+      {
+        "word": "is",
+        "start": 0.487,
+        "end": 0.8
+      },
+      {
+        "word": "your",
+        "start": 0.8,
+        "end": 1.026
+      },
+      {
+        "word": "private",
+        "start": 1.026,
+        "end": 1.374
+      },
+      {
+        "word": "showing",
+        "start": 1.374,
+        "end": 1.687
+      },
+      {
+        "word": "day",
+        "start": 1.687,
+        "end": 1.983
+      },
+      {
+        "word": "kit",
+        "start": 1.983,
+        "end": 2.243
+      },
+      {
+        "word": "Buyer",
+        "start": 2.974,
+        "end": 3.026
+      },
+      {
+        "word": "personas",
+        "start": 3.026,
+        "end": 3.461
+      },
+      {
+        "word": "talking",
+        "start": 3.965,
+        "end": 4.122
+      },
+      {
+        "word": "points",
+        "start": 4.122,
+        "end": 4.435
+      },
+      {
+        "word": "proven",
+        "start": 4.974,
+        "end": 5.078
+      },
+      {
+        "word": "answers",
+        "start": 5.078,
+        "end": 5.339
+      },
+      {
+        "word": "to",
+        "start": 5.339,
+        "end": 5.6
+      },
+      {
+        "word": "tough",
+        "start": 5.6,
+        "end": 5.809
+      },
+      {
+        "word": "questions",
+        "start": 5.809,
+        "end": 6.209
+      },
+      {
+        "word": "an",
+        "start": 6.626,
+        "end": 6.817
+      },
+      {
+        "word": "open",
+        "start": 6.817,
+        "end": 7.026
+      },
+      {
+        "word": "house",
+        "start": 7.026,
+        "end": 7.217
+      },
+      {
+        "word": "plan",
+        "start": 7.217,
+        "end": 7.513
+      },
+      {
+        "word": "a",
+        "start": 7.861,
+        "end": 8.052
+      },
+      {
+        "word": "checklist",
+        "start": 8.052,
+        "end": 8.261
+      },
+      {
+        "word": "and",
+        "start": 8.557,
+        "end": 8.8
+      },
+      {
+        "word": "follow",
+        "start": 8.8,
+        "end": 8.922
+      },
+      {
+        "word": "ups",
+        "start": 8.922,
+        "end": 9.113
+      }
+    ]
+  },
+  {
+    "id": "video",
+    "vo": "Video turns the report into a thirty-second map tour, with voiceover and captions, ready for Reels, TikTok and Stories.",
+    "duration": 7.278,
+    "words": [
+      {
+        "word": "Video",
+        "start": 0.0,
+        "end": 0.417
+      },
+      {
+        "word": "turns",
+        "start": 0.417,
+        "end": 0.783
+      },
+      {
+        "word": "the",
+        "start": 0.783,
+        "end": 0.957
+      },
+      {
+        "word": "report",
+        "start": 0.957,
+        "end": 1.235
+      },
+      {
+        "word": "into",
+        "start": 1.235,
+        "end": 1.513
+      },
+      {
+        "word": "a",
+        "start": 1.513,
+        "end": 1.774
+      },
+      {
+        "word": "30",
+        "start": 1.774,
+        "end": 1.983
+      },
+      {
+        "word": "second",
+        "start": 1.983,
+        "end": 2.243
+      },
+      {
+        "word": "map",
+        "start": 2.243,
+        "end": 2.504
+      },
+      {
+        "word": "tour",
+        "start": 2.504,
+        "end": 2.8
+      },
+      {
+        "word": "with",
+        "start": 2.8,
+        "end": 3.27
+      },
+      {
+        "word": "voiceover",
+        "start": 3.27,
+        "end": 3.774
+      },
+      {
+        "word": "and",
+        "start": 3.774,
+        "end": 4.0
+      },
+      {
+        "word": "captions",
+        "start": 4.0,
+        "end": 4.435
+      },
+      {
+        "word": "Ready",
+        "start": 5.061,
+        "end": 5.13
+      },
+      {
+        "word": "for",
+        "start": 5.13,
+        "end": 5.443
+      },
+      {
+        "word": "Reels",
+        "start": 5.443,
+        "end": 5.791
+      },
+      {
+        "word": "TikTok",
+        "start": 6.139,
+        "end": 6.348
+      },
+      {
+        "word": "and",
+        "start": 6.643,
+        "end": 6.765
+      },
+      {
+        "word": "Stories",
+        "start": 6.765,
+        "end": 7.113
+      }
+    ]
+  },
+  {
+    "id": "amenities",
+    "vo": "Amenities maps thirty-six categories of everyday places. Groceries, caf\u00e9s, parks, gyms, hospitals and more, each with real walking and driving times.",
+    "duration": 9.574,
+    "words": [
+      {
+        "word": "Amenities",
+        "start": 0.0,
+        "end": 0.522
+      },
+      {
+        "word": "maps",
+        "start": 0.522,
+        "end": 0.87
+      },
+      {
+        "word": "36",
+        "start": 0.87,
+        "end": 1.548
+      },
+      {
+        "word": "categories",
+        "start": 1.548,
+        "end": 1.983
+      },
+      {
+        "word": "of",
+        "start": 1.983,
+        "end": 2.348
+      },
+      {
+        "word": "everyday",
+        "start": 2.348,
+        "end": 2.678
+      },
+      {
+        "word": "places",
+        "start": 2.678,
+        "end": 3.148
+      },
+      {
+        "word": "Groceries",
+        "start": 4.087,
+        "end": 4.278
+      },
+      {
+        "word": "cafes",
+        "start": 4.904,
+        "end": 4.904
+      },
+      {
+        "word": "parks",
+        "start": 5.461,
+        "end": 5.461
+      },
+      {
+        "word": "gyms",
+        "start": 5.983,
+        "end": 5.983
+      },
+      {
+        "word": "hospitals",
+        "start": 6.504,
+        "end": 6.661
+      },
+      {
+        "word": "and",
+        "start": 6.8,
+        "end": 6.957
+      },
+      {
+        "word": "more",
+        "start": 6.957,
+        "end": 7.183
+      },
+      {
+        "word": "each",
+        "start": 7.704,
+        "end": 7.739
+      },
+      {
+        "word": "with",
+        "start": 7.739,
+        "end": 7.948
+      },
+      {
+        "word": "real",
+        "start": 7.948,
+        "end": 8.365
+      },
+      {
+        "word": "walking",
+        "start": 8.365,
+        "end": 8.609
+      },
+      {
+        "word": "and",
+        "start": 8.609,
+        "end": 8.835
+      },
+      {
+        "word": "driving",
+        "start": 8.835,
+        "end": 9.078
+      },
+      {
+        "word": "times",
+        "start": 9.078,
+        "end": 9.426
+      }
+    ]
+  },
+  {
+    "id": "commute",
+    "vo": "Commute times the rush-hour trip downtown and to the airport, by car, transit and on foot. And it finds every subway, train, light rail and bus stop nearby.",
+    "duration": 10.409,
+    "words": [
+      {
+        "word": "commute",
+        "start": 0.0,
+        "end": 0.452
+      },
+      {
+        "word": "times",
+        "start": 0.452,
+        "end": 0.87
+      },
+      {
+        "word": "the",
+        "start": 1.287,
+        "end": 1.339
+      },
+      {
+        "word": "rush",
+        "start": 1.339,
+        "end": 1.617
+      },
+      {
+        "word": "hour",
+        "start": 1.617,
+        "end": 1.809
+      },
+      {
+        "word": "trip",
+        "start": 1.809,
+        "end": 2.087
+      },
+      {
+        "word": "downtown",
+        "start": 2.087,
+        "end": 2.591
+      },
+      {
+        "word": "and",
+        "start": 2.591,
+        "end": 2.939
+      },
+      {
+        "word": "to",
+        "start": 2.939,
+        "end": 3.043
+      },
+      {
+        "word": "the",
+        "start": 3.043,
+        "end": 3.252
+      },
+      {
+        "word": "airport",
+        "start": 3.252,
+        "end": 3.461
+      },
+      {
+        "word": "by",
+        "start": 3.461,
+        "end": 4.0
+      },
+      {
+        "word": "car",
+        "start": 4.0,
+        "end": 4.417
+      },
+      {
+        "word": "transit",
+        "start": 4.835,
+        "end": 4.991
+      },
+      {
+        "word": "and",
+        "start": 5.217,
+        "end": 5.443
+      },
+      {
+        "word": "on",
+        "start": 5.443,
+        "end": 5.791
+      },
+      {
+        "word": "foot",
+        "start": 5.791,
+        "end": 5.843
+      },
+      {
+        "word": "And",
+        "start": 6.157,
+        "end": 6.713
+      },
+      {
+        "word": "it",
+        "start": 6.713,
+        "end": 6.939
+      },
+      {
+        "word": "finds",
+        "start": 6.939,
+        "end": 7.13
+      },
+      {
+        "word": "every",
+        "start": 7.13,
+        "end": 7.583
+      },
+      {
+        "word": "subway",
+        "start": 7.583,
+        "end": 7.826
+      },
+      {
+        "word": "train",
+        "start": 8.313,
+        "end": 8.383
+      },
+      {
+        "word": "light",
+        "start": 8.713,
+        "end": 8.835
+      },
+      {
+        "word": "rail",
+        "start": 8.835,
+        "end": 8.974
+      },
+      {
+        "word": "and",
+        "start": 8.974,
+        "end": 9.391
+      },
+      {
+        "word": "bus",
+        "start": 9.391,
+        "end": 9.426
+      },
+      {
+        "word": "stop",
+        "start": 9.426,
+        "end": 9.774
+      },
+      {
+        "word": "nearby",
+        "start": 9.774,
+        "end": 10.174
+      }
+    ]
+  },
+  {
+    "id": "schools",
+    "vo": "Schools covers all four school systems, with EQAO test results in Ontario.",
+    "duration": 5.13,
+    "words": [
+      {
+        "word": "Schools",
+        "start": 0.0,
+        "end": 0.47
+      },
+      {
+        "word": "covers",
+        "start": 0.47,
+        "end": 0.8
+      },
+      {
+        "word": "all",
+        "start": 0.8,
+        "end": 1.322
+      },
+      {
+        "word": "four",
+        "start": 1.322,
+        "end": 1.617
+      },
+      {
+        "word": "school",
+        "start": 1.617,
+        "end": 1.843
+      },
+      {
+        "word": "systems",
+        "start": 1.843,
+        "end": 2.278
+      },
+      {
+        "word": "with",
+        "start": 2.278,
+        "end": 2.887
+      },
+      {
+        "word": "EQAO",
+        "start": 2.887,
+        "end": 3.565
+      },
+      {
+        "word": "test",
+        "start": 3.565,
+        "end": 3.791
+      },
+      {
+        "word": "results",
+        "start": 3.791,
+        "end": 4.139
+      },
+      {
+        "word": "in",
+        "start": 4.139,
+        "end": 4.643
+      },
+      {
+        "word": "Ontario",
+        "start": 4.643,
+        "end": 4.922
+      }
+    ]
+  },
+  {
+    "id": "safety",
+    "vo": "Safety tracks nine types of crime, the local crime severity index against the province, flood regulation, noise from highways, rail and airports, and air quality.",
+    "duration": 9.783,
+    "words": [
+      {
+        "word": "Safety",
+        "start": 0.0,
+        "end": 0.452
+      },
+      {
+        "word": "tracks",
+        "start": 0.452,
+        "end": 0.817
+      },
+      {
+        "word": "nine",
+        "start": 0.817,
+        "end": 1.513
+      },
+      {
+        "word": "types",
+        "start": 1.513,
+        "end": 1.791
+      },
+      {
+        "word": "of",
+        "start": 1.791,
+        "end": 2.261
+      },
+      {
+        "word": "crime",
+        "start": 2.261,
+        "end": 2.261
+      },
+      {
+        "word": "the",
+        "start": 2.922,
+        "end": 3.026
+      },
+      {
+        "word": "local",
+        "start": 3.026,
+        "end": 3.287
+      },
+      {
+        "word": "crime",
+        "start": 3.287,
+        "end": 3.6
+      },
+      {
+        "word": "severity",
+        "start": 3.6,
+        "end": 3.948
+      },
+      {
+        "word": "index",
+        "start": 3.948,
+        "end": 4.296
+      },
+      {
+        "word": "against",
+        "start": 4.296,
+        "end": 4.609
+      },
+      {
+        "word": "the",
+        "start": 4.609,
+        "end": 5.13
+      },
+      {
+        "word": "province",
+        "start": 5.13,
+        "end": 5.13
+      },
+      {
+        "word": "flood",
+        "start": 5.878,
+        "end": 5.878
+      },
+      {
+        "word": "regulation",
+        "start": 5.878,
+        "end": 6.348
+      },
+      {
+        "word": "noise",
+        "start": 7.096,
+        "end": 7.096
+      },
+      {
+        "word": "from",
+        "start": 7.096,
+        "end": 7.322
+      },
+      {
+        "word": "highways",
+        "start": 7.322,
+        "end": 7.652
+      },
+      {
+        "word": "rail",
+        "start": 8.122,
+        "end": 8.122
+      },
+      {
+        "word": "and",
+        "start": 8.122,
+        "end": 8.313
+      },
+      {
+        "word": "airports",
+        "start": 8.313,
+        "end": 8.643
+      },
+      {
+        "word": "and",
+        "start": 8.73,
+        "end": 9.217
+      },
+      {
+        "word": "air",
+        "start": 9.217,
+        "end": 9.374
+      },
+      {
+        "word": "quality",
+        "start": 9.374,
+        "end": 9.67
+      }
+    ]
+  },
+  {
+    "id": "neighbourhood",
+    "vo": "Neighbourhood brings in twenty-one census figures. Age, households, income, owners versus renters, and the housing mix.",
+    "duration": 8.243,
+    "words": [
+      {
+        "word": "Neighborhood",
+        "start": 0.0,
+        "end": 0.609
+      },
+      {
+        "word": "brings",
+        "start": 0.609,
+        "end": 1.27
+      },
+      {
+        "word": "in",
+        "start": 1.27,
+        "end": 1.583
+      },
+      {
+        "word": "21",
+        "start": 1.583,
+        "end": 2.174
+      },
+      {
+        "word": "census",
+        "start": 2.174,
+        "end": 2.539
+      },
+      {
+        "word": "figures",
+        "start": 2.539,
+        "end": 2.887
+      },
+      {
+        "word": "Age",
+        "start": 3.757,
+        "end": 3.809
+      },
+      {
+        "word": "households",
+        "start": 4.383,
+        "end": 4.626
+      },
+      {
+        "word": "income",
+        "start": 5.148,
+        "end": 5.391
+      },
+      {
+        "word": "owners",
+        "start": 6.035,
+        "end": 6.052
+      },
+      {
+        "word": "versus",
+        "start": 6.052,
+        "end": 6.435
+      },
+      {
+        "word": "renters",
+        "start": 6.435,
+        "end": 6.748
+      },
+      {
+        "word": "and",
+        "start": 7.096,
+        "end": 7.339
+      },
+      {
+        "word": "the",
+        "start": 7.339,
+        "end": 7.548
+      },
+      {
+        "word": "housing",
+        "start": 7.548,
+        "end": 7.757
+      },
+      {
+        "word": "mix",
+        "start": 7.757,
+        "end": 8.087
+      }
+    ]
+  },
+  {
+    "id": "upside",
+    "vo": "Upside shows what's coming. New transit, schools, hospitals and parks being built nearby, and development applications, in review, approved, or under appeal.",
+    "duration": 10.783,
+    "words": [
+      {
+        "word": "Upside",
+        "start": 0.0,
+        "end": 0.504
+      },
+      {
+        "word": "shows",
+        "start": 0.504,
+        "end": 1.096
+      },
+      {
+        "word": "what's",
+        "start": 1.096,
+        "end": 1.443
+      },
+      {
+        "word": "coming",
+        "start": 1.443,
+        "end": 1.704
+      },
+      {
+        "word": "New",
+        "start": 2.417,
+        "end": 2.47
+      },
+      {
+        "word": "transit",
+        "start": 2.47,
+        "end": 2.87
+      },
+      {
+        "word": "schools",
+        "start": 3.704,
+        "end": 3.704
+      },
+      {
+        "word": "hospitals",
+        "start": 4.435,
+        "end": 4.435
+      },
+      {
+        "word": "and",
+        "start": 4.522,
+        "end": 4.939
+      },
+      {
+        "word": "parks",
+        "start": 4.939,
+        "end": 4.939
+      },
+      {
+        "word": "being",
+        "start": 4.939,
+        "end": 5.304
+      },
+      {
+        "word": "built",
+        "start": 5.304,
+        "end": 5.548
+      },
+      {
+        "word": "nearby",
+        "start": 5.548,
+        "end": 6.0
+      },
+      {
+        "word": "and",
+        "start": 6.626,
+        "end": 6.852
+      },
+      {
+        "word": "development",
+        "start": 6.852,
+        "end": 7.165
+      },
+      {
+        "word": "applications",
+        "start": 7.165,
+        "end": 7.774
+      },
+      {
+        "word": "in",
+        "start": 8.183,
+        "end": 8.539
+      },
+      {
+        "word": "review",
+        "start": 8.539,
+        "end": 8.783
+      },
+      {
+        "word": "approved",
+        "start": 9.6,
+        "end": 9.6
+      },
+      {
+        "word": "or",
+        "start": 9.774,
+        "end": 10.104
+      },
+      {
+        "word": "under",
+        "start": 10.104,
+        "end": 10.348
+      },
+      {
+        "word": "appeal",
+        "start": 10.348,
+        "end": 10.643
+      }
+    ]
+  },
+  {
+    "id": "calculators",
+    "vo": "Calculators puts thirteen tools behind the money talk. Mortgage, affordability, closing costs, land transfer tax, rent versus buy, rental cash flow, seller net, and more.",
+    "duration": 11.174,
+    "words": [
+      {
+        "word": "Calculators",
+        "start": 0.0,
+        "end": 0.696
+      },
+      {
+        "word": "puts",
+        "start": 0.696,
+        "end": 1.252
+      },
+      {
+        "word": "13",
+        "start": 1.252,
+        "end": 1.878
+      },
+      {
+        "word": "tools",
+        "start": 1.878,
+        "end": 2.261
+      },
+      {
+        "word": "behind",
+        "start": 2.261,
+        "end": 2.696
+      },
+      {
+        "word": "the",
+        "start": 2.696,
+        "end": 2.904
+      },
+      {
+        "word": "money",
+        "start": 2.904,
+        "end": 3.043
+      },
+      {
+        "word": "talk",
+        "start": 3.043,
+        "end": 3.374
+      },
+      {
+        "word": "Mortgage",
+        "start": 4.087,
+        "end": 4.261
+      },
+      {
+        "word": "affordability",
+        "start": 4.748,
+        "end": 5.096
+      },
+      {
+        "word": "closing",
+        "start": 5.461,
+        "end": 5.739
+      },
+      {
+        "word": "costs",
+        "start": 5.739,
+        "end": 6.139
+      },
+      {
+        "word": "land",
+        "start": 6.574,
+        "end": 6.696
+      },
+      {
+        "word": "transfer",
+        "start": 6.696,
+        "end": 7.009
+      },
+      {
+        "word": "tax",
+        "start": 7.009,
+        "end": 7.391
+      },
+      {
+        "word": "rent",
+        "start": 7.913,
+        "end": 7.93
+      },
+      {
+        "word": "versus",
+        "start": 7.93,
+        "end": 8.226
+      },
+      {
+        "word": "buy",
+        "start": 8.226,
+        "end": 8.539
+      },
+      {
+        "word": "rental",
+        "start": 9.096,
+        "end": 9.096
+      },
+      {
+        "word": "cashflow",
+        "start": 9.096,
+        "end": 9.617
+      },
+      {
+        "word": "seller",
+        "start": 10.07,
+        "end": 10.191
+      },
+      {
+        "word": "net",
+        "start": 10.191,
+        "end": 10.452
+      },
+      {
+        "word": "and",
+        "start": 10.487,
+        "end": 10.887
+      },
+      {
+        "word": "more",
+        "start": 10.887,
+        "end": 11.043
+      }
+    ]
+  },
+  {
+    "id": "share",
+    "vo": "Then share it. Send a view-only link, and choose exactly which tabs your client sees.",
+    "duration": 5.583,
+    "words": [
+      {
+        "word": "Then",
+        "start": 0.0,
+        "end": 0.261
+      },
+      {
+        "word": "share",
+        "start": 0.261,
+        "end": 0.504
+      },
+      {
+        "word": "it",
+        "start": 0.504,
+        "end": 0.922
+      },
+      {
+        "word": "Send",
+        "start": 1.496,
+        "end": 1.496
+      },
+      {
+        "word": "a",
+        "start": 1.496,
+        "end": 1.722
+      },
+      {
+        "word": "view",
+        "start": 1.722,
+        "end": 1.948
+      },
+      {
+        "word": "only",
+        "start": 1.948,
+        "end": 2.209
+      },
+      {
+        "word": "link",
+        "start": 2.209,
+        "end": 2.504
+      },
+      {
+        "word": "and",
+        "start": 2.504,
+        "end": 3.009
+      },
+      {
+        "word": "choose",
+        "start": 3.009,
+        "end": 3.27
+      },
+      {
+        "word": "exactly",
+        "start": 3.27,
+        "end": 3.791
+      },
+      {
+        "word": "which",
+        "start": 3.791,
+        "end": 4.122
+      },
+      {
+        "word": "tabs",
+        "start": 4.122,
+        "end": 4.435
+      },
+      {
+        "word": "your",
+        "start": 4.435,
+        "end": 4.817
+      },
+      {
+        "word": "client",
+        "start": 4.817,
+        "end": 5.113
+      },
+      {
+        "word": "sees",
+        "start": 5.113,
+        "end": 5.443
+      }
+    ]
+  },
+  {
+    "id": "leads",
+    "vo": "On Pro, visitors unlock the full report by verifying their email or phone. Every lead lands in your Leads tab, with an instant alert, so you can follow up while they're still interested.",
+    "duration": 10.365,
+    "words": [
+      {
+        "word": "On",
+        "start": 0.0,
+        "end": 0.313
+      },
+      {
+        "word": "Pro",
+        "start": 0.313,
+        "end": 0.574
+      },
+      {
+        "word": "visitors",
+        "start": 1.287,
+        "end": 1.287
+      },
+      {
+        "word": "unlock",
+        "start": 1.287,
+        "end": 1.757
+      },
+      {
+        "word": "the",
+        "start": 1.757,
+        "end": 2.0
+      },
+      {
+        "word": "full",
+        "start": 2.0,
+        "end": 2.191
+      },
+      {
+        "word": "report",
+        "start": 2.191,
+        "end": 2.504
+      },
+      {
+        "word": "by",
+        "start": 2.504,
+        "end": 2.817
+      },
+      {
+        "word": "verifying",
+        "start": 2.817,
+        "end": 3.252
+      },
+      {
+        "word": "their",
+        "start": 3.252,
+        "end": 3.583
+      },
+      {
+        "word": "email",
+        "start": 3.583,
+        "end": 3.861
+      },
+      {
+        "word": "or",
+        "start": 3.861,
+        "end": 4.209
+      },
+      {
+        "word": "phone",
+        "start": 4.209,
+        "end": 4.609
+      },
+      {
+        "word": "Every",
+        "start": 5.096,
+        "end": 5.287
+      },
+      {
+        "word": "lead",
+        "start": 5.287,
+        "end": 5.53
+      },
+      {
+        "word": "lands",
+        "start": 5.53,
+        "end": 5.774
+      },
+      {
+        "word": "in",
+        "start": 5.774,
+        "end": 5.965
+      },
+      {
+        "word": "your",
+        "start": 5.965,
+        "end": 6.174
+      },
+      {
+        "word": "Leads",
+        "start": 6.174,
+        "end": 6.417
+      },
+      {
+        "word": "tab",
+        "start": 6.417,
+        "end": 6.73
+      },
+      {
+        "word": "with",
+        "start": 6.73,
+        "end": 7.13
+      },
+      {
+        "word": "an",
+        "start": 7.13,
+        "end": 7.374
+      },
+      {
+        "word": "instant",
+        "start": 7.374,
+        "end": 7.6
+      },
+      {
+        "word": "alert",
+        "start": 7.6,
+        "end": 7.896
+      },
+      {
+        "word": "so",
+        "start": 7.896,
+        "end": 8.4
+      },
+      {
+        "word": "you",
+        "start": 8.4,
+        "end": 8.574
+      },
+      {
+        "word": "can",
+        "start": 8.574,
+        "end": 8.852
+      },
+      {
+        "word": "follow",
+        "start": 8.852,
+        "end": 8.974
+      },
+      {
+        "word": "up",
+        "start": 8.974,
+        "end": 9.252
+      },
+      {
+        "word": "while",
+        "start": 9.252,
+        "end": 9.409
+      },
+      {
+        "word": "they're",
+        "start": 9.409,
+        "end": 9.583
+      },
+      {
+        "word": "still",
+        "start": 9.583,
+        "end": 9.93
+      },
+      {
+        "word": "interested",
+        "start": 9.93,
+        "end": 10.174
+      }
+    ]
+  },
+  {
+    "id": "pdf",
+    "vo": "Download a branded PDF, with your logo, photo and brokerage on every page.",
+    "duration": 5.591,
+    "words": [
+      {
+        "word": "Download",
+        "start": 0.0,
+        "end": 0.539
+      },
+      {
+        "word": "a",
+        "start": 0.539,
+        "end": 1.165
+      },
+      {
+        "word": "branded",
+        "start": 1.165,
+        "end": 1.165
+      },
+      {
+        "word": "PDF",
+        "start": 1.165,
+        "end": 1.652
+      },
+      {
+        "word": "with",
+        "start": 1.652,
+        "end": 2.122
+      },
+      {
+        "word": "your",
+        "start": 2.122,
+        "end": 2.348
+      },
+      {
+        "word": "logo",
+        "start": 2.348,
+        "end": 2.678
+      },
+      {
+        "word": "photo",
+        "start": 3.148,
+        "end": 3.357
+      },
+      {
+        "word": "and",
+        "start": 3.635,
+        "end": 3.843
+      },
+      {
+        "word": "brokerage",
+        "start": 3.843,
+        "end": 4.296
+      },
+      {
+        "word": "on",
+        "start": 4.296,
+        "end": 4.661
+      },
+      {
+        "word": "every",
+        "start": 4.661,
+        "end": 5.113
+      },
+      {
+        "word": "page",
+        "start": 5.113,
+        "end": 5.443
+      }
+    ]
+  },
+  {
+    "id": "compare",
+    "vo": "Compare puts any two properties side by side, tab by tab.",
+    "duration": 4.2,
+    "words": [
+      {
+        "word": "Compare",
+        "start": 0.0,
+        "end": 0.4
+      },
+      {
+        "word": "puts",
+        "start": 0.4,
+        "end": 0.696
+      },
+      {
+        "word": "any",
+        "start": 0.696,
+        "end": 1.096
+      },
+      {
+        "word": "two",
+        "start": 1.096,
+        "end": 1.357
+      },
+      {
+        "word": "properties",
+        "start": 1.357,
+        "end": 1.826
+      },
+      {
+        "word": "side",
+        "start": 1.826,
+        "end": 2.435
+      },
+      {
+        "word": "by",
+        "start": 2.435,
+        "end": 2.626
+      },
+      {
+        "word": "side",
+        "start": 2.626,
+        "end": 3.304
+      },
+      {
+        "word": "tab",
+        "start": 3.426,
+        "end": 3.635
+      },
+      {
+        "word": "by",
+        "start": 3.635,
+        "end": 3.826
+      },
+      {
+        "word": "tab",
+        "start": 3.826,
+        "end": 4.087
+      }
+    ]
+  },
+  {
+    "id": "chat",
+    "vo": "When a client asks something the report doesn't cover, just ask the AI chat. And Areaview even works inside ChatGPT and Claude.",
+    "duration": 8.017,
+    "words": [
+      {
+        "word": "When",
+        "start": 0.0,
+        "end": 0.209
+      },
+      {
+        "word": "a",
+        "start": 0.209,
+        "end": 0.678
+      },
+      {
+        "word": "client",
+        "start": 0.678,
+        "end": 0.678
+      },
+      {
+        "word": "asks",
+        "start": 0.678,
+        "end": 1.026
+      },
+      {
+        "word": "something",
+        "start": 1.026,
+        "end": 1.357
+      },
+      {
+        "word": "the",
+        "start": 1.357,
+        "end": 1.53
+      },
+      {
+        "word": "report",
+        "start": 1.53,
+        "end": 1.739
+      },
+      {
+        "word": "doesn't",
+        "start": 1.739,
+        "end": 2.052
+      },
+      {
+        "word": "cover",
+        "start": 2.052,
+        "end": 2.365
+      },
+      {
+        "word": "just",
+        "start": 2.991,
+        "end": 3.165
+      },
+      {
+        "word": "ask",
+        "start": 3.165,
+        "end": 3.443
+      },
+      {
+        "word": "the",
+        "start": 3.443,
+        "end": 3.704
+      },
+      {
+        "word": "AI",
+        "start": 3.704,
+        "end": 3.93
+      },
+      {
+        "word": "Chat",
+        "start": 3.93,
+        "end": 4.278
+      },
+      {
+        "word": "and",
+        "start": 4.8,
+        "end": 4.904
+      },
+      {
+        "word": "Area",
+        "start": 4.904,
+        "end": 5.252
+      },
+      {
+        "word": "View",
+        "start": 5.252,
+        "end": 5.339
+      },
+      {
+        "word": "even",
+        "start": 5.339,
+        "end": 5.722
+      },
+      {
+        "word": "works",
+        "start": 5.722,
+        "end": 5.93
+      },
+      {
+        "word": "inside",
+        "start": 5.93,
+        "end": 6.296
+      },
+      {
+        "word": "Chat",
+        "start": 6.296,
+        "end": 6.574
+      },
+      {
+        "word": "GPT",
+        "start": 6.574,
+        "end": 7.078
+      },
+      {
+        "word": "and",
+        "start": 7.078,
+        "end": 7.652
+      },
+      {
+        "word": "Cloud",
+        "start": 7.652,
+        "end": 7.878
+      }
+    ]
+  },
+  {
+    "id": "coverage",
+    "vo": "Built for every province and territory, from trusted Canadian sources, with every figure traceable.",
+    "duration": 5.965,
+    "words": [
+      {
+        "word": "Built",
+        "start": 0.0,
+        "end": 0.261
+      },
+      {
+        "word": "for",
+        "start": 0.261,
+        "end": 0.696
+      },
+      {
+        "word": "every",
+        "start": 0.696,
+        "end": 1.078
+      },
+      {
+        "word": "province",
+        "start": 1.078,
+        "end": 1.443
+      },
+      {
+        "word": "and",
+        "start": 1.443,
+        "end": 2.157
+      },
+      {
+        "word": "territory",
+        "start": 2.157,
+        "end": 2.157
+      },
+      {
+        "word": "from",
+        "start": 2.557,
+        "end": 2.678
+      },
+      {
+        "word": "trusted",
+        "start": 2.678,
+        "end": 3.148
+      },
+      {
+        "word": "Canadian",
+        "start": 3.148,
+        "end": 3.635
+      },
+      {
+        "word": "sources",
+        "start": 3.635,
+        "end": 4.035
+      },
+      {
+        "word": "with",
+        "start": 4.661,
+        "end": 4.73
+      },
+      {
+        "word": "every",
+        "start": 4.73,
+        "end": 5.183
+      },
+      {
+        "word": "figure",
+        "start": 5.183,
+        "end": 5.409
+      },
+      {
+        "word": "traceable",
+        "start": 5.409,
+        "end": 5.896
+      }
+    ]
+  },
+  {
+    "id": "cta",
+    "vo": "Areaview. Know if a property is worth your time. Your first report is free, at areaview dot co.",
+    "duration": 6.522,
+    "words": [
+      {
+        "word": "AreaView",
+        "start": 0.0,
+        "end": 0.487
+      },
+      {
+        "word": "Know",
+        "start": 1.113,
+        "end": 1.235
+      },
+      {
+        "word": "if",
+        "start": 1.235,
+        "end": 1.391
+      },
+      {
+        "word": "a",
+        "start": 1.391,
+        "end": 1.67
+      },
+      {
+        "word": "property",
+        "start": 1.67,
+        "end": 1.809
+      },
+      {
+        "word": "is",
+        "start": 1.809,
+        "end": 2.087
+      },
+      {
+        "word": "worth",
+        "start": 2.087,
+        "end": 2.261
+      },
+      {
+        "word": "your",
+        "start": 2.261,
+        "end": 2.47
+      },
+      {
+        "word": "time",
+        "start": 2.47,
+        "end": 2.783
+      },
+      {
+        "word": "Your",
+        "start": 3.339,
+        "end": 3.426
+      },
+      {
+        "word": "first",
+        "start": 3.426,
+        "end": 3.722
+      },
+      {
+        "word": "report",
+        "start": 3.722,
+        "end": 4.017
+      },
+      {
+        "word": "is",
+        "start": 4.017,
+        "end": 4.591
+      },
+      {
+        "word": "free",
+        "start": 4.591,
+        "end": 4.591
+      },
+      {
+        "word": "at",
+        "start": 4.591,
+        "end": 5.183
+      },
+      {
+        "word": "areaview",
+        "start": 5.183,
+        "end": 5.635
+      },
+      {
+        "word": "co",
+        "start": 5.635,
+        "end": 6.383
+      }
+    ]
+  }
+]

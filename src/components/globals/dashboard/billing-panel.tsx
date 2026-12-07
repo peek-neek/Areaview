@@ -19,29 +19,9 @@ import { Progress, ProgressLabel } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BILLING_ERRORS } from "@/lib/billing";
 import { SeePlansButton } from "./see-plans-prompt";
-import { getEntitlement, getExtraReportPrice } from "@/server/billing";
+import { getEntitlement, PLANS } from "@/server/billing";
 
 const dateFormat = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium" });
-
-/** Plain <a> (not next/link): the route creates a Stripe session, so no prefetch. */
-function BuyExtraButton({
-  variant = "outline",
-  label = "Buy extra reports",
-}: {
-  variant?: "outline" | "ghost";
-  label?: string;
-}) {
-  return (
-    <Button
-      nativeButton={false}
-      render={<a href="/billing/extra-reports?quantity=1" />}
-      variant={variant}
-      size="sm"
-    >
-      {label}
-    </Button>
-  );
-}
 
 /** Plain <a> (not next/link): the route creates a Stripe session, so no prefetch. */
 function ManageButton({ label = "Manage billing" }: { label?: string }) {
@@ -87,13 +67,11 @@ export async function BillingPanel({
     reportsLimit,
     reportsResetAt,
     currentPeriodEnd,
-    extraReportCredits: credits,
     chatUsed,
     chatLimit,
   } = entitlement;
   const atLimit = reportsUsed >= reportsLimit;
-  const extraPrice = (await getExtraReportPrice()).amount;
-  const extraReports = (n: number) => `${n} extra report${n === 1 ? "" : "s"}`;
+  const onStarter = entitlement.plan === "starter";
   const renews = currentPeriodEnd ? dateFormat.format(currentPeriodEnd) : null;
   const resets = reportsResetAt ? dateFormat.format(reportsResetAt) : null;
 
@@ -125,57 +103,32 @@ export async function BillingPanel({
           </AlertDescription>
         </Alert>
       )}
-      {params.extra === "success" && (
-        <Alert>
-          <CheckCircle2Icon />
-          <AlertTitle>Extra reports added</AlertTitle>
-          <AlertDescription>
-            {credits > 0
-              ? `You have ${extraReports(credits)} ready to use.`
-              : "They'll appear here in a few seconds. Refresh if not."}
-          </AlertDescription>
-        </Alert>
-      )}
-      {atLimit && credits > 0 && (
-        <Alert>
-          <AlertCircleIcon />
-          <AlertTitle>You&apos;ve used this month&apos;s plan reports</AlertTitle>
-          <AlertDescription>
-            Your next report uses one of your {extraReports(credits)}.
-            {resets ? ` Plan reports reset on ${resets}.` : ""}
-          </AlertDescription>
-        </Alert>
-      )}
-      {reason === BILLING_ERRORS.compareLimit && !(atLimit && credits === 0) && (
+      {reason === BILLING_ERRORS.compareLimit && !atLimit && (
         <Alert variant="destructive">
           <AlertCircleIcon />
           <AlertTitle>Not enough reports left for this comparison</AlertTitle>
           <AlertDescription>
             Comparing two new addresses uses two reports, and you have{" "}
-            {Math.max(0, reportsLimit - reportsUsed) + credits} left. Nothing
-            was used. Buy extra reports at C${extraPrice} each, or compare
-            with a property you already have a report for (from the last 30
-            days), which is free.
+            {Math.max(0, reportsLimit - reportsUsed)} left. Nothing was used.
+            Compare with a property you already have a report for (from the
+            last 30 days), which is free
+            {onStarter ? `, or switch to Pro for ${PLANS.pro.reports} reports a month.` : "."}
           </AlertDescription>
-          <AlertAction>
-            <BuyExtraButton />
-          </AlertAction>
         </Alert>
       )}
-      {((atLimit && credits === 0) || reason === BILLING_ERRORS.limit) && (
+      {(atLimit || reason === BILLING_ERRORS.limit) && (
         <Alert variant="destructive">
           <AlertCircleIcon />
           <AlertTitle>You&apos;ve used this month&apos;s reports</AlertTitle>
           <AlertDescription>
-            {resets ? `More on ${resets}. ` : ""}
-            Buy extra reports at C${extraPrice} each
-            {entitlement.plan === "starter"
-              ? ", or switch to Pro for 10 reports a month."
-              : "."}
+            {resets ? `More on ${resets}.` : "More next month."}
+            {onStarter ? ` Or switch to Pro for ${PLANS.pro.reports} reports a month.` : ""}
           </AlertDescription>
-          <AlertAction>
-            <BuyExtraButton />
-          </AlertAction>
+          {onStarter && (
+            <AlertAction>
+              <ManageButton label="Switch to Pro" />
+            </AlertAction>
+          )}
         </Alert>
       )}
       <Item variant="outline">
@@ -198,36 +151,50 @@ export async function BillingPanel({
                 cross from this Server Component into the client component. */}
             <span className="ml-auto text-sm text-muted-foreground tabular-nums">
               {Math.min(reportsUsed, reportsLimit)} of {reportsLimit}
-              {credits > 0 && ` · +${extraReports(credits)}`}
             </span>
           </Progress>
-          <Progress value={Math.min(100, (chatUsed / chatLimit) * 100)}>
-            <ProgressLabel className="font-normal text-foreground/70">
-              AI chat messages this month
-            </ProgressLabel>
-            <span className="ml-auto text-sm text-muted-foreground tabular-nums">
-              {Math.min(chatUsed, chatLimit)} of {chatLimit}
-            </span>
-          </Progress>
+          <ChatUsage used={chatUsed} limit={chatLimit} />
         </ItemContent>
         <ItemActions>
-          {!atLimit && <BuyExtraButton variant="ghost" label="Buy extra" />}
-          <ManageButton
-            label={atLimit && entitlement.plan === "starter" ? "Upgrade" : undefined}
-          />
+          <ManageButton />
         </ItemActions>
       </Item>
     </div>
   );
 }
 
+/**
+ * AI chat in the open 4-hour window (it resets fully once the window
+ * closes), or "Unlimited" on Pro.
+ */
+function ChatUsage({ used, limit }: { used: number; limit: number | null }) {
+  if (limit === null) {
+    return (
+      <p className="flex text-sm text-foreground/70">
+        AI chat
+        <span className="ml-auto text-muted-foreground">Unlimited</span>
+      </p>
+    );
+  }
+  return (
+    <Progress value={Math.min(100, (used / limit) * 100)}>
+      <ProgressLabel className="font-normal text-foreground/70">
+        AI chat messages (resets every 4 hours)
+      </ProgressLabel>
+      <span className="ml-auto text-sm text-muted-foreground tabular-nums">
+        {Math.min(used, limit)} of {limit}
+      </span>
+    </Progress>
+  );
+}
+
 type Entitlement = Awaited<ReturnType<typeof getEntitlement>>;
 
 /**
- * Basic (no subscription): the free report and chat messages, extra reports
- * on hand, and the way to more (a plan, or extra reports).
+ * Basic (no subscription): the free report and chat messages, and the way to
+ * more (a plan).
  */
-async function BasicPanel({
+function BasicPanel({
   entitlement,
   params,
 }: {
@@ -239,14 +206,11 @@ async function BasicPanel({
     reportsLimit,
     chatUsed,
     chatLimit,
-    extraReportCredits: credits,
     status,
   } = entitlement;
-  const extraPrice = (await getExtraReportPrice()).amount;
   const freeLeft = Math.max(0, reportsLimit - reportsUsed);
-  const out = freeLeft === 0 && credits === 0;
+  const out = freeLeft === 0;
   const ended = status === "canceled" || status === "unpaid";
-  const extraReports = (n: number) => `${n} extra report${n === 1 ? "" : "s"}`;
 
   return (
     <div className="grid gap-3">
@@ -269,24 +233,13 @@ async function BasicPanel({
           </AlertDescription>
         </Alert>
       )}
-      {params.extra === "success" && (
-        <Alert>
-          <CheckCircle2Icon />
-          <AlertTitle>Extra reports added</AlertTitle>
-          <AlertDescription>
-            {credits > 0
-              ? `You have ${extraReports(credits)} ready to use.`
-              : "They'll appear here in a few seconds. Refresh if not."}
-          </AlertDescription>
-        </Alert>
-      )}
       {ended && (
         <Alert variant="destructive">
           <AlertCircleIcon />
           <AlertTitle>Your plan has ended</AlertTitle>
           <AlertDescription>
-            You&apos;re on Basic now. Choose a plan for monthly reports, or buy
-            extra reports at C${extraPrice} each.
+            You&apos;re on Basic now. Choose a plan for monthly reports and AI
+            chat.
           </AlertDescription>
         </Alert>
       )}
@@ -296,14 +249,10 @@ async function BasicPanel({
           <AlertTitle>Not enough reports left for this comparison</AlertTitle>
           <AlertDescription>
             Comparing two new addresses uses two reports, and you have{" "}
-            {freeLeft + credits} left. Nothing was used. Choose a plan, buy
-            extra reports at C${extraPrice} each, or compare with a property
-            you already have a report for (from the last 30 days), which is
-            free.
+            {freeLeft} left. Nothing was used. Choose a plan, or compare with
+            a property you already have a report for (from the last 30 days),
+            which is free.
           </AlertDescription>
-          <AlertAction>
-            <BuyExtraButton />
-          </AlertAction>
         </Alert>
       )}
       {out && !ended && (
@@ -311,12 +260,8 @@ async function BasicPanel({
           <AlertCircleIcon />
           <AlertTitle>You&apos;ve used your free report</AlertTitle>
           <AlertDescription>
-            Choose a plan for monthly reports and AI chat, or buy extra reports
-            at C${extraPrice} each with no subscription.
+            Choose a plan for monthly reports and AI chat.
           </AlertDescription>
-          <AlertAction>
-            <BuyExtraButton />
-          </AlertAction>
         </Alert>
       )}
       <Item variant="outline">
@@ -324,8 +269,7 @@ async function BasicPanel({
           <ItemTitle>
             <Badge variant="secondary">Basic · Free</Badge>
             <span className="font-normal text-foreground/60">
-              Try it with {reportsLimit} free report and {chatLimit} AI chat
-              messages
+              Try it with {reportsLimit} free report and AI chat
             </span>
           </ItemTitle>
           <Progress value={Math.min(100, (reportsUsed / reportsLimit) * 100)}>
@@ -334,20 +278,11 @@ async function BasicPanel({
             </ProgressLabel>
             <span className="ml-auto text-sm text-muted-foreground tabular-nums">
               {Math.min(reportsUsed, reportsLimit)} of {reportsLimit} used
-              {credits > 0 && ` · +${extraReports(credits)}`}
             </span>
           </Progress>
-          <Progress value={Math.min(100, (chatUsed / chatLimit) * 100)}>
-            <ProgressLabel className="font-normal text-foreground/70">
-              Free AI chat messages
-            </ProgressLabel>
-            <span className="ml-auto text-sm text-muted-foreground tabular-nums">
-              {Math.min(chatUsed, chatLimit)} of {chatLimit} used
-            </span>
-          </Progress>
+          <ChatUsage used={chatUsed} limit={chatLimit} />
         </ItemContent>
         <ItemActions>
-          {!out && <BuyExtraButton variant="ghost" label="Buy extra" />}
           <SeePlansButton
             label="Choose a plan"
             variant={out ? "default" : "outline"}

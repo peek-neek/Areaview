@@ -12,6 +12,7 @@ import {
   DialogMedia,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { PRICE_CHANGE_NOTE } from "@/lib/billing";
 import { useTRPC } from "@/trpc/client";
 import type { AppRouter } from "@/trpc/routers/_app";
 import { PlanPicker } from "./plan-picker";
@@ -29,8 +30,6 @@ export function useBillingStatus(opts: { fresh?: boolean } = {}) {
     ...(opts.fresh ? { staleTime: 0, refetchOnMount: "always" as const } : {}),
   });
 }
-
-const money = (n: number) => `C$${n.toLocaleString("en-CA")}`;
 
 /**
  * Starter / Pro with a Monthly / Annual switch; "Choose" goes to Stripe
@@ -69,13 +68,14 @@ export function PlansDialog({
               name: p.name,
               reports: p.reports,
               chat: p.chat,
+              rewritesPerReport: p.rewritesPerReport,
               prices: { monthly: p.monthly, annual: p.annual },
             }))}
           />
         </div>
         <p className="text-center text-xs text-foreground/55">
-          Prices in Canadian dollars, plus applicable sales tax. Extra reports
-          beyond your plan are {money(status.extraReportPrice)} each.
+          Prices in Canadian dollars, plus applicable sales tax.{" "}
+          {PRICE_CHANGE_NOTE}
         </p>
       </DialogContent>
     </Dialog>

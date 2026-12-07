@@ -22,7 +22,7 @@ export function isBillingError(value: unknown): value is BillingError {
 /** Start of every AI chat refusal message (see server/entitlements.ts). */
 export const CHAT_REFUSAL = {
   noPlan: "AI chat needs an active plan.",
-  limit: "You've used all",
+  limit: "You've hit your message limit.",
 } as const;
 
 /**
@@ -44,3 +44,33 @@ export const PARTNER_COOKIE = "av_ref";
 export const PARTNER_CODE = /^[A-Za-z0-9_-]{2,40}$/;
 /** Coupon auto-applied on a first subscription (20% off the first payment). */
 export const WELCOME_COUPON = "WELCOME20";
+
+/** "C$49", or "C$87.96" when there are cents. */
+export function formatCad(amount: number): string {
+  return `C$${amount.toLocaleString("en-CA", {
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+/** A plan's chat allowance in words (null: unlimited). */
+export function chatFeature(perWindow: number | null): string {
+  return perWindow === null
+    ? "Unlimited AI chat"
+    : `${perWindow} AI chat messages every 4 hours`;
+}
+
+/** A plan's rewrite allowance in words (null: unlimited). */
+export function rewriteFeature(perReport: number | null): string {
+  return perReport === null
+    ? "Unlimited rewrites and translations"
+    : `${perReport} rewrites or translations per report`;
+}
+
+/**
+ * Shown wherever plan prices are, so no agent is surprised by a later rise.
+ * No date or amount is promised; the notice period matches the Terms
+ * ("Price changes").
+ */
+export const PRICE_CHANGE_NOTE =
+  "Prices may increase in the future; we'll tell you at least 30 days before a new price applies to your plan.";

@@ -56,7 +56,7 @@ export function Hero() {
           <AddressSearch />
         </motion.div>
         <motion.p {...line(0.56)} className="mt-5 text-sm text-foreground/50">
-          Your first address is free · No card needed · From C$59 a month
+          Your first address is free · No card needed · From C$109.95 a month
         </motion.p>
       </div>
 

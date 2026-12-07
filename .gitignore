@@ -49,3 +49,7 @@ next-env.d.ts
 /public/vendor/
 
 build/remotion
+# launch video: renders and raw audio (regenerate with npm run launch:*)
+/launch-video/out/
+/launch-video/public/**/*.wav
+!/launch-video/public/sfx/*.wav

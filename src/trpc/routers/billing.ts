@@ -1,9 +1,4 @@
-import {
-  getEntitlement,
-  getExtraReportPrice,
-  getPlanPrices,
-  PLANS,
-} from "@/server/billing";
+import { getEntitlement, getPlanPrices, PLANS } from "@/server/billing";
 import { createTRPCRouter, protectedProcedure } from "../init";
 
 export const billingRouter = createTRPCRouter({
@@ -14,16 +9,18 @@ export const billingRouter = createTRPCRouter({
    * ISO strings: no superjson transformer here.
    */
   status: protectedProcedure.query(async ({ ctx }) => {
-    const [entitlement, planPrices, extra] = await Promise.all([
+    const [entitlement, planPrices] = await Promise.all([
       getEntitlement(ctx.userId),
       getPlanPrices(),
-      getExtraReportPrice(),
     ]);
     const plans = (Object.keys(PLANS) as (keyof typeof PLANS)[]).map((id) => ({
       id,
       name: PLANS[id].name,
       reports: PLANS[id].reports,
-      chat: PLANS[id].chat,
+      /** Messages per 4 hours; null is unlimited. */
+      chat: PLANS[id].chat as number | null,
+      /** Rewrites per report; null is unlimited. */
+      rewritesPerReport: PLANS[id].rewritesPerReport as number | null,
       monthly: planPrices[id].monthly.amount,
       annual: planPrices[id].annual.amount,
     }));
@@ -42,16 +39,17 @@ export const billingRouter = createTRPCRouter({
       reportsUsed: entitlement.reportsUsed,
       reportsLimit: entitlement.reportsLimit,
       reportsLeft,
-      extraReportCredits: entitlement.extraReportCredits,
-      /** A new report would spend an extra-report credit. */
-      usesCredit: reportsLeft === 0 && entitlement.extraReportCredits > 0,
-      /** No plan (or free) reports and no credits left: a report is refused. */
-      blocked: reportsLeft === 0 && entitlement.extraReportCredits === 0,
+      /** No plan (or free) reports left: a report is refused. */
+      blocked: reportsLeft === 0,
       reportsResetAt: entitlement.reportsResetAt?.toISOString() ?? null,
+      /** Messages in the open 4-hour window. */
       chatUsed: entitlement.chatUsed,
+      /** Messages per 4-hour window; null is unlimited (Pro). */
       chatLimit: entitlement.chatLimit,
+      /** When the open window's cap resets; null when no window is open. */
+      chatResetsAt: entitlement.chatResetsAt?.toISOString() ?? null,
+      rewritesPerReport: entitlement.rewritesPerReport,
       plans,
-      extraReportPrice: extra.amount,
     };
   }),
 });

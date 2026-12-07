@@ -448,10 +448,26 @@ export function ChatSession({
     }
     wasBusy.current = busy;
   }, [busy, queryClient, trpcClient]);
-  // This month's plan messages, or Basic's free ones (never reset).
-  const chatLeft = billing ? Math.max(0, billing.chatLimit - billing.chatUsed) : null;
+  // Messages left in the open 4-hour window; null when unlimited (Pro) or
+  // not loaded. The server reports a closed window as empty, and the timer
+  // below refetches the moment the open one closes.
+  const windowOpen = billing?.chatResetsAt != null;
+  const chatLeft =
+    billing && billing.chatLimit !== null
+      ? Math.max(0, billing.chatLimit - billing.chatUsed)
+      : null;
   const chatBlocked = chatLeft === 0;
-  const basic = billing != null && !billing.subscribed;
+  // Unlock the composer by itself when the window closes.
+  const resetsAt = billing?.chatResetsAt;
+  useEffect(() => {
+    if (!chatBlocked || !resetsAt) return;
+    const wait = new Date(resetsAt).getTime() - Date.now();
+    const timer = setTimeout(
+      () => void queryClient.invalidateQueries(trpcClient.billing.status.queryFilter()),
+      Math.max(0, wait) + 1_000,
+    );
+    return () => clearTimeout(timer);
+  }, [chatBlocked, resetsAt, queryClient, trpcClient]);
 
   const send = (text: string) => {
     const t = text.trim();
@@ -528,7 +544,7 @@ export function ChatSession({
                     <span className="flex-1">
                       {isChatRefusal(error)
                         ? /\b402\b/.test(error.message)
-                          ? "You've used your AI chat messages for now. See your plan for more."
+                          ? "You've hit your message limit. It resets within 4 hours."
                           : error.message
                         : error.message || "Something went wrong."}
                     </span>
@@ -594,11 +610,7 @@ export function ChatSession({
               autoFocus={!chatBlocked}
               disabled={chatBlocked}
               placeholder={
-                chatBlocked
-                  ? basic
-                    ? "You've used your free AI chat messages"
-                    : "You've used this month's AI chat messages"
-                  : placeholder
+                chatBlocked ? "You've hit your message limit" : placeholder
               }
               aria-label="Message"
               rows={1}
@@ -606,8 +618,8 @@ export function ChatSession({
             />
             <InputGroupAddon align="block-end" className="justify-between">
               <span className="text-xs text-foreground/55">
-                {billing && chatLeft != null && chatLeft > 0 && chatLeft <= 10
-                  ? `${chatLeft} of ${billing.chatLimit} ${basic ? "free chat messages left" : "chat messages left this month"} · check before sharing`
+                {billing?.chatResetsAt && windowOpen && chatLeft != null && chatLeft > 0 && chatLeft <= 3
+                  ? `${chatLeft} of ${billing.chatLimit} messages left · resets at ${chatTime.format(new Date(billing.chatResetsAt))}`
                   : hint}
               </span>
               {busy ? (
@@ -646,9 +658,21 @@ export function ChatSession({
   );
 }
 
-const chatDate = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium" });
+const chatTime = new Intl.DateTimeFormat("en-CA", { timeStyle: "short" });
 
-/** Why the composer is off: this month's (or Basic's free) messages are used. */
+/** "2 h 15 min", "40 min". */
+function waitFor(until: Date): string {
+  const minutes = Math.max(1, Math.ceil((until.getTime() - Date.now()) / 60_000));
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return [h ? h + " h" : "", m ? m + " min" : ""].filter(Boolean).join(" ");
+}
+
+/**
+ * Why the composer is off: the 4-hour window's messages are used. Says when
+ * it resets (the agent's own clock), and points Basic and Starter to Pro's
+ * unlimited chat.
+ */
 function ChatAllowanceNotice({
   billing,
   className,
@@ -656,47 +680,31 @@ function ChatAllowanceNotice({
   billing: BillingStatus;
   className?: string;
 }) {
-  if (!billing.subscribed) {
-    return (
-      <Alert className={className}>
-        <AlertCircleIcon />
-        <AlertTitle>
-          You&apos;ve used your {billing.chatLimit} free AI chat messages
-        </AlertTitle>
-        <AlertDescription>
-          Plans include{" "}
-          {billing.plans.map((p) => p.chat).sort((x, y) => x - y).join(" to ")}{" "}
-          AI chat messages a month, plus monthly reports. The report itself
-          stays fully available.
-        </AlertDescription>
-        <AlertAction>
-          <SeePlansButton label="Choose a plan" variant="default" />
-        </AlertAction>
-      </Alert>
-    );
-  }
-  const resets = billing.reportsResetAt ? chatDate.format(new Date(billing.reportsResetAt)) : null;
-  const starter = billing.plan === "starter";
+  const resetsAt = billing.chatResetsAt ? new Date(billing.chatResetsAt) : null;
   return (
     <Alert className={className}>
       <AlertCircleIcon />
-      <AlertTitle>
-        You&apos;ve used your {billing.chatLimit} AI chat messages this month
-      </AlertTitle>
+      <AlertTitle>You&apos;ve hit your message limit</AlertTitle>
       <AlertDescription>
-        {resets ? `More on ${resets}. ` : ""}
-        {starter
-          ? "Pro includes 100 a month; you pay only the prorated difference to switch."
-          : "The report itself stays fully available."}
+        {resetsAt
+          ? "Wait " + waitFor(resetsAt) + " and your limit resets (at " + chatTime.format(resetsAt) + ")."
+          : "Your limit resets within 4 hours."}{" "}
+        {billing.plan === "pro"
+          ? "The report itself stays fully available."
+          : "Pro has unlimited messages."}
       </AlertDescription>
-      {starter && (
+      {!billing.subscribed ? (
+        <AlertAction>
+          <SeePlansButton label="See plans" variant="default" />
+        </AlertAction>
+      ) : billing.plan === "starter" ? (
         <AlertAction>
           {/* Plain <a>: the route creates a Stripe session, so no prefetch. */}
           <Button size="sm" nativeButton={false} render={<a href="/billing/portal" />}>
             Upgrade to Pro
           </Button>
         </AlertAction>
-      )}
+      ) : null}
     </Alert>
   );
 }

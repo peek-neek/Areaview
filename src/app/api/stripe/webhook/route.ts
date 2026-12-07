@@ -1,10 +1,6 @@
 import type Stripe from "stripe";
 import { Prisma } from "@/generated/prisma/client";
-import {
-  fulfillExtraReportPurchase,
-  revokeRefundedExtraReports,
-  syncCustomerSubscription,
-} from "@/server/billing";
+import { syncCustomerSubscription } from "@/server/billing";
 import { db } from "@/server/db";
 import { stripe } from "@/server/stripe";
 
@@ -94,27 +90,6 @@ export async function POST(request: Request) {
   try {
     const customer = await resolveCustomer(event);
     if (customer) await syncCustomerSubscription(customer);
-
-    // Extra reports (one-time payment): add credits once the money is in.
-    // completed covers cards; async_payment_succeeded covers bank debits,
-    // where completed arrives while the session is still unpaid.
-    if (
-      (event.type === "checkout.session.completed" ||
-        event.type === "checkout.session.async_payment_succeeded") &&
-      event.data.object.mode === "payment"
-    ) {
-      await fulfillExtraReportPurchase(event.data.object.id);
-    }
-    // Refunded extra reports: take back the unused credits.
-    if (event.type === "charge.refunded") {
-      await revokeRefundedExtraReports(event.data.object);
-    }
-    if (
-      event.type === "checkout.session.async_payment_failed" &&
-      event.data.object.mode === "payment"
-    ) {
-      console.warn(`[stripe] extra-reports payment failed ${event.data.object.id}`);
-    }
 
     if (
       event.type === "charge.dispute.created" ||

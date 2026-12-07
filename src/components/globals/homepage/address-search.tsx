@@ -146,10 +146,8 @@ export function AddressSearch({ className }: AddressSearchProps) {
     retry: false,
   });
   const [gate, setGate] = useState<Gate | null>(null);
-  // Set for one submit after the agent agreed to spend an extra report.
-  const creditConfirmed = useRef(false);
-  // Nothing left (plan or free Basic report, and no extra reports): the
-  // button dims, and submitting explains the options.
+  // Nothing left (plan or free Basic report): the button dims, and
+  // submitting explains the options.
   const outOfReports = billing?.blocked === true;
   // Back from Stripe Checkout: put the address they'd typed back in the box.
   // Read after mount (sessionStorage doesn't exist during server rendering,
@@ -225,7 +223,7 @@ export function AddressSearch({ className }: AddressSearchProps) {
           : submitting
             ? "Creating report…"
             : outOfReports
-              ? "No reports left: choose a plan or buy an extra report"
+              ? "No reports left: see your options"
               : "Generate report"
       }
       aria-disabled={busy || outOfReports}
@@ -267,18 +265,11 @@ export function AddressSearch({ className }: AddressSearchProps) {
             return;
           }
           // Plan gates come first, before the (paid) address lookup.
-          if (billing) {
-            const next: Gate | null = billing.blocked
-              ? "limit"
-              : billing.usesCredit && !creditConfirmed.current
-                ? "credit"
-                : null;
-            if (next) {
-              e.preventDefault();
-              setOpen(false);
-              setGate(next);
-              return;
-            }
+          if (billing?.blocked) {
+            e.preventDefault();
+            setOpen(false);
+            setGate("limit");
+            return;
           }
           const unchecked =
             mode === "single" && !placeId && !pin && !skipCheck.current;
@@ -535,11 +526,6 @@ export function AddressSearch({ className }: AddressSearchProps) {
         status={billing}
         address={mode === "compare" ? "" : address.trim()}
         onClose={() => setGate(null)}
-        onConfirmCredit={() => {
-          creditConfirmed.current = true;
-          setGate(null);
-          formRef.current?.requestSubmit();
-        }}
       />
 
       {resolution && (

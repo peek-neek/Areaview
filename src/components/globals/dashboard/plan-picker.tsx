@@ -15,22 +15,23 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import type { BillingInterval } from "@/lib/billing";
+import {
+  type BillingInterval,
+  chatFeature,
+  formatCad as money,
+  rewriteFeature,
+} from "@/lib/billing";
 
 export type PickerPlan = {
   id: "starter" | "pro";
   name: string;
   reports: number;
-  chat: number;
+  /** Messages per 4 hours; null is unlimited. */
+  chat: number | null;
+  /** Rewrites per report; null is unlimited. */
+  rewritesPerReport: number | null;
   prices: Record<BillingInterval, number>;
 };
-
-/** "C$49", or "C$82.50" when there are cents. */
-const money = (n: number) =>
-  `C$${n.toLocaleString("en-CA", {
-    minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
-    maximumFractionDigits: 2,
-  })}`;
 
 const INTERVALS = [
   { value: "monthly", label: "Monthly", note: null },
@@ -151,7 +152,8 @@ export function PlanPicker({ plans }: { plans: PickerPlan[] }) {
               <ItemContent className="gap-1.5 border-t pt-3">
                 {[
                   `${plan.reports} reports a month`,
-                  `${plan.chat.toLocaleString("en-CA")} AI chat messages`,
+                  chatFeature(plan.chat),
+                  rewriteFeature(plan.rewritesPerReport),
                 ].map((feature) => (
                   <ItemDescription
                     key={feature}

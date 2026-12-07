@@ -75,13 +75,12 @@ const sections: LegalSection[] = [
             at the end of each billing period until you cancel.
           </li>
           <li>
-            <strong>Allowances</strong> (reports and AI chat messages) reset every month on
-            both monthly and yearly plans. Unused allowance doesn’t carry over, and deleting
-            a report doesn’t give it back.
-          </li>
-          <li>
-            <strong>Extra reports</strong> are one-time purchases. They’re used only after
-            your monthly allowance runs out, and they don’t expire.
+            <strong>Allowances:</strong> reports reset every month on both monthly and
+            yearly plans. Where a plan caps AI chat, the cap applies to a 4-hour window that
+            starts with your first message and resets when it ends. Where a plan caps
+            rewrites and translations, the cap is per report. Unused allowance doesn’t carry
+            over, and deleting a report doesn’t give it back. Plans with unlimited AI chat or
+            rewrites are for your own normal use of the service.
           </li>
           <li>
             <strong>Cancelling:</strong> you can cancel any time from the billing page. Your
@@ -90,9 +89,8 @@ const sections: LegalSection[] = [
           </li>
           <li>
             <strong>Refunds:</strong> payments aren’t refundable, including for partial
-            billing periods or unused allowance or extra reports, except where the law
-            requires it or we decide otherwise. If we refund an extra-report purchase, the
-            matching unused reports are removed.
+            billing periods or unused allowance, except where the law requires it or we
+            decide otherwise.
           </li>
           <li>
             <strong>Price changes:</strong> we’ll tell you at least 30 days before a new price

@@ -5,19 +5,9 @@ import type { BillingAccount, Plan } from "../generated/prisma/client";
 // Shared by Next.js and the Trigger.dev chat agent, so no "server-only" or
 // Stripe import here (see db.ts). Stripe-side billing is in billing.ts.
 
-/** Monthly allowances per plan, on both monthly and annual billing. */
-export const PLAN_LIMITS = {
-  starter: { reports: 3, chat: 30 },
-  pro: { reports: 10, chat: 100 },
-} as const satisfies Record<Plan, { reports: number; chat: number }>;
+import { BASIC_LIMITS, CHAT_WINDOW_MS, type Limits, PLAN_LIMITS } from "@/lib/plan-limits";
 
-/**
- * Basic: every signed-in agent without a subscription. A one-time trial
- * allowance per account (never resets): counted over all time, so reports or
- * chats from an earlier subscription use it up too. Extra reports can still
- * be bought on Basic.
- */
-export const BASIC_LIMITS = { reports: 1, chat: 5 } as const;
+export { BASIC_LIMITS, CHAT_WINDOW_MS, PLAN_LIMITS };
 
 /**
  * Statuses that grant access. past_due keeps access while Stripe retries the
@@ -61,8 +51,9 @@ const inWindow = (window: Window | null) =>
 
 /**
  * Plan reports created in a window, or ever with no window (Basic). Not
- * those paid with extra-report credits. Read from ReportUsage, so deleting a
- * report doesn't refund it.
+ * those paid with extra-report credits, which were sold before plans
+ * covered every report. Read from ReportUsage, so deleting a report doesn't
+ * refund it.
  */
 export function countPlanReports(userId: string, window: Window | null) {
   return db.reportUsage.count({
@@ -83,60 +74,120 @@ export async function recordReportUsage(opts: {
   });
 }
 
-/** Chat messages in a window, or ever with no window (Basic). */
-export function countChatMessages(userId: string, window: Window | null) {
-  return db.chatMessageUsage.count({
-    where: { userId, ...inWindow(window) },
-  });
+/** The plan's allowances for an agent: their plan's, or Basic's. */
+export async function limitsFor(userId: string): Promise<{ plan: Plan | null; limits: Limits }> {
+  const account = await db.billingAccount.findUnique({ where: { userId } });
+  return hasActiveSubscription(account)
+    ? { plan: account.plan, limits: PLAN_LIMITS[account.plan] }
+    : { plan: null, limits: BASIC_LIMITS };
 }
 
-/** `resetsAt` is null on Basic: its free messages don't come back. */
+/**
+ * Messages in the agent's open chat window, and when it closes. A window
+ * opens with the first message after the last one closed and lasts 4 hours,
+ * so hitting the cap means waiting at most 4 hours for a full reset. No open
+ * window: nothing used, nothing to reset.
+ */
+export async function chatWindowUsage(
+  userId: string,
+  now = new Date(),
+): Promise<{ used: number; resetsAt: Date | null }> {
+  const window = await db.chatWindow.findUnique({ where: { userId } });
+  const resetsAt = window ? new Date(window.startedAt.getTime() + CHAT_WINDOW_MS) : null;
+  if (!window || !resetsAt || resetsAt <= now) return { used: 0, resetsAt: null };
+  const used = await db.chatMessageUsage.count({
+    where: { userId, createdAt: { gte: window.startedAt } },
+  });
+  return { used, resetsAt };
+}
+
+/** `limit` null: unlimited (Pro). `resetsAt`: when the open window closes. */
 export type ChatAllowance =
-  | { allowed: true; used: number; limit: number; resetsAt: Date | null }
+  | { allowed: true; used: number; limit: number | null; resetsAt: Date | null }
   | {
       allowed: false;
       reason: "limit";
       used: number;
       limit: number;
-      resetsAt: Date | null;
+      resetsAt: Date;
+      /** The agent's plan, null on Basic (for the upgrade hint). */
+      plan: Plan | null;
     };
 
-/**
- * Whether the agent can send another AI chat message: this month's plan
- * allowance, or Basic's free messages (all time).
- */
+/** Whether the agent can send another AI chat message in this window. */
 export async function getChatAllowance(userId: string): Promise<ChatAllowance> {
-  const account = await db.billingAccount.findUnique({ where: { userId } });
-  const subscribed = hasActiveSubscription(account) && account.currentPeriodStart;
-  const window = subscribed ? quotaWindow(account.currentPeriodStart!) : null;
-  const limit = subscribed ? PLAN_LIMITS[account.plan].chat : BASIC_LIMITS.chat;
-  const used = await countChatMessages(userId, window);
-  const resetsAt = window?.end ?? null;
-  return used < limit
-    ? { allowed: true, used, limit, resetsAt }
-    : { allowed: false, reason: "limit", used, limit, resetsAt };
-}
-
-/** What to tell the agent when a chat message is refused. */
-export function chatRefusalMessage(allowance: Extract<ChatAllowance, { allowed: false }>) {
-  if (!allowance.resetsAt) {
-    return `${CHAT_REFUSAL.limit} ${allowance.limit} free AI chat messages. Choose a plan on your dashboard for more.`;
+  const [{ plan, limits }, usage] = await Promise.all([
+    limitsFor(userId),
+    chatWindowUsage(userId),
+  ]);
+  const limit = limits.chat;
+  if (limit === null || usage.used < limit || !usage.resetsAt) {
+    return { allowed: true, used: usage.used, limit, resetsAt: usage.resetsAt };
   }
-  const resets = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium" }).format(
-    allowance.resetsAt,
-  );
-  return `${CHAT_REFUSAL.limit} ${allowance.limit} AI chat messages for this month. More on ${resets}.`;
+  return { allowed: false, reason: "limit", used: usage.used, limit, resetsAt: usage.resetsAt, plan };
 }
 
-/** Counts one answered chat turn. Idempotent per assistant message. */
+/** "2 hours 15 minutes", "40 minutes", "1 minute". */
+function formatWait(ms: number): string {
+  const minutes = Math.max(1, Math.ceil(ms / 60_000));
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  const part = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
+  return [h && part(h, "hour"), m && part(m, "minute")].filter(Boolean).join(" ");
+}
+
+/**
+ * What to tell the agent when a chat message is refused. A wait, not a
+ * clock time: this also runs on servers in UTC, far from the agent.
+ */
+export function chatRefusalMessage(
+  allowance: Extract<ChatAllowance, { allowed: false }>,
+  now = new Date(),
+) {
+  const wait = formatWait(allowance.resetsAt.getTime() - now.getTime());
+  return `${CHAT_REFUSAL.limit} Wait ${wait} and your limit resets.${
+    allowance.plan === "pro" ? "" : " Pro has unlimited messages."
+  }`;
+}
+
+/**
+ * Counts one answered chat turn (idempotent per assistant message), and
+ * opens a new 4-hour window if none is open. The window starts at the
+ * message's own timestamp, from the database clock, so it's always counted.
+ */
 export async function recordChatMessage(opts: {
   messageId: string;
   userId: string;
   reportId: string;
 }) {
-  await db.chatMessageUsage.upsert({
+  const usage = await db.chatMessageUsage.upsert({
     where: { messageId: opts.messageId },
     create: opts,
     update: {},
   });
+  const window = await db.chatWindow.findUnique({ where: { userId: opts.userId } });
+  const open =
+    window && window.startedAt.getTime() + CHAT_WINDOW_MS > usage.createdAt.getTime();
+  if (!open) {
+    await db.chatWindow.upsert({
+      where: { userId: opts.userId },
+      create: { userId: opts.userId, startedAt: usage.createdAt },
+      update: { startedAt: usage.createdAt },
+    });
+  }
+}
+
+/** Rewrites used on a report, and the plan's cap (null: unlimited). */
+export async function getRewriteAllowance(userId: string, reportId: string) {
+  const [{ limits }, used] = await Promise.all([
+    limitsFor(userId),
+    db.rewriteUsage.count({ where: { reportId } }),
+  ]);
+  const limit = limits.rewritesPerReport;
+  return { used, limit, left: limit === null ? null : Math.max(0, limit - used) };
+}
+
+/** Counts one finished rewrite or translation against its report. */
+export async function recordRewrite(opts: { userId: string; reportId: string }) {
+  await db.rewriteUsage.create({ data: opts });
 }

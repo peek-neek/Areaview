@@ -148,7 +148,6 @@ export function UsageDialogsProvider({ children }: { children: React.ReactNode }
             status={status}
             address=""
             onClose={() => setLimitOpen(false)}
-            onConfirmCredit={() => setLimitOpen(false)}
           />
         </>
       )}
@@ -190,12 +189,12 @@ export function SidebarUsage() {
   }
 
   // Reports left: this month's plan reports, or Basic's free report.
-  const { reportsLeft: left, reportsLimit: limit, extraReportCredits: extras } = status;
+  const { reportsLeft: left, reportsLimit: limit } = status;
   const basic = !status.subscribed;
   // Basic has a single free report: unused reads as fine, not "1 left" red.
   const tone = usageTone(basic && left > 0 ? 4 : left);
   const resets = status.reportsResetAt ? dateFormat.format(new Date(status.reportsResetAt)) : null;
-  const summary = `${left} of ${limit} reports left${extras ? `, +${extras} extra` : ""}`;
+  const summary = `${left} of ${limit} reports left`;
 
   return (
     <>
@@ -230,7 +229,6 @@ export function SidebarUsage() {
           {status.planName}
           {basic ? " · free" : ""}
           {resets ? ` · resets ${resets}` : ""}
-          {extras ? ` · +${extras} extra` : ""}
         </p>
         {basic ? (
           <Button

@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { pricingPlans as PLANS } from "@/components/globals/homepage/content";
+import { chatFeature, formatCad, PRICE_CHANGE_NOTE } from "@/lib/billing";
 import { IconTile } from "@/components/globals/report/icon-tile";
 import { AMENITY_CATEGORIES } from "@/lib/report-sections";
 import { SECTION_ACCENT } from "@/components/globals/report/section-theme";
@@ -38,14 +39,29 @@ import { EASE, Rolling } from "./shared";
 type Billing = "monthly" | "annual";
 
 type Cell = boolean | string;
+
+const chatCell = (perWindow: number | null) =>
+  perWindow === null ? "Unlimited" : `${perWindow} every 4 hours`;
+const rewriteCell = (perReport: number | null) =>
+  perReport === null ? "Unlimited" : `${perReport} per report`;
 /** Rows: label, then Basic, Starter, Pro. */
 const FEATURES: { group: string; rows: [string, Cell, Cell, Cell][] }[] = [
   {
     group: "Reports and chat",
     rows: [
-      ["New reports", "1 free", "3 a month", "10 a month"],
-      ["AI chat messages", "5 free", "30 a month", "100 a month"],
-      ["Extra reports", "C$15 each", "C$15 each", "C$15 each"],
+      [
+        "New reports",
+        `${PLANS[0].reports} free`,
+        `${PLANS[1].reports} a month`,
+        `${PLANS[2].reports} a month`,
+      ],
+      ["AI chat messages", chatCell(PLANS[0].chat), chatCell(PLANS[1].chat), chatCell(PLANS[2].chat)],
+      [
+        "Rewrites and translations",
+        rewriteCell(PLANS[0].rewritesPerReport),
+        rewriteCell(PLANS[1].rewritesPerReport),
+        rewriteCell(PLANS[2].rewritesPerReport),
+      ],
     ],
   },
   {
@@ -81,7 +97,7 @@ const FEATURES: { group: string; rows: [string, Cell, Cell, Cell][] }[] = [
         true,
       ],
       ["Showing playbook, buyer answers and checklists", true, true, true],
-      ["Rewrite or translate any block", true, true, true],
+      ["Rewrite or translate any block in one click", true, true, true],
     ],
   },
   {
@@ -164,7 +180,7 @@ export function Pricing() {
             accent={SECTION_ACCENT.overview}
             eyebrow="Pricing"
             title="Less than the cost of one listing photo shoot."
-            lede="Start free with one full report, no card needed. Plans add monthly reports and AI chat, Pro turns every shared report into a source of verified leads, and your first payment is 20% off, applied automatically at checkout. Prices in Canadian dollars, plus applicable sales tax. Cancel anytime."
+            lede="Start free with one full report, no card needed. Each plan gives you a month of reports in one simple price. Pro adds unlimited AI chat and rewrites and turns every shared report into a source of verified leads. Your first payment is 20% off, applied automatically at checkout. Prices in Canadian dollars, plus applicable sales tax. Cancel anytime."
           />
           <ToggleGroup
             aria-label="Billing period"
@@ -231,13 +247,13 @@ export function Pricing() {
                 )}
               </div>
               <p className="mt-1.5 text-foreground/60">{p.for}</p>
-              <p className="mt-6 flex items-end gap-3">
-                <span className="text-5xl leading-none font-semibold tracking-tight">
+              <p className="mt-6 flex flex-wrap items-end gap-x-3 gap-y-1">
+                <span className="text-4xl leading-none font-semibold tracking-tight lg:text-5xl">
                   {p.id === "basic" ? (
                     "Free"
                   ) : (
                     <Rolling
-                      value={`C$${billing === "monthly" ? p.monthly : p.annual.toLocaleString("en-CA")}`}
+                      value={formatCad(billing === "monthly" ? p.monthly : p.annual)}
                     />
                   )}
                 </span>
@@ -246,16 +262,11 @@ export function Pricing() {
                     {billing === "monthly" ? "/ month" : "/ year"}
                   </span>
                 )}
-                {billing === "monthly" && p.was != null && (
-                  <span className="pb-1 text-foreground/40 line-through">
-                    C${p.was}
-                  </span>
-                )}
               </p>
               <p className="mt-2 mb-8 text-sm text-foreground/55">
                 {p.id === "basic"
-                  ? `${p.reports} full report and ${p.chat} chat messages, once · no card needed`
-                  : `${p.reports} new reports and ${p.chat} chat messages a month · extra reports C$15`}
+                  ? `${p.reports} full report with AI chat · no card needed`
+                  : `${p.reports} new reports a month · ${chatFeature(p.chat)}`}
               </p>
               <Button
                 nativeButton={false}
@@ -279,6 +290,7 @@ export function Pricing() {
             </motion.div>
           ))}
         </div>
+        <p className="mt-4 text-sm text-foreground/55">{PRICE_CHANGE_NOTE}</p>
 
         {/* Everything each plan includes */}
         <div className={cn(WIDGET, "mt-4 overflow-x-auto px-2 pb-2 sm:px-4")}>

@@ -155,7 +155,7 @@ export function AudiencePage({ audience: a }: { audience: Audience }) {
               <AddressSearch />
             </motion.div>
             <motion.p {...line(0.52)} className="mt-5 text-sm text-foreground/50">
-              Your first address is free · No card needed · From C$59 a month
+              Your first address is free · No card needed · From C$109.95 a month
             </motion.p>
           </div>
           <div className="lg:col-span-6">{a.heroVisual}</div>

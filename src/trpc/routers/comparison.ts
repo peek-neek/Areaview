@@ -68,11 +68,9 @@ export const comparisonRouter = createTRPCRouter({
       // comparison never stops half made.
       const needed = reusable.filter((r) => !r).length;
       if (needed > 0) {
-        // Plan or Basic allowance left, plus extra-report credits.
+        // Plan or Basic allowance left.
         const entitlement = await getEntitlement(ctx.userId);
-        const available =
-          Math.max(0, entitlement.reportsLimit - entitlement.reportsUsed) +
-          entitlement.extraReportCredits;
+        const available = Math.max(0, entitlement.reportsLimit - entitlement.reportsUsed);
         if (available < needed) {
           throw new TRPCError({
             code: "FORBIDDEN",

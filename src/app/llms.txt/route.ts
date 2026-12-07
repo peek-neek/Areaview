@@ -14,7 +14,7 @@ export function GET() {
   const u = site.url;
   const body = `# Areaview
 
-> Property reports for Canadian real estate agents, for Canadian addresses only. Type any Canadian address and see how easy or hard it will be to sell, rent or buy there (a 1-to-5 sell / rent / buy score with the fact behind every factor), plus neighbourhood research, compliant listing copy, a showing playbook, 13 calculators on Canadian rules, a branded PDF, a map video and a view-only link to share with clients. On Pro, shared reports capture verified leads (visitors unlock the full report with a code sent by email or text). First report free; plans from C$59 a month.
+> Property reports for Canadian real estate agents, for Canadian addresses only. Type any Canadian address and see how easy or hard it will be to sell, rent or buy there (a 1-to-5 sell / rent / buy score with the fact behind every factor), plus neighbourhood research, compliant listing copy, a showing playbook, 13 calculators on Canadian rules, a branded PDF, a map video and a view-only link to share with clients. On Pro, shared reports capture verified leads (visitors unlock the full report with a code sent by email or text). First report free; plans from C$109.95 a month, plus tax.
 
 ## Main pages
 

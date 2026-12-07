@@ -46,12 +46,12 @@ import { rewriteCopy } from "@/server/ai/rewrite-copy";
 import { createRateLimiter } from "@/server/rate-limit";
 import { savedCalculatorsSchema } from "@/lib/finance/scenario";
 import { BILLING_ERRORS } from "@/lib/billing";
+import { getEntitlement } from "@/server/billing";
 import {
-  consumeExtraReportCredit,
-  getEntitlement,
-  returnExtraReportCredit,
-} from "@/server/billing";
-import { recordReportUsage } from "@/server/entitlements";
+  getRewriteAllowance,
+  recordReportUsage,
+  recordRewrite,
+} from "@/server/entitlements";
 import { dashboardSummary } from "@/server/dashboard-summary";
 import { ACTIVITY_RANGE_IDS, DEFAULT_ACTIVITY_RANGE } from "@/lib/activity-range";
 import { createTRPCRouter, protectedProcedure } from "../init";
@@ -93,9 +93,8 @@ export const createReportInput = z.object({
 export type CreateReportInput = z.infer<typeof createReportInput>;
 
 /**
- * Creates a report and queues its generation: checks the plan, spends an
- * extra-report credit when the month's allowance is gone, and logs the
- * usage. A double submit returns the report it already started. Shared by
+ * Creates a report and queues its generation: checks the plan's allowance
+ * and logs the usage. A double submit returns the report it already started. Shared by
  * single reports and comparisons (one call per property).
  */
 export async function startReport(userId: string, input: CreateReportInput) {
@@ -104,28 +103,14 @@ export async function startReport(userId: string, input: CreateReportInput) {
   // Each report runs paid lookups, so it needs an allowance: this month's
   // plan reports, or Basic's one free report (ever).
   const entitlement = await getEntitlement(userId);
-  // Allowance used up: spend an extra report (bought at C$15), on any plan.
-  let usedCredit = false;
   if (entitlement.reportsUsed >= entitlement.reportsLimit) {
-    usedCredit = await consumeExtraReportCredit(userId);
-    if (!usedCredit) {
-      throw new TRPCError({ code: "FORBIDDEN", message: BILLING_ERRORS.limit });
-    }
+    throw new TRPCError({ code: "FORBIDDEN", message: BILLING_ERRORS.limit });
   }
   // A double submit returns the report it already started.
-  const { report, created } = await reportStore
-    .createUnlessRecent({ userId, ...data })
-    .catch(async (error: unknown) => {
-      if (usedCredit) await returnExtraReportCredit(userId);
-      throw error;
-    });
-  if (!created) {
-    // Nothing new was made, so the credit goes back.
-    if (usedCredit) await returnExtraReportCredit(userId);
-    return report;
-  }
+  const { report, created } = await reportStore.createUnlessRecent({ userId, ...data });
+  if (!created) return report;
   // Counts toward the allowance even if the report is deleted later.
-  await recordReportUsage({ reportId: report.id, userId, usedCredit });
+  await recordReportUsage({ reportId: report.id, userId, usedCredit: false });
   await reportStore.setSection(report.id, SECTION_KEYS.copySettings, {
     travelMode,
   });
@@ -365,6 +350,15 @@ export const reportRouter = createTRPCRouter({
       return { id: report.id };
     }),
 
+  /** Rewrites used on a report and the plan's cap (`limit` null: unlimited). */
+  rewriteAllowance: protectedProcedure
+    .input(z.object({ id: z.string().uuid() }))
+    .query(async ({ ctx, input }) => {
+      const report = await reportStore.findForUser(input.id, ctx.userId);
+      if (!report) throw new TRPCError({ code: "NOT_FOUND" });
+      return getRewriteAllowance(ctx.userId, report.id);
+    }),
+
   /** One-click rewrite or translation of a piece of generated copy. */
   rewriteCopy: protectedProcedure
     .input(
@@ -380,6 +374,15 @@ export const reportRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const report = await reportStore.findForUser(input.id, ctx.userId);
       if (!report) throw new TRPCError({ code: "NOT_FOUND" });
+      // The plan's cap per report (Starter and Basic; Pro is unlimited).
+      const allowance = await getRewriteAllowance(ctx.userId, report.id);
+      if (allowance.left === 0) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: `You've used the ${allowance.limit} rewrites for this report. Pro has unlimited rewrites.`,
+        });
+      }
+      // Abuse ceiling for everyone, Pro included.
       const limit = rewriteLimiter.check(ctx.userId);
       if (!limit.success) {
         throw new TRPCError({
@@ -388,7 +391,10 @@ export const reportRouter = createTRPCRouter({
         });
       }
       try {
-        return await rewriteCopy(input);
+        const result = await rewriteCopy(input);
+        // Only a finished rewrite counts against the cap.
+        await recordRewrite({ userId: ctx.userId, reportId: report.id });
+        return result;
       } catch (error) {
         console.error("[report.rewriteCopy]", error);
         throw new TRPCError({

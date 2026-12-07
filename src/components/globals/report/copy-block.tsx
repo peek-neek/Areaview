@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useReportAccess } from "./report-access";
 import {
   CheckCircle2Icon,
@@ -16,7 +16,9 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
@@ -142,17 +144,25 @@ export function ComplianceBadge({
   );
 }
 
-/** Rewrite menu: tone and length changes, and translations. */
+/**
+ * Rewrite menu: tone and length changes, and translations. Shows the
+ * rewrites left on this report when the plan caps them; at 0 the actions
+ * are off and the menu says why.
+ */
 function RewriteMenu({
   disabled,
+  allowance,
   onPick,
 }: {
   disabled?: boolean;
+  allowance?: { left: number | null; limit: number | null };
   onPick: (action: RewriteAction, language?: Language) => void;
 }) {
   const actions = (Object.keys(REWRITE_ACTIONS) as RewriteAction[]).filter(
     (a) => a !== "translate",
   );
+  const capped = allowance?.limit != null && allowance.left != null;
+  const out = capped && allowance.left === 0;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -169,14 +179,23 @@ function RewriteMenu({
         Rewrite
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-44">
-        {actions.map((a) => (
-          <DropdownMenuItem key={a} onClick={() => onPick(a)}>
-            {REWRITE_ACTIONS[a].label}
-          </DropdownMenuItem>
-        ))}
+        <DropdownMenuGroup>
+          {capped && (
+            <DropdownMenuLabel className="max-w-56 whitespace-normal">
+              {out
+                ? `You've used the ${allowance.limit} rewrites for this report. Pro has unlimited rewrites.`
+                : `${allowance.left} of ${allowance.limit} rewrites left for this report`}
+            </DropdownMenuLabel>
+          )}
+          {actions.map((a) => (
+            <DropdownMenuItem key={a} disabled={out} onClick={() => onPick(a)}>
+              {REWRITE_ACTIONS[a].label}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
+          <DropdownMenuSubTrigger disabled={out}>
             <LanguagesIcon />
             Translate
           </DropdownMenuSubTrigger>
@@ -234,8 +253,17 @@ export function CopyBlock({
   textClassName?: string;
 }) {
   const trpc = useTRPC();
-  const rewrite = useMutation(trpc.report.rewriteCopy.mutationOptions());
+  const queryClient = useQueryClient();
   const { readOnly } = useReportAccess();
+  const canRewrite = rewritable && !readOnly && text.length <= REWRITE_MAX_CHARS;
+  // One shared query per report: every block on it shows the same count.
+  const allowanceQuery = trpc.report.rewriteAllowance.queryOptions({ id: reportId });
+  const { data: allowance } = useQuery({ ...allowanceQuery, enabled: canRewrite });
+  const rewrite = useMutation(
+    trpc.report.rewriteCopy.mutationOptions({
+      onSettled: () => queryClient.invalidateQueries({ queryKey: allowanceQuery.queryKey }),
+    }),
+  );
   const [label, setLabel] = useState<string | null>(null);
   const findings = checkCompliance(text);
   const result = rewrite.data?.text;
@@ -257,8 +285,12 @@ export function CopyBlock({
         <Counter text={text} limit={limit} />
         <ComplianceBadge findings={findings} />
         <span className="ml-auto flex items-center gap-1">
-          {rewritable && !readOnly && text.length <= REWRITE_MAX_CHARS && (
-            <RewriteMenu disabled={rewrite.isPending} onPick={pick} />
+          {canRewrite && (
+            <RewriteMenu
+              disabled={rewrite.isPending}
+              allowance={allowance}
+              onPick={pick}
+            />
           )}
           <CopyButton text={text} />
         </span>

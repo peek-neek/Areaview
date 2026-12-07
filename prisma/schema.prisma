@@ -365,11 +365,31 @@ model ChatMessageUsage {
 model ReportUsage {
   reportId   String   @id
   userId     String
-  /// Paid with an extra-report credit (beyond the monthly allowance).
+  /// Paid with an extra-report credit (beyond the monthly allowance). Extra
+  /// reports are no longer sold; kept for reports created before.
   usedCredit Boolean  @default(false)
   createdAt  DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+/// The agent's current AI chat window: it opens with the first message after
+/// the last one closed and lasts 4 hours. Plans with a chat cap allow a set
+/// number of messages per window (see src/server/entitlements.ts).
+model ChatWindow {
+  userId    String   @id
+  startedAt DateTime
+}
+
+/// One AI rewrite or translation of report copy, for the per-report rewrite
+/// cap. Kept when the report is deleted, like ReportUsage.
+model RewriteUsage {
+  id        String   @id @default(uuid())
+  userId    String
+  reportId  String
+  createdAt DateTime @default(now())
+
+  @@index([reportId])
 }
 
 /// The agent's own branding for PDFs and videos. Used only while the agent

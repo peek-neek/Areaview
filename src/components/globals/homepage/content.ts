@@ -1,3 +1,5 @@
+import { BASIC_LIMITS, PLAN_LIMITS } from "@/lib/plan-limits";
+
 export const site = {
   name: "Areaview",
   tagline: "AI property reports for real estate agents",
@@ -40,39 +42,38 @@ export const legalLinks = [
   { href: "/terms", label: "Terms" },
 ];
 
-/** Plans on the pricing table (C$); also the homepage's JSON-LD offers. */
+/**
+ * Plans on the pricing table (C$, before tax); also the homepage's JSON-LD
+ * offers. Monthly = reports × C$21.99 (Pro adds C$5); annual = 10 × monthly
+ * (2 months free). Must match the Stripe prices; allowances come from
+ * lib/plan-limits, which the server enforces.
+ */
 export const pricingPlans = [
   {
     id: "basic",
     name: "Basic",
     for: "Try it on one of your listings, free.",
-    was: null,
     monthly: 0,
     annual: 0,
-    reports: 1,
-    chat: 5,
+    ...BASIC_LIMITS,
     highlight: false,
   },
   {
     id: "starter",
     name: "Starter",
-    for: "For agents with one or two listings a month.",
-    was: 79,
-    monthly: 59,
-    annual: 590,
-    reports: 3,
-    chat: 30,
+    for: "For agents with a listing or buyer most months.",
+    monthly: 109.95,
+    annual: 1099.5,
+    ...PLAN_LIMITS.starter,
     highlight: false,
   },
   {
     id: "pro",
     name: "Pro",
     for: "For active agents who want verified leads from every report they share.",
-    was: 159,
-    monthly: 139,
-    annual: 1390,
-    reports: 10,
-    chat: 100,
+    monthly: 224.9,
+    annual: 2249,
+    ...PLAN_LIMITS.pro,
     highlight: true,
   },
 ] as const;
@@ -421,7 +422,7 @@ export const faqs = [
   },
   {
     q: "Can I try it for free?",
-    a: "Yes. Every account starts on Basic: one full report and 5 AI chat messages, free, no card needed. Every report runs fresh lookups against live map, routing and AI services, so after that plans start at C$59 a month (cancel anytime), or you can buy extra reports at C$15 each without subscribing.",
+    a: "Yes. Every account starts on Basic: one full report with AI chat, free, no card needed. Every report runs fresh lookups against live map, routing and AI services, so after that plans start at C$109.95 a month for 5 reports, plus tax. Pro adds unlimited AI chat and rewrites. Cancel anytime. Prices may increase in the future; we'll tell you at least 30 days before a new price applies to your plan.",
   },
   {
     q: "Are the figures guaranteed?",
