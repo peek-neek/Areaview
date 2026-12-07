@@ -11,9 +11,8 @@ import {
 import Link from "next/link";
 import { useTabSwitchScroll } from "@/hooks/use-tab-switch-scroll";
 import { cn } from "cn";
-import { motion, AnimatePresence } from "motion/react";
 import { notFound, useSearchParams } from "next/navigation";
-import { type RefObject, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 /** Horizontal gap between the heading blocks and "vs" (gap-x-3). */
 const HEADING_GAP_PX = 12;
@@ -55,7 +54,6 @@ import {
 } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTravelMode } from "@/components/globals/travel-mode";
 import { JOB_KINDS, type JobKind } from "@/lib/report-sections";
@@ -69,12 +67,12 @@ import {
   type ReportData,
 } from "@/components/globals/report/report-format";
 import { getJob, isJobActive } from "@/components/globals/report/report-hooks";
+import { trackComparisonBuild } from "@/components/globals/report/build-toasts";
 import {
   parseTab,
   COMPARE_TABS,
   type TabId,
 } from "@/components/globals/report/report-tabs";
-import { WIDGET } from "@/components/globals/report/widget-styles";
 import { useTRPC } from "@/trpc/client";
 import { CompareAmenities } from "./compare-amenities";
 import { CompareCalculators } from "./compare-calculators";
@@ -121,6 +119,19 @@ export function CompareDocument({ comparisonId }: { comparisonId: string }) {
     ),
   });
   if (!reportA || !reportB) notFound();
+
+  // Progress shows as one toast for both reports (build-toasts).
+  const working = [reportA, reportB].some((r) =>
+    r.jobs.some((j) => isJobActive(j)),
+  );
+  useEffect(() => {
+    if (working) {
+      trackComparisonBuild(comparisonId, [
+        comparison.reportAId,
+        comparison.reportBId,
+      ]);
+    }
+  }, [working, comparisonId, comparison.reportAId, comparison.reportBId]);
 
   const travel = useTravelMode();
   const a = useMemo(
@@ -389,16 +400,6 @@ function CompareDashboard({
     scrollOnSwitch();
   };
 
-  const kinds = Object.values(JOB_KINDS);
-  const progress = SIDES.map((side) => {
-    const jobs = kinds.map((k) => getJob(props[side].report, k));
-    return {
-      side,
-      working: jobs.some((j) => isJobActive(j)),
-      done: jobs.filter((j) => j?.status === "completed").length,
-    };
-  });
-  const working = progress.some((p) => p.working);
 
   const tabState = (tabKinds: readonly JobKind[]) => {
     const jobs = SIDES.flatMap((s) =>
@@ -411,49 +412,6 @@ function CompareDashboard({
 
   return (
     <>
-      {/* Both reports' progress while either is still being made. */}
-      <AnimatePresence initial={false}>
-        {working && (
-          <motion.div
-            key="progress"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3, ease: [0.25, 0.1, 0.25, 1] }}
-            className="overflow-hidden"
-          >
-            <div
-              className={cn(
-                WIDGET,
-                "grid gap-3 px-4 py-3 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-6",
-              )}
-              aria-live="polite"
-            >
-              <span className="flex items-center gap-2 text-sm font-medium">
-                <LoaderCircleIcon
-                  aria-hidden
-                  className="size-4 animate-spin text-primary"
-                />
-                Preparing the comparison
-              </span>
-              {progress.map((p) => (
-                <span key={p.side} className="flex items-center gap-2">
-                  <SideChip side={p.side} />
-                  <Progress
-                    value={(p.done / kinds.length) * 100}
-                    aria-label={`Property ${p.side.toUpperCase()}: ${p.done} of ${kinds.length} steps`}
-                    className="flex-1"
-                  />
-                  <span className="text-xs text-foreground/55 tabular-nums">
-                    {p.done}/{kinds.length}
-                  </span>
-                </span>
-              ))}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       <div ref={tabsTopRef}>
         <Tabs
           value={tab}

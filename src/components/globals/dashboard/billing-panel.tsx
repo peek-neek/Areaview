@@ -1,6 +1,5 @@
-import { legal } from "@/components/globals/homepage/content";
 import { auth } from "@clerk/nextjs/server";
-import { AlertCircleIcon, CheckCircle2Icon } from "lucide-react";
+import { AlertCircleIcon } from "lucide-react";
 import {
   Alert,
   AlertAction,
@@ -40,8 +39,8 @@ function ManageButton({ label = "Manage billing" }: { label?: string }) {
 /**
  * Under the address search: the agent's plan and this period's report usage
  * (Basic: the free report and chat messages, with "See plans"). Also explains
- * why a report was refused (?billing=…) and confirms a finished checkout
- * (?checkout=…).
+ * why a report was refused (?billing=…). The dashboard page confirms a
+ * finished checkout (?checkout=…) with a toast.
  */
 export async function BillingPanel({
   searchParams,
@@ -52,7 +51,6 @@ export async function BillingPanel({
   if (!userId) return null;
   const entitlement = await getEntitlement(userId);
 
-  const justPaid = params.checkout === "success";
   const reason = params.billing;
 
   if (!entitlement.subscribed) {
@@ -77,23 +75,6 @@ export async function BillingPanel({
 
   return (
     <div className="grid gap-3">
-      {justPaid && (
-        <Alert>
-          <CheckCircle2Icon />
-          <AlertTitle>You&apos;re on {planName}</AlertTitle>
-          <AlertDescription>Thanks! Your first report is a search away.</AlertDescription>
-        </Alert>
-      )}
-      {params.checkout === "error" && (
-        <Alert variant="destructive">
-          <AlertCircleIcon />
-          <AlertTitle>Checkout didn&apos;t open</AlertTitle>
-          <AlertDescription>
-            Nothing was charged. Please try again in a moment. If it keeps
-            happening, email {legal.contactEmail}.
-          </AlertDescription>
-        </Alert>
-      )}
       {status === "past_due" && (
         <Alert variant="destructive">
           <AlertCircleIcon />
@@ -214,25 +195,6 @@ function BasicPanel({
 
   return (
     <div className="grid gap-3">
-      {params.checkout === "error" && (
-        <Alert variant="destructive">
-          <AlertCircleIcon />
-          <AlertTitle>Checkout didn&apos;t open</AlertTitle>
-          <AlertDescription>
-            Nothing was charged. Please try again in a moment. If it keeps
-            happening, email {legal.contactEmail}.
-          </AlertDescription>
-        </Alert>
-      )}
-      {params.checkout === "success" && (
-        <Alert>
-          <CheckCircle2Icon />
-          <AlertTitle>Payment received</AlertTitle>
-          <AlertDescription>
-            We&apos;re activating your plan. Refresh in a few seconds.
-          </AlertDescription>
-        </Alert>
-      )}
       {ended && (
         <Alert variant="destructive">
           <AlertCircleIcon />

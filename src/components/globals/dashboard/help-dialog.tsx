@@ -4,7 +4,6 @@ import { useUser } from "@clerk/nextjs";
 import { useMutation } from "@tanstack/react-query";
 import {
   BugIcon,
-  CircleCheckIcon,
   CreditCardIcon,
   EllipsisIcon,
   HeadphonesIcon,
@@ -15,7 +14,6 @@ import {
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Collapse } from "@/components/globals/collapse";
-import { DialogSteps } from "@/components/globals/dialog-steps";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -44,6 +42,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useTRPC } from "@/trpc/client";
+import { errorText, notify } from "@/lib/notify";
 
 const CATEGORIES = [
   { id: "bug", label: "Bug", icon: BugIcon, color: "#dc2626" },
@@ -106,25 +105,19 @@ function HelpForm({ onDone }: { onDone: () => void }) {
   const [description, setDescription] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
-  const mutation = useMutation(trpc.support.send.mutationOptions());
-
-  const sent = (
-    <div className="grid gap-4">
-      <DialogHeader>
-        <DialogMedia tone="success">
-          <CircleCheckIcon />
-        </DialogMedia>
-        <DialogTitle>
-          Message sent
-        </DialogTitle>
-        <DialogDescription>
-          Thanks! We read every message and will reply to your account email.
-        </DialogDescription>
-      </DialogHeader>
-      <DialogFooter>
-        <Button onClick={onDone}>Done</Button>
-      </DialogFooter>
-    </div>
+  const mutation = useMutation(
+    trpc.support.send.mutationOptions({
+      onSuccess: () => {
+        notify.success("Message sent", {
+          description: "Thanks! We read every message and will reply to your account email.",
+        });
+        onDone();
+      },
+      onError: (error) =>
+        notify.error("Couldn't send your message", {
+          description: `${errorText(error, "Something went wrong.")} Try again in a moment.`,
+        }),
+    }),
   );
 
   const nameMissing = name.trim().length === 0;
@@ -203,11 +196,6 @@ function HelpForm({ onDone }: { onDone: () => void }) {
               ? `Add a few more details (at least ${MIN_DESCRIPTION} characters).`
               : `Keep it under ${MAX_DESCRIPTION} characters.`}
           </FieldError>
-        ) : mutation.isError ? (
-          <FieldError>
-            {mutation.error.message || "We couldn't send your message."} Try
-            again in a moment.
-          </FieldError>
         ) : (
           <FieldDescription>
             We&apos;ll include the page you&apos;re on so we can find it.
@@ -230,9 +218,5 @@ function HelpForm({ onDone }: { onDone: () => void }) {
     </form>
   );
 
-  return (
-    <DialogSteps step={mutation.isSuccess ? "sent" : "form"}>
-      {mutation.isSuccess ? sent : form}
-    </DialogSteps>
-  );
+  return form;
 }

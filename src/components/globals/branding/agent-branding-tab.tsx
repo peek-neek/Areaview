@@ -32,6 +32,7 @@ import {
   LOGO_TYPES,
 } from "@/lib/branding";
 import { useTRPC } from "@/trpc/client";
+import { errorText, notify } from "@/lib/notify";
 import { useReveal } from "@/hooks/use-presence-open";
 import { cn } from "cn";
 
@@ -44,7 +45,12 @@ export function useBrandingDraft() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const query = useQuery({ ...trpc.branding.get.queryOptions(), staleTime: 0 });
-  const save = useMutation(trpc.branding.save.mutationOptions());
+  const save = useMutation(
+    trpc.branding.save.mutationOptions({
+      onError: (error) =>
+        notify.error("Couldn't save your branding", { description: errorText(error) }),
+    }),
+  );
   const [draft, setDraft] = useState<AgentBrandingInput | null>(null);
 
   const saved = query.data?.input ?? EMPTY_AGENT_BRANDING;
@@ -222,7 +228,6 @@ function LogoPicker({ logoUrl }: { logoUrl: string | null }) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState<string | null>(null);
   const refresh = () => queryClient.invalidateQueries(trpc.branding.get.queryFilter());
 
   const upload = useMutation({
@@ -238,12 +243,21 @@ function LogoPicker({ logoUrl }: { logoUrl: string | null }) {
       });
       if (!res.ok) throw new Error((await res.text()) || "Upload failed.");
     },
-    onMutate: () => setError(null),
-    onError: (e) => setError(e.message),
-    onSuccess: refresh,
+    onError: (e) => notify.error("Couldn't upload the image", { description: e.message }),
+    onSuccess: () => {
+      notify.success(logoUrl ? "Logo replaced" : "Logo uploaded");
+      return refresh();
+    },
   });
   const remove = useMutation(
-    trpc.branding.removeLogo.mutationOptions({ onSuccess: refresh }),
+    trpc.branding.removeLogo.mutationOptions({
+      onSuccess: () => {
+        notify.success("Logo removed");
+        return refresh();
+      },
+      onError: (error) =>
+        notify.error("Couldn't remove the logo", { description: errorText(error) }),
+    }),
   );
   const busy = upload.isPending || remove.isPending;
 
@@ -288,7 +302,6 @@ function LogoPicker({ logoUrl }: { logoUrl: string | null }) {
         </Button>
       )}
       <span className="text-xs text-foreground/55">PNG or JPEG, up to 2 MB</span>
-      {error && <p className="w-full text-xs text-destructive">{error}</p>}
     </div>
   );
 }

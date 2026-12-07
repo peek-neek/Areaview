@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useHydrated } from "@/components/globals/travel-mode";
 import { notesSchema, SECTION_KEYS } from "@/lib/report-sections";
 import { useTRPC } from "@/trpc/client";
+import { errorText, notify } from "@/lib/notify";
 import type { ReportData } from "./report-format";
 import { getSection } from "./report-hooks";
 
@@ -120,6 +121,11 @@ export function StickyNote({
             },
         );
       },
+      onError: (error) =>
+        notify.error("Couldn't save your note", {
+          id: `note:${reportId}`,
+          description: `${errorText(error)} Keep this tab open and try again.`,
+        }),
     }),
   );
   const dirty = useRef(false);

@@ -44,6 +44,7 @@ import {
   type SavedCalculators,
 } from "@/lib/finance/scenario";
 import { useTRPC } from "@/trpc/client";
+import { errorText, notify } from "@/lib/notify";
 import { AffordabilityCalculator } from "./affordability-calculator";
 import { BridgeCalculator } from "./bridge-calculator";
 import { ClosingCostsCalculator } from "./closing-costs-calculator";
@@ -260,7 +261,13 @@ export function CalculatorsTab({
   // and the chat. Only edits mark the inputs dirty (not the first render).
   const trpc = useTRPC();
   const { mutate: saveInputs, isPending: saving } = useMutation(
-    trpc.report.saveCalculators.mutationOptions(),
+    trpc.report.saveCalculators.mutationOptions({
+      onError: (error) =>
+        notify.error("Couldn't save your figures", {
+          id: `calculators:${reportId}`,
+          description: errorText(error),
+        }),
+    }),
   );
   const dirty = useRef(false);
   const captureRef = useRef<HTMLDivElement>(null);

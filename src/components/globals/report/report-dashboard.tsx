@@ -1,25 +1,16 @@
 "use client";
 
-import { cn } from "cn";
 import {
   AlertCircleIcon,
   CalendarIcon,
-  CheckIcon,
-  GraduationCapIcon,
   LoaderCircleIcon,
   LockIcon,
   type LucideIcon,
   MapPinIcon,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- used by the hidden Regenerate button (see the header)
   RefreshCwIcon,
-  RouteIcon,
-  ShieldCheckIcon,
-  SparklesIcon,
   StarIcon,
-  StoreIcon,
   TimerIcon,
-  TrendingUpIcon,
-  UsersIcon,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
@@ -107,7 +98,7 @@ import {
   SchoolsSkeleton,
   UpsideSkeleton,
 } from "./report-skeletons";
-import { WIDGET } from "./widget-styles";
+import { trackReportBuild } from "./build-toasts";
 
 /** Header shortcuts show places reachable within this many minutes. */
 const REACH_MINUTES = 15;
@@ -132,17 +123,6 @@ const MODE_GERUND = {
 
 /** Height of the sticky dashboard header the tab bar sits under. */
 const STICKY_OFFSET = 56;
-
-const STEP_ICONS: Record<JobKind, { icon: LucideIcon; label: string }> = {
-  [JOB_KINDS.identity]: { icon: MapPinIcon, label: "Address" },
-  [JOB_KINDS.amenities]: { icon: StoreIcon, label: "Amenities" },
-  [JOB_KINDS.commute]: { icon: RouteIcon, label: "Commute" },
-  [JOB_KINDS.schools]: { icon: GraduationCapIcon, label: "Schools" },
-  [JOB_KINDS.demographics]: { icon: UsersIcon, label: "Census" },
-  [JOB_KINDS.safety]: { icon: ShieldCheckIcon, label: "Safety" },
-  [JOB_KINDS.upside]: { icon: TrendingUpIcon, label: "Upside" },
-  [JOB_KINDS.ai]: { icon: SparklesIcon, label: "AI copy" },
-};
 
 /** Header shortcut: the place icon over its travel time. */
 const SHORTCUT_TILE =
@@ -225,12 +205,14 @@ export function ReportDashboard({
   };
 
   const data = getReportSections(report, travel.mode);
-  const jobs = Object.values(JOB_KINDS).map((kind) => ({
-    kind,
-    job: getJob(report, kind),
-  }));
-  const working = jobs.some(({ job }) => isJobActive(job));
-  const done = jobs.filter(({ job }) => job?.status === "completed").length;
+  const working = Object.values(JOB_KINDS).some((kind) =>
+    isJobActive(getJob(report, kind)),
+  );
+  // Progress shows as a toast (build-toasts), which keeps polling if the
+  // agent leaves. A comparison tracks its two reports itself.
+  useEffect(() => {
+    if (working && !readOnly && !embedded) trackReportBuild(report.id);
+  }, [working, readOnly, embedded, report.id]);
   const aiJob = getJob(report, JOB_KINDS.ai);
   const identityJob = getJob(report, JOB_KINDS.identity);
   const unlocated =
@@ -648,79 +630,6 @@ export function ReportDashboard({
           </AlertAction>
         </Alert>
       )}
-
-      {/* Generation progress, as icons. */}
-      {/* Opens and closes smoothly (height and the gap below it), so the
-          page eases instead of jumping when generation starts or ends. */}
-      <AnimatePresence initial={false}>
-        {working && (
-          <motion.div
-            key="progress"
-            initial={{ height: 0, opacity: 0, marginBottom: 0 }}
-            animate={{ height: "auto", opacity: 1, marginBottom: "1rem" }}
-            exit={{ height: 0, opacity: 0, marginBottom: 0 }}
-            transition={{ duration: 0.3, ease: [0.25, 0.1, 0.25, 1] }}
-            className="overflow-hidden"
-          >
-            <div
-              className={cn(
-                WIDGET,
-                "flex flex-wrap items-center gap-3 px-4 py-3",
-              )}
-              aria-live="polite"
-            >
-              <span className="flex items-center gap-2 text-sm font-medium">
-                <LoaderCircleIcon
-                  aria-hidden
-                  className="size-4 animate-spin text-primary"
-                />
-                Preparing report · {done}/{jobs.length}
-              </span>
-              <ul className="flex flex-wrap gap-1.5">
-                {jobs.map(({ kind, job }) => {
-                  const { icon: Icon, label } = STEP_ICONS[kind];
-                  const active = isJobActive(job);
-                  const failed = job?.status === "failed";
-                  const complete = job?.status === "completed";
-                  return (
-                    <li
-                      key={kind}
-                      title={`${label}: ${job?.status ?? "not started"}`}
-                      className={
-                        "relative grid size-8 place-items-center border " +
-                        (complete
-                          ? "border-emerald-600/30 bg-emerald-500/10 text-emerald-700"
-                          : failed
-                            ? "border-destructive/30 bg-destructive/10 text-destructive"
-                            : active
-                              ? "border-primary/40 text-primary"
-                              : "text-foreground/35")
-                      }
-                    >
-                      <Icon aria-hidden className="size-4" />
-                      {complete && (
-                        <CheckIcon
-                          aria-hidden
-                          className="absolute -top-1.5 -right-1.5 size-3.5 bg-emerald-600 p-0.5 text-white"
-                        />
-                      )}
-                      {failed && (
-                        <AlertCircleIcon
-                          aria-hidden
-                          className="absolute -top-1.5 -right-1.5 size-3.5 bg-card text-destructive"
-                        />
-                      )}
-                      <span className="sr-only">
-                        {label}: {job?.status ?? "not started"}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {/* The ref marks where the tab bar starts (for scroll-on-switch). */}
       <div ref={tabsTopRef}>

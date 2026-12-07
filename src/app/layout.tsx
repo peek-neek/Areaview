@@ -9,6 +9,7 @@ import { LocationProvider } from "@/components/globals/location/location-provide
 import { ThemeProvider } from "@/components/theme-provider";
 import { TRPCReactProvider } from "@/trpc/client";
 import { SmoothScroll } from "@/components/globals/smooth-scroll";
+import { AppToaster } from "@/components/globals/app-toaster";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next"
@@ -89,6 +90,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 {/* One MotionConfig for the app: honours reduced motion. */}
                 <MotionProvider>{children}</MotionProvider>
               </LocationProvider>
+              {/* Toasts with sounds, and report progress (lib/notify). */}
+              <AppToaster />
             </TRPCReactProvider>
           </ThemeProvider>
         </ClerkProvider>

@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useTRPC } from "@/trpc/client";
 import { useRetained } from "@/hooks/use-presence-open";
+import { notify } from "@/lib/notify";
 
 export type ReportToDelete = {
   id: string;
@@ -95,13 +96,6 @@ export function DeleteReportDialog({
               : "and everything generated for it will be permanently deleted. This can't be undone."}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        {mutation.isError && (
-          <p role="alert" className="text-sm text-destructive">
-            {mutation.error.data?.code === "NOT_FOUND"
-              ? `This ${noun} no longer exists.`
-              : `We couldn't delete the ${noun}. Try again.`}
-          </p>
-        )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={mutation.isPending}>
             Cancel
@@ -109,7 +103,27 @@ export function DeleteReportDialog({
           <Button
             variant="destructive"
             disabled={!report || mutation.isPending}
-            onClick={() => report && mutation.mutate({ id: report.id })}
+            onClick={() => {
+              if (!report) return;
+              const { label } = report;
+              mutation.mutate(
+                { id: report.id },
+                {
+                  onSuccess: () =>
+                    notify.success(
+                      `${isComparison ? "Comparison" : "Report"} deleted`,
+                      { description: label },
+                    ),
+                  onError: (error) =>
+                    notify.error(
+                      error.data?.code === "NOT_FOUND"
+                        ? `This ${noun} no longer exists`
+                        : `Couldn't delete the ${noun}`,
+                      { description: "Try again in a moment." },
+                    ),
+                },
+              );
+            }}
           >
             {mutation.isPending && <Spinner data-icon="inline-start" />}
             Delete {noun}

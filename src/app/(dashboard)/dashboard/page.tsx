@@ -8,6 +8,8 @@ import {
 import { DashboardOverview } from "@/components/globals/dashboard/dashboard-overview";
 import { AddressSearch } from "@/components/globals/homepage/address-search";
 import { fadeUp, stagger } from "@/components/globals/homepage/motion-presets";
+import { FlashToast } from "@/components/globals/flash-toast";
+import { legal } from "@/components/globals/homepage/content";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -51,6 +53,41 @@ export default function DashboardPage({
       <div className="w-full max-w-6xl">
         <DashboardOverview />
       </div>
+      {/* Back from Stripe Checkout (?checkout=…): a toast, once. */}
+      <Suspense fallback={null}>
+        <CheckoutToast searchParams={searchParams} />
+      </Suspense>
     </div>
   );
+}
+
+const CHECKOUT_TOASTS = {
+  success: {
+    type: "success",
+    title: "Payment received",
+    description: "Thanks! Your plan is active in a few seconds. Your next report is a search away.",
+  },
+  canceled: {
+    type: "info",
+    title: "Checkout canceled",
+    description: "Nothing was charged. You can choose a plan any time.",
+  },
+  error: {
+    type: "error",
+    title: "Checkout didn't open",
+    description: `Nothing was charged. Please try again in a moment. If it keeps happening, email ${legal.contactEmail}.`,
+  },
+} as const;
+
+async function CheckoutToast({
+  searchParams,
+}: {
+  searchParams: PageProps<"/dashboard">["searchParams"];
+}) {
+  const { checkout } = await searchParams;
+  const toast =
+    typeof checkout === "string" && checkout in CHECKOUT_TOASTS
+      ? CHECKOUT_TOASTS[checkout as keyof typeof CHECKOUT_TOASTS]
+      : null;
+  return toast && <FlashToast {...toast} clearParam="checkout" />;
 }

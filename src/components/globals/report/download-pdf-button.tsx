@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTravelMode } from "@/components/globals/travel-mode";
+import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -38,7 +39,6 @@ import {
   AgentBrandingTab,
   useBrandingDraft,
 } from "@/components/globals/branding/agent-branding-tab";
-import { Progress, ProgressLabel } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -220,37 +220,36 @@ export function DownloadPdfButton({
       link.remove();
       // Give the browser a moment to start the download before freeing it.
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      notify.success("Your PDF is downloading", { id: toastId, description: link.download });
       setState("idle");
     } catch (error) {
       clearInterval(ticker.current);
       console.error("[pdf]", error);
+      notify.error("Couldn't make the PDF", {
+        id: toastId,
+        description: "Try again in a moment.",
+      });
       setState("error");
     }
   };
 
   const loading = state === "loading";
+  const percent = Math.round(progress);
+  const toastId = `pdf:${reportId}`;
+  useEffect(() => {
+    if (loading) {
+      notify.loading("Preparing your PDF", { id: toastId, description: `${percent}%` });
+    }
+  }, [loading, percent, toastId]);
+
   return (
     <>
       {loading ? (
-        // Same box as the button (the caller's size), so the row never shifts.
-        <Progress
-          value={progress}
-          aria-label="Downloading PDF"
-          className={cn(
-            "relative gap-0 *:data-[slot=progress-track]:h-full *:data-[slot=progress-track]:ring-1 *:data-[slot=progress-track]:ring-border **:data-[slot=progress-indicator]:bg-primary/35",
-            className,
-            "p-0 sm:p-0",
-          )}
-        >
-          <ProgressLabel
-            className={cn(
-              "absolute inset-0 z-10 flex items-center justify-center text-sm font-medium tabular-nums",
-              iconOnlyOnPhones && "max-sm:text-xs",
-            )}
-          >
-            {Math.round(progress)}%
-          </ProgressLabel>
-        </Progress>
+        // Progress is in a toast; the button just shows it's busy.
+        <Button disabled className={className} title={iconOnlyOnPhones ? "Preparing PDF" : undefined}>
+          <Spinner data-icon={iconOnlyOnPhones ? undefined : "inline-start"} />
+          <span className={cn(iconOnlyOnPhones && "max-sm:sr-only")}>Preparing PDF…</span>
+        </Button>
       ) : (
         <Button
           onClick={openDialog}

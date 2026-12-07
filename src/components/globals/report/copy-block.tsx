@@ -50,6 +50,7 @@ import {
   complianceSegments,
 } from "@/lib/compliance";
 import { useTRPC } from "@/trpc/client";
+import { errorText, notify } from "@/lib/notify";
 import { CopyButton } from "./copy-button";
 
 /** Text with flagged phrases underlined; hover one for why and a fix. */
@@ -261,6 +262,12 @@ export function CopyBlock({
   const { data: allowance } = useQuery({ ...allowanceQuery, enabled: canRewrite });
   const rewrite = useMutation(
     trpc.report.rewriteCopy.mutationOptions({
+      onSuccess: (_data, { action, language }) =>
+        notify.success(
+          action === "translate" ? `Translated to ${language ?? "French"}` : "Rewrite ready",
+        ),
+      onError: (error) =>
+        notify.error("Couldn't rewrite this", { description: errorText(error) }),
       onSettled: () => queryClient.invalidateQueries({ queryKey: allowanceQuery.queryKey }),
     }),
   );
@@ -297,7 +304,7 @@ export function CopyBlock({
       </div>
 
       {/* The rewrite, under the original: shimmer while it's written. */}
-      {(rewrite.isPending || result || rewrite.error) && (
+      {(rewrite.isPending || result) && (
         <div className="mt-3 border-l-[3px] border-primary bg-muted/40 py-2.5 pr-2.5 pl-3">
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-xs font-medium text-primary">
@@ -325,8 +332,6 @@ export function CopyBlock({
               <Skeleton className="h-3.5 w-4/5" />
               <Skeleton className="h-3.5 w-2/5" />
             </div>
-          ) : rewrite.error ? (
-            <p className="text-sm text-destructive">{rewrite.error.message}</p>
           ) : result ? (
             <FadeIn>
               <FlaggedText

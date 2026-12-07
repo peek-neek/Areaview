@@ -26,6 +26,9 @@ export { hasActiveSubscription, quotaWindow };
 /**
  * Plans on the pricing table. Prices live in Stripe and are found by lookup
  * key, one per billing interval. Quotas are per month on both intervals.
+ * The Customer Portal's plan switching lists price IDs, not lookup keys:
+ * when prices change, update its allowed prices too (Settings → Billing →
+ * Customer portal), or upgrades there offer the old prices.
  */
 export const PLANS = {
   starter: {

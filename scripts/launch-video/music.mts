@@ -8,7 +8,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { BPM, FPS, SCENES, TOTAL_FRAMES } from "../../src/video/launch/timeline.ts";
+import { BPM, FPS, SCENES, TOTAL_FRAMES } from "../../src/video/launch/timeline";
 
 const SR = 44_100;
 const at = (id: string) => SCENES.find((s) => s.id === id)!.from / FPS;

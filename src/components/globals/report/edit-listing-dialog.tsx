@@ -5,7 +5,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { cn } from "cn";
 import { z } from "zod";
-import { Collapse } from "@/components/globals/collapse";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -36,6 +35,7 @@ import {
   PROPERTY_TYPES,
 } from "@/lib/report-sections";
 import { useTRPC } from "@/trpc/client";
+import { errorText, notify } from "@/lib/notify";
 
 type Values = {
   unitNumber: string;
@@ -96,8 +96,13 @@ export function EditListingDialog({
           queryKey: trpc.report.byId.queryKey({ id: reportId }),
         });
         onOpenChange(false);
+        notify.success("Listing details saved");
         onSaved?.();
       },
+      onError: (error) =>
+        notify.error("Couldn't save the listing details", {
+          description: errorText(error, "Check the values and try again."),
+        }),
     }),
   );
 
@@ -241,12 +246,6 @@ export function EditListingDialog({
               {error("features")}
             </Field>
           </FieldGroup>
-
-          <Collapse open={mutation.isError}>
-            <p className="pb-4 text-sm text-destructive-foreground">
-              Couldn&apos;t save. Check the values and try again.
-            </p>
-          </Collapse>
 
           <DialogFooter>
             <Button

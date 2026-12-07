@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/select";
 import { LEAD_STATUS, LEAD_STATUSES, type LeadStatus } from "@/lib/lead-status";
 import { useTRPC } from "@/trpc/client";
+import { notify } from "@/lib/notify";
 
 /** The coloured dot for a status: red new, orange interested, green contacted. */
 export function LeadStatusDot({
@@ -64,8 +65,13 @@ export function LeadStatusSelect({
         setStatus(next);
         return { previous };
       },
+      onSuccess: (_data, { status: next }) =>
+        notify.success(`Marked ${name} as “${LEAD_STATUS[next].label}”`),
       onError: (_err, _vars, context) => {
         if (context) setStatus(context.previous);
+        notify.error(`Couldn't update ${name}'s status`, {
+          description: "Try again in a moment.",
+        });
       },
       onSettled: () => queryClient.invalidateQueries({ queryKey: leadsKey }),
     }),

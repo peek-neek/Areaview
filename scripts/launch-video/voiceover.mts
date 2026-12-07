@@ -8,7 +8,7 @@ import "dotenv/config";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { SCRIPT } from "../../src/video/launch/script.ts";
+import { SCRIPT } from "../../src/video/launch/script";
 
 const KEY = process.env.OPENAI_API_KEY;
 if (!KEY) throw new Error("OPENAI_API_KEY is not set (.env)");

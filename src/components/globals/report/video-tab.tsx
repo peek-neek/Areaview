@@ -2,7 +2,6 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertCircleIcon,
   ClapperboardIcon,
   MapPinOffIcon,
   MicOffIcon,
@@ -10,11 +9,10 @@ import {
   ScrollTextIcon,
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useTravelMode } from "@/components/globals/travel-mode";
 import {
   Alert,
-  AlertAction,
   AlertDescription,
   AlertTitle,
 } from "@/components/ui/alert";
@@ -45,6 +43,8 @@ import {
   videoSectionSchema,
 } from "@/lib/video";
 import { useTRPC } from "@/trpc/client";
+import { errorText, notify } from "@/lib/notify";
+import { trackVideoBuild } from "./build-toasts";
 import type { Branding } from "@/lib/branding";
 import { videoStats } from "@/lib/video-stats";
 import { buildVideoProps } from "@/video/props";
@@ -111,6 +111,8 @@ export function VideoTab({
 
   const generate = useMutation(
     trpc.report.generateVideo.mutationOptions({
+      onError: (error) =>
+        notify.error("Couldn't start the video", { description: errorText(error) }),
       onSettled: () =>
         queryClient.invalidateQueries({
           queryKey: trpc.report.byId.queryKey({ id: report.id }),
@@ -119,6 +121,11 @@ export function VideoTab({
   );
   const create = () =>
     generate.mutate({ id: report.id, travelMode: travel.mode });
+  // Progress and the result are a toast (build-toasts), which keeps
+  // polling if the agent leaves the tab.
+  useEffect(() => {
+    if (working && !readOnly) trackVideoBuild(report.id);
+  }, [working, readOnly, report.id]);
   const busy = working || generate.isPending;
 
   const located = report.property?.latitude != null;
@@ -303,26 +310,6 @@ export function VideoTab({
           <VideoDownload reportId={report.id} video={parsed} />
         )}
       </DashCard>
-
-      {!readOnly && (generate.error || video?.status === "failed") && (
-        <Alert variant="destructive" className="lg:col-span-12 lg:order-first">
-          <AlertCircleIcon />
-          <AlertTitle>The video couldn&rsquo;t be made</AlertTitle>
-          <AlertDescription>
-            {generate.error?.message ?? video?.error ?? "Try again shortly."}
-          </AlertDescription>
-          <AlertAction>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={create}
-              disabled={busy}
-            >
-              Try again
-            </Button>
-          </AlertAction>
-        </Alert>
-      )}
 
       {script && (
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">

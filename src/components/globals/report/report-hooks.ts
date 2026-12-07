@@ -8,6 +8,7 @@ import {
 import type { TravelMode } from "@/lib/travel";
 import { useTravelMode } from "@/components/globals/travel-mode";
 import { useTRPC } from "@/trpc/client";
+import { errorText, notify } from "@/lib/notify";
 import type { ReportData, ReportJob } from "./report-format";
 
 const ACTIVE = new Set(["queued", "running"]);
@@ -38,6 +39,9 @@ export function useRerunJob(reportId: string) {
         queryClient.invalidateQueries({
           queryKey: trpc.report.byId.queryKey({ id: reportId }),
         }),
+      // Progress and the result show in the report's build toast.
+      onError: (error) =>
+        notify.error("Couldn't retry that step", { description: errorText(error) }),
     }),
   );
   // Always send the current travel mode: regenerated AI copy uses it.

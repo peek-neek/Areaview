@@ -8,11 +8,14 @@ import {
   MoonIcon,
   SunIcon,
   UserCogIcon,
+  Volume2Icon,
+  VolumeXIcon,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuRadioGroup,
@@ -32,6 +35,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { THEMES } from "@/components/globals/mode-toggle";
 import { useReveal } from "@/hooks/use-presence-open";
+import { useSoundsEnabled } from "@/hooks/use-sounds-enabled";
+import { setSoundsEnabled } from "@/lib/sounds";
 
 const initials = (name: string) =>
   name
@@ -53,6 +58,7 @@ export function SidebarUser() {
   const { openUserProfile, signOut } = useClerk();
   const { isMobile } = useSidebar();
   const reveal = useReveal(!isLoaded || !user);
+  const sounds = useSoundsEnabled();
 
   if (!isLoaded || !user) {
     return (
@@ -137,6 +143,15 @@ export function SidebarUser() {
               <CreditCardIcon />
               Billing
             </DropdownMenuItem>
+            {/* Notification sounds: saved in this browser (lib/sounds). */}
+            <DropdownMenuCheckboxItem
+              checked={sounds}
+              onCheckedChange={(on) => setSoundsEnabled(on)}
+              closeOnClick={false}
+            >
+              {sounds ? <Volume2Icon /> : <VolumeXIcon />}
+              Sounds
+            </DropdownMenuCheckboxItem>
             {/* Light / dark / system: hidden while the app is light only.
             <ThemeSubmenu />
             */}

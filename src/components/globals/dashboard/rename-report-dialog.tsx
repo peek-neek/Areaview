@@ -23,6 +23,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { useTRPC } from "@/trpc/client";
+import { notify } from "@/lib/notify";
 import { useRetained } from "@/hooks/use-presence-open";
 
 export type ReportToRename = {
@@ -62,6 +63,12 @@ export function RenameReportDialog({
   );
 }
 
+const renameFailed = (code: string | undefined, noun: string) =>
+  notify.error(
+    code === "NOT_FOUND" ? `This ${noun} no longer exists` : `Couldn't rename the ${noun}`,
+    { description: "Try again in a moment." },
+  );
+
 function RenameForm({
   report,
   onDone,
@@ -79,8 +86,12 @@ function RenameForm({
         queryClient.setQueryData(trpc.report.list.queryKey(), (old) =>
           old?.map((r) => (r.id === id ? { ...r, name } : r)),
         );
+        notify.success(name ? "Report renamed" : "Report name cleared", {
+          description: name || report.address,
+        });
         onDone();
       },
+      onError: (error) => renameFailed(error.data?.code, "report"),
     }),
   );
   const comparisonMutation = useMutation(
@@ -92,8 +103,12 @@ function RenameForm({
         void queryClient.invalidateQueries(
           trpc.comparison.byId.queryFilter({ id }),
         );
+        notify.success(name ? "Comparison renamed" : "Comparison name cleared", {
+          description: name || report.address,
+        });
         onDone();
       },
+      onError: (error) => renameFailed(error.data?.code, "comparison"),
     }),
   );
   const isComparison = report.kind === "comparison";
@@ -125,7 +140,7 @@ function RenameForm({
         </DialogDescription>
       </DialogHeader>
 
-      <Field data-invalid={tooLong || mutation.isError || undefined}>
+      <Field data-invalid={tooLong || undefined}>
         <FieldLabel htmlFor="report-name">Name</FieldLabel>
         <Input
           id="report-name"
@@ -135,16 +150,10 @@ function RenameForm({
           maxLength={MAX_LENGTH + 20}
           autoFocus
           onFocus={(e) => e.currentTarget.select()}
-          aria-invalid={tooLong || mutation.isError || undefined}
+          aria-invalid={tooLong || undefined}
         />
         {tooLong ? (
           <FieldError>Keep it under {MAX_LENGTH} characters.</FieldError>
-        ) : mutation.isError ? (
-          <FieldError>
-            {mutation.error.data?.code === "NOT_FOUND"
-              ? `This ${noun} no longer exists.`
-              : `We couldn't rename the ${noun}. Try again.`}
-          </FieldError>
         ) : (
           <FieldDescription className="truncate">
             {isComparison ? "Comparing" : "Address"}: {report.address}

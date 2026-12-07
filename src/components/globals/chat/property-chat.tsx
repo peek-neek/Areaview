@@ -66,6 +66,7 @@ import {
 import { CopyButton } from "../report/copy-button";
 import { StickyNote } from "../report/sticky-note";
 import { Markdown } from "./markdown";
+import { notify } from "@/lib/notify";
 
 type Part = UIMessage["parts"][number];
 
@@ -468,6 +469,33 @@ export function ChatSession({
     );
     return () => clearTimeout(timer);
   }, [chatBlocked, resetsAt, queryClient, trpcClient]);
+
+  // A toast when the limit is reached in this session and when it resets
+  // (not for the state the page opened in: the notice above covers that).
+  const wasBlocked = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (!billing) return;
+    const before = wasBlocked.current;
+    wasBlocked.current = chatBlocked;
+    if (before === null || before === chatBlocked) return;
+    if (chatBlocked) {
+      const resets = billing.chatResetsAt ? new Date(billing.chatResetsAt) : null;
+      notify.warning("You've hit your message limit", {
+        id: "chat-limit",
+        description:
+          (resets
+            ? `Wait ${waitFor(resets)} and your limit resets (at ${chatTime.format(resets)}).`
+            : "Your limit resets within 4 hours.") +
+          (billing.plan === "pro" ? "" : " Pro has unlimited messages."),
+        timeout: 9000,
+      });
+    } else {
+      notify.info("Your chat messages are back", {
+        id: "chat-limit",
+        description: "Your 4-hour limit has reset.",
+      });
+    }
+  }, [chatBlocked, billing]);
 
   const send = (text: string) => {
     const t = text.trim();

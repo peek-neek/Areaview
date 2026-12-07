@@ -41,6 +41,7 @@ import {
   sharePath,
 } from "@/lib/report-share";
 import { useTRPC } from "@/trpc/client";
+import { errorText, notify } from "@/lib/notify";
 import { SegmentedChoice, ToggleTiles } from "@/components/globals/option-tiles";
 import { REPORT_TABS, tabAccent } from "./report-tabs";
 
@@ -134,8 +135,25 @@ function ShareForm({ reportId }: { reportId: string }) {
   const collectsLeads = useQuery(trpc.share.collectsLeads.queryOptions()).data === true;
   const refresh = () =>
     queryClient.invalidateQueries(trpc.share.get.queryFilter({ reportId }));
-  const save = useMutation(trpc.share.save.mutationOptions({ onSuccess: refresh }));
-  const stop = useMutation(trpc.share.stop.mutationOptions({ onSuccess: refresh }));
+  const save = useMutation(
+    trpc.share.save.mutationOptions({
+      onSuccess: refresh,
+      onError: (error) =>
+        notify.error("Couldn't save the share link", { description: errorText(error) }),
+    }),
+  );
+  const stop = useMutation(
+    trpc.share.stop.mutationOptions({
+      onSuccess: () => {
+        notify.success("Sharing stopped", {
+          description: "The old link no longer opens this report.",
+        });
+        return refresh();
+      },
+      onError: (error) =>
+        notify.error("Couldn't stop sharing", { description: errorText(error) }),
+    }),
+  );
 
   const share = shareQuery.data ?? null;
   // The form starts from what's saved; edits stay local until saved.
@@ -190,9 +208,17 @@ function ShareForm({ reportId }: { reportId: string }) {
   };
 
   const copy = async (link: string) => {
-    await navigator.clipboard.writeText(link);
+    try {
+      await navigator.clipboard.writeText(link);
+    } catch {
+      notify.error("Couldn't copy the link", {
+        description: "Your browser blocked the clipboard. Select the link and copy it instead.",
+      });
+      return false;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
+    return true;
   };
 
   const submit = async () => {
@@ -208,7 +234,14 @@ function ShareForm({ reportId }: { reportId: string }) {
     if (!saved) return;
     setDraft(null);
     // A new link goes straight to the clipboard.
-    if (!share) await copy(`${window.location.origin}${sharePath(saved.token)}`).catch(() => {});
+    if (!share) {
+      const copiedLink = await copy(`${window.location.origin}${sharePath(saved.token)}`);
+      notify.success("Share link created", {
+        description: copiedLink ? "Copied to your clipboard." : undefined,
+      });
+    } else {
+      notify.success("Share settings saved", { description: "The link stays the same." });
+    }
   };
 
   const needsEmails = value.access === "restricted" && value.emails.length === 0;
@@ -405,7 +438,9 @@ function ShareForm({ reportId }: { reportId: string }) {
                 />
                 <Button
                   variant="outline"
-                  onClick={() => url && copy(url)}
+                  onClick={async () => {
+                    if (url && (await copy(url))) notify.success("Link copied");
+                  }}
                   className="shrink-0"
                 >
                   {copied ? (
@@ -426,11 +461,6 @@ function ShareForm({ reportId }: { reportId: string }) {
           </div>
           </div>
 
-          <Collapse open={Boolean(save.error || stop.error)}>
-            <p className="pt-5 text-xs text-destructive">
-              {save.error?.message ?? stop.error?.message}
-            </p>
-          </Collapse>
         </motion.div>
       )}
       </AnimatePresence>

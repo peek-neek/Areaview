@@ -3,6 +3,7 @@
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { notify } from "@/lib/notify";
 
 export function CopyButton({
   text,
@@ -26,7 +27,15 @@ export function CopyButton({
       }
       title={iconOnly && name ? `Copy ${name}` : undefined}
       onClick={async () => {
-        await navigator.clipboard.writeText(text);
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          notify.error("Couldn't copy", {
+            description: "Your browser blocked the clipboard. Select the text and copy it instead.",
+          });
+          return;
+        }
+        notify.success(name ? `Copied ${name}` : "Copied to clipboard");
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
       }}
