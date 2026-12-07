@@ -1,14 +1,21 @@
 "use client";
 
-import { useSuspenseQuery } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import {
   CalculatorIcon,
   ChartSplineIcon,
+  ChevronDownIcon,
   FileTextIcon,
   GitCompareArrowsIcon,
   type LucideIcon,
   MoreVerticalIcon,
   PencilIcon,
+  PinIcon,
+  PinOffIcon,
   PlusIcon,
   SearchIcon,
   Trash2Icon,
@@ -21,9 +28,21 @@ import {
 } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, Suspense, use, useRef, useState } from "react";
+import {
+  createContext,
+  Suspense,
+  use,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Logo } from "@/components/globals/homepage/logo";
 import { startNavigationProgress } from "@/components/globals/top-progress";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -47,10 +66,11 @@ import {
   SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarRail,
+  SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { errorText, notify } from "@/lib/notify";
 import { useTRPC } from "@/trpc/client";
 import {
   DeleteReportDialog,
@@ -99,6 +119,7 @@ type HistoryItem = {
   name: string | null;
   inputAddress: string;
   createdAt?: Date | string;
+  pinnedAt?: Date | string | null;
   property: {
     formattedAddress: string | null;
     city: string | null;
@@ -114,6 +135,7 @@ type ComparisonItem = {
   id: string;
   name: string | null;
   createdAt: Date | string;
+  pinnedAt: Date | string | null;
   reportA: HistoryItem;
   reportB: HistoryItem;
 };
@@ -124,12 +146,14 @@ type Entry =
       kind: "report";
       id: string;
       createdAt: Date | string;
+      pinnedAt: Date | string | null;
       report: HistoryItem;
     }
   | {
       kind: "comparison";
       id: string;
       createdAt: Date | string;
+      pinnedAt: Date | string | null;
       comparison: ComparisonItem;
     };
 
@@ -178,7 +202,6 @@ function describe(item: HistoryItem) {
 
 const DAY = 86_400_000;
 
-/** Today / Previous 7 days / Previous 30 days / Older. */
 /** A report's icon, in a small square (comparisons: the compare icon). */
 function EntryIcon({ icon: Icon }: { icon: typeof FileTextIcon }) {
   return (
@@ -188,6 +211,25 @@ function EntryIcon({ icon: Icon }: { icon: typeof FileTextIcon }) {
   );
 }
 
+const time = (d: Date | string | null | undefined) =>
+  d ? new Date(d).getTime() : 0;
+
+/**
+ * Pinned (newest pin first), then the rest by age: Today / Previous 7 days /
+ * Previous 30 days / Older.
+ */
+function groupEntries(items: Entry[]) {
+  const pinned = items
+    .filter((e) => e.pinnedAt)
+    .sort((x, y) => time(y.pinnedAt) - time(x.pinnedAt));
+  const groups = [
+    { label: "Pinned", items: pinned },
+    ...groupByAge(items.filter((e) => !e.pinnedAt)),
+  ];
+  return groups.filter((g) => g.items.length > 0);
+}
+
+/** Today / Previous 7 days / Previous 30 days / Older. */
 function groupByAge(items: Entry[]) {
   const startOfToday = new Date().setHours(0, 0, 0, 0);
   const groups = [
@@ -210,6 +252,53 @@ function groupByAge(items: Entry[]) {
   }
   return groups.filter((g) => g.items.length > 0);
 }
+
+/*
+ * Which history sections (Pinned, Today, …) the agent has collapsed,
+ * remembered in this browser by label.
+ */
+const COLLAPSED_KEY = "areaview:sidebar-collapsed-groups";
+const collapsedListeners = new Set<() => void>();
+const subscribeCollapsed = (cb: () => void) => {
+  collapsedListeners.add(cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    collapsedListeners.delete(cb);
+    window.removeEventListener("storage", cb);
+  };
+};
+const readCollapsed = () => {
+  try {
+    return localStorage.getItem(COLLAPSED_KEY) ?? "[]";
+  } catch {
+    return "[]";
+  }
+};
+
+function useCollapsedGroups() {
+  // The raw string is the snapshot (stable between reads); the server and
+  // hydration render everything open.
+  const raw = useSyncExternalStore(subscribeCollapsed, readCollapsed, () => "[]");
+  let collapsed: string[] = [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (Array.isArray(parsed)) collapsed = parsed.filter((x) => typeof x === "string");
+  } catch {}
+  const setOpen = (label: string, open: boolean) => {
+    const next = open
+      ? collapsed.filter((l) => l !== label)
+      : [...new Set([...collapsed, label])];
+    try {
+      localStorage.setItem(COLLAPSED_KEY, JSON.stringify(next));
+    } catch {}
+    collapsedListeners.forEach((l) => l());
+  };
+  return { isOpen: (label: string) => !collapsed.includes(label), setOpen };
+}
+
+/** A section's rows sliding open and closed (its height eases). */
+const GROUP_PANEL =
+  "h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none";
 
 /** Search text and mobile-close handler, shared with the history slot. */
 const HistoryContext = createContext<{
@@ -243,6 +332,67 @@ export function HistorySkeleton() {
 }
 
 /**
+ * Pins or unpins a report or comparison. The row moves to (or out of)
+ * Pinned at once; if the server says no, it moves back with an error toast.
+ */
+function usePinToggle() {
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  const reportKey = trpc.report.list.queryKey();
+  const comparisonKey = trpc.comparison.list.queryKey();
+  const report = useMutation(trpc.report.pin.mutationOptions());
+  const comparison = useMutation(trpc.comparison.pin.mutationOptions());
+
+  return (kind: Entry["kind"], id: string, pinned: boolean) => {
+    const pinnedAt = pinned ? new Date() : null;
+    const setPinned = <T extends { id: string; pinnedAt: Date | string | null }>(
+      rows: T[] | undefined,
+      value: Date | string | null,
+    ) => rows?.map((r) => (r.id === id ? { ...r, pinnedAt: value } : r));
+    const onError = (error: unknown) =>
+      notify.error(pinned ? "Couldn't pin it" : "Couldn't unpin it", {
+        description: errorText(error),
+      });
+
+    if (kind === "report") {
+      const before = queryClient.getQueryData(reportKey);
+      queryClient.setQueryData(reportKey, (old) => setPinned(old, pinnedAt));
+      report.mutate(
+        { id, pinned },
+        {
+          onSuccess: (res) =>
+            queryClient.setQueryData(reportKey, (old) =>
+              setPinned(old, res.pinnedAt),
+            ),
+          onError: (error) => {
+            queryClient.setQueryData(reportKey, before);
+            onError(error);
+          },
+        },
+      );
+    } else {
+      const before = queryClient.getQueryData(comparisonKey);
+      queryClient.setQueryData(comparisonKey, (old) =>
+        setPinned(old, pinnedAt),
+      );
+      comparison.mutate(
+        { id, pinned },
+        {
+          onSuccess: (res) =>
+            queryClient.setQueryData(comparisonKey, (old) =>
+              setPinned(old, res.pinnedAt),
+            ),
+          onError: (error) => {
+            queryClient.setQueryData(comparisonKey, before);
+            onError(error);
+          },
+        },
+      );
+    }
+  };
+}
+
+/**
  * The agent's reports. Reads the list prefetched by the dashboard layout
  * (suspends until it streams in); loading and errors are handled by the
  * surrounding QueryBoundary.
@@ -258,6 +408,8 @@ export function ReportHistory() {
   const [toDelete, setToDelete] = useState<ReportToDelete | null>(null);
   const [toRename, setToRename] = useState<ReportToRename | null>(null);
   const { isMobile } = useSidebar();
+  const togglePin = usePinToggle();
+  const groupsOpen = useCollapsedGroups();
 
   const term = search.trim().toLowerCase();
   // A report that's part of a comparison is listed once, as the comparison
@@ -272,12 +424,14 @@ export function ReportHistory() {
         kind: "report" as const,
         id: report.id,
         createdAt: report.createdAt,
+        pinnedAt: report.pinnedAt,
         report,
       })),
     ...comparisons.map((comparison) => ({
       kind: "comparison" as const,
       id: comparison.id,
       createdAt: comparison.createdAt,
+      pinnedAt: comparison.pinnedAt,
       comparison,
     })),
   ].sort(
@@ -305,7 +459,7 @@ export function ReportHistory() {
       {/* Fades in over the skeleton it replaces (no swap). */}
       <div className="flex flex-col animate-content-in motion-reduce:animate-none">
       <AnimatePresence initial={false}>
-        {groupByAge(reports).map((group) => (
+        {groupEntries(reports).map((group) => (
           <MotionSidebarGroup
             key={group.label}
             layout="position"
@@ -315,7 +469,27 @@ export function ReportHistory() {
             exit={{ opacity: 0, transition: { duration: 0.15 } }}
             className="py-1"
           >
-            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+            <Collapsible
+              open={groupsOpen.isOpen(group.label)}
+              onOpenChange={(open) => groupsOpen.setOpen(group.label, open)}
+            >
+            {/* The heading opens and closes its section. */}
+            <SidebarGroupLabel
+              render={<CollapsibleTrigger />}
+              className="w-full cursor-pointer gap-1 hover:text-sidebar-foreground"
+            >
+              {group.label}
+              {!groupsOpen.isOpen(group.label) && (
+                <span className="text-sidebar-foreground/45 tabular-nums">
+                  {group.items.length}
+                </span>
+              )}
+              <ChevronDownIcon
+                aria-hidden
+                className="ml-auto -rotate-90 transition-transform duration-200 [[data-panel-open]>&]:rotate-0"
+              />
+            </SidebarGroupLabel>
+            <CollapsibleContent className={GROUP_PANEL}>
             <SidebarMenu className="relative gap-2">
               <AnimatePresence mode="popLayout">
                 {group.items.map((entry) => {
@@ -400,6 +574,14 @@ export function ReportHistory() {
                         >
                           <DropdownMenuItem
                             onClick={() =>
+                              togglePin(entry.kind, entry.id, !entry.pinnedAt)
+                            }
+                          >
+                            {entry.pinnedAt ? <PinOffIcon /> : <PinIcon />}
+                            {entry.pinnedAt ? "Unpin" : "Pin"}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() =>
                               setToRename({
                                 id: entry.id,
                                 name,
@@ -432,6 +614,8 @@ export function ReportHistory() {
                 })}
               </AnimatePresence>
             </SidebarMenu>
+            </CollapsibleContent>
+            </Collapsible>
           </MotionSidebarGroup>
         ))}
       </AnimatePresence>
@@ -471,7 +655,7 @@ function NavLink({
             onNavigate={startNavigationProgress}
           />
         }
-        className="flex h-10 items-center justify-center px-4"
+        className="flex h-10 items-center justify-start px-4"
       >
         <Icon />
         {/* Removed when collapsed: its gap would push the icon off-centre. */}
@@ -528,52 +712,18 @@ export function DashboardSidebar({ history }: { history: React.ReactNode }) {
     <UsageDialogsProvider>
       <Sidebar collapsible="icon">
         <SidebarHeader className="gap-3 p-3 group-data-[collapsible=icon]:gap-2 group-data-[collapsible=icon]:p-2">
-          <Logo
-            href="/dashboard"
-            className="px-1 py-1.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:[&>[data-slot=wordmark]]:hidden"
-          />
-          <SidebarMenu className="gap-2">
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                tooltip="New report"
-                render={
-                  <Link
-                    href="/dashboard"
-                    onClick={closeOnMobile}
-                    onNavigate={startNavigationProgress}
-                  />
-                }
-                className="h-10 flex items-center justify-center bg-primary px-4 text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground"
-              >
-                <PlusIcon />
-                {/* Removed when collapsed: its gap would push the icon off-centre. */}
-                <span className="group-data-[collapsible=icon]:hidden">
-                  New report
-                </span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            {/* Every calculator without opening a report, then the agent's
-              analytics. The path is runtime data, so it streams in; until
-              then the same links, just not highlighted (no layout shift). */}
-            {/* One boundary for both, like the single link before. */}
-            <Suspense fallback={<PageLinks onNavigate={closeOnMobile} />}>
-              <PageLinksLive onNavigate={closeOnMobile} />
-            </Suspense>
-            {/* Collapsed only: expand and jump straight into search. */}
-            <SidebarMenuItem className="hidden group-data-[collapsible=icon]:block">
-              <SidebarMenuButton
-                tooltip="Search reports"
-                onClick={() => {
-                  setOpen(true);
-                  // After the expand transition starts, so the input exists.
-                  setTimeout(() => searchRef.current?.focus(), 220);
-                }}
-              >
-                <SearchIcon />
-                <span>Search reports</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
+          <div className="flex items-center justify-between gap-2 group-data-[collapsible=icon]:justify-center">
+            <Logo
+              href="/dashboard"
+              onClick={closeOnMobile}
+              className="px-1 py-1.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:[&>[data-slot=wordmark]]:hidden"
+            />
+            {/* Phones (a drawer): the same sidebar button as the header's,
+              to close it. */}
+            {isMobile && <SidebarTrigger aria-label="Close sidebar" />}
+          </div>
+          {/* Search first, above New report. Hidden when collapsed (the
+            search button below stands in for it). */}
           <InputGroup className="h-9 bg-background group-data-[collapsible=icon]:hidden">
             <InputGroupInput
               ref={searchRef}
@@ -588,6 +738,48 @@ export function DashboardSidebar({ history }: { history: React.ReactNode }) {
               <SearchIcon aria-hidden />
             </InputGroupAddon>
           </InputGroup>
+          <SidebarMenu className="gap-2">
+            {/* Collapsed only: expand and jump straight into search. */}
+            <SidebarMenuItem className="hidden group-data-[collapsible=icon]:block">
+              <SidebarMenuButton
+                tooltip="Search reports"
+                onClick={() => {
+                  setOpen(true);
+                  // After the expand transition starts, so the input exists.
+                  setTimeout(() => searchRef.current?.focus(), 220);
+                }}
+              >
+                <SearchIcon />
+                <span>Search reports</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                tooltip="New report"
+                render={
+                  <Link
+                    href="/dashboard"
+                    onClick={closeOnMobile}
+                    onNavigate={startNavigationProgress}
+                  />
+                }
+                className="h-10 flex items-center justify-start bg-primary px-4 text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground"
+              >
+                <PlusIcon />
+                {/* Removed when collapsed: its gap would push the icon off-centre. */}
+                <span className="group-data-[collapsible=icon]:hidden">
+                  New report
+                </span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            {/* Every calculator without opening a report, then the agent's
+              analytics. The path is runtime data, so it streams in; until
+              then the same links, just not highlighted (no layout shift).
+              One boundary for both. */}
+            <Suspense fallback={<PageLinks onNavigate={closeOnMobile} />}>
+              <PageLinksLive onNavigate={closeOnMobile} />
+            </Suspense>
+          </SidebarMenu>
         </SidebarHeader>
 
         <SidebarContent className="pb-4 group-data-[collapsible=icon]:hidden">
@@ -606,7 +798,6 @@ export function DashboardSidebar({ history }: { history: React.ReactNode }) {
         <SidebarFooter className="border-t p-2">
           <SidebarUser />
         </SidebarFooter>
-        {/* <SidebarRail /> */}
       </Sidebar>
     </UsageDialogsProvider>
   );

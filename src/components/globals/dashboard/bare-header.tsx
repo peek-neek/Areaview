@@ -3,8 +3,9 @@
 /**
  * For a page's @nav slot outside a report (dashboard home, calculators,
  * analytics): no header title, and the header pieces marked
- * `data-report-only` (the separators and the walk / car switch) hidden. A
- * stylesheet, so it's right from the first paint.
+ * `data-report-only` (the separators and the walk / car switch) hidden,
+ * which leaves room for the name beside the phone logo. A stylesheet, so
+ * it's right from the first paint.
  *
  * With Cache Components, Next keeps a page it navigates away from in the
  * DOM (hidden by <Activity>), so a CSS `:has(marker)` would still match on
@@ -21,7 +22,8 @@ export function BareHeader() {
         };
       }}
     >
-      {`[data-slot="dashboard-header"] [data-report-only]{display:none}`}
+      {`[data-slot="dashboard-header"] [data-report-only]{display:none}
+[data-slot="dashboard-header"] [data-mobile-logo]>[data-slot="wordmark"]{display:inline}`}
     </style>
   );
 }

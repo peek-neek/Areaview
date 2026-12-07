@@ -37,6 +37,8 @@ model Report {
   /// Seconds from creating the report to its last step finishing, recorded
   /// once, the first time every step is done (reruns don't change it).
   buildSeconds Int?
+  /// When the agent pinned it to the top of the sidebar; null when not pinned.
+  pinnedAt     DateTime?
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
@@ -67,6 +69,8 @@ model Comparison {
   name      String?
   /// The comparison chat thread (Trigger.dev chat id, transcript, cursors).
   chat      Json?
+  /// When the agent pinned it to the top of the sidebar; null when not pinned.
+  pinnedAt  DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

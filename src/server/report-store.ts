@@ -198,7 +198,12 @@ export const reportStore = {
   async listForUser(userId: string, take = 100) {
     return db.report.findMany({
       where: { userId },
-      orderBy: { createdAt: "desc" },
+      // Pinned first (newest pin on top), so a pinned one is never cut off
+      // by `take`; then newest first.
+      orderBy: [
+        { pinnedAt: { sort: "desc", nulls: "last" } },
+        { createdAt: "desc" },
+      ],
       take,
       select: {
         id: true,
@@ -206,6 +211,7 @@ export const reportStore = {
         inputAddress: true,
         mode: true,
         createdAt: true,
+        pinnedAt: true,
         property: {
           select: {
             formattedAddress: true,
@@ -226,6 +232,16 @@ export const reportStore = {
       data: { name },
     });
     return count > 0;
+  },
+
+  /** Pins to the top of the sidebar, or unpins. Returns the new pinnedAt, or undefined if not found. */
+  async setPinnedForUser(id: string, userId: string, pinned: boolean) {
+    const pinnedAt = pinned ? new Date() : null;
+    const { count } = await db.report.updateMany({
+      where: { id, userId },
+      data: { pinnedAt },
+    });
+    return count > 0 ? pinnedAt : undefined;
   },
 
   /** Deletes a report (jobs and sections cascade). Returns false if not found. */

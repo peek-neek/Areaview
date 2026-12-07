@@ -338,17 +338,20 @@ export function AddressSearch({ className }: AddressSearchProps) {
               value={m.id}
               className="relative h-auto px-3.5 py-2 text-xs text-foreground/65 hover:bg-transparent hover:text-foreground aria-pressed:bg-transparent aria-pressed:text-foreground sm:px-4 sm:text-sm"
             >
-              {m.id === mode && (
-                <motion.span
-                  layoutId={`${id}-mode`}
-                  transition={{
-                    type: "spring",
-                    bounce: 0.2,
-                    visualDuration: 0.35,
-                  }}
-                  className="absolute inset-x-2 bottom-0 h-0.5 bg-primary"
-                />
-              )}
+              {/* Each tab's own underline: the chosen one grows out from
+                  its middle to both sides, the other shrinks back into its
+                  middle (no sliding between tabs). Already there on load. */}
+              <motion.span
+                aria-hidden
+                initial={false}
+                animate={{ scaleX: m.id === mode ? 1 : 0 }}
+                transition={
+                  m.id === mode
+                    ? { duration: 0.32, ease: [0.22, 1, 0.36, 1] }
+                    : { duration: 0.18, ease: "easeIn" }
+                }
+                className="absolute inset-x-2 bottom-0 h-0.5 origin-center bg-primary"
+              />
               {m.label}
             </ToggleGroupItem>
           ))}

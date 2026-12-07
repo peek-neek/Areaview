@@ -145,6 +145,19 @@ export const comparisonRouter = createTRPCRouter({
   ),
 
   /** Renames a comparison. An empty name restores "A vs B". */
+  /** Pins a comparison to the top of the sidebar (Pinned), or unpins it. */
+  pin: protectedProcedure
+    .input(z.object({ id: z.string().uuid(), pinned: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      const pinnedAt = await comparisonStore.setPinnedForUser(
+        input.id,
+        ctx.userId,
+        input.pinned,
+      );
+      if (pinnedAt === undefined) throw new TRPCError({ code: "NOT_FOUND" });
+      return { id: input.id, pinnedAt };
+    }),
+
   rename: protectedProcedure
     .input(
       z.object({

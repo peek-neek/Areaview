@@ -6,12 +6,14 @@ import { site } from "./content";
 export function Logo({
   className,
   href = "/",
+  ...props
 }: {
   className?: string;
   href?: string;
-}) {
+} & Omit<React.ComponentProps<typeof Link>, "href" | "className">) {
   return (
     <Link
+      {...props}
       href={href}
       aria-label={`${site.name} home`}
       className={cn(

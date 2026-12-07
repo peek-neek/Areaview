@@ -107,12 +107,18 @@ export const comparisonStore = {
   async listForUser(userId: string, take = 100) {
     return db.comparison.findMany({
       where: { userId },
-      orderBy: { createdAt: "desc" },
+      // Pinned first (newest pin on top), so a pinned one is never cut off
+      // by `take`; then newest first.
+      orderBy: [
+        { pinnedAt: { sort: "desc", nulls: "last" } },
+        { createdAt: "desc" },
+      ],
       take,
       select: {
         id: true,
         name: true,
         createdAt: true,
+        pinnedAt: true,
         reportA: { select: sideSelect },
         reportB: { select: sideSelect },
       },
@@ -126,6 +132,16 @@ export const comparisonStore = {
       data: { name },
     });
     return count > 0;
+  },
+
+  /** Pins to the top of the sidebar, or unpins. Returns the new pinnedAt, or undefined if not found. */
+  async setPinnedForUser(id: string, userId: string, pinned: boolean) {
+    const pinnedAt = pinned ? new Date() : null;
+    const { count } = await db.comparison.updateMany({
+      where: { id, userId },
+      data: { pinnedAt },
+    });
+    return count > 0 ? pinnedAt : undefined;
   },
 
   /** Deletes the comparison only; both reports stay. */
