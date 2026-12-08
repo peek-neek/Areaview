@@ -79,7 +79,7 @@ export function AppWindow({ url, children, view, viewPick = 0, style }: { url: s
     >
       <div style={{ height: BAR, background: "#efedea", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", padding: "0 18px", gap: 8 }}>
         {["#ec6a5e", "#f4bf4f", "#61c554"].map((c) => (
-          <div key={c} style={{ width: 13, height: 13, borderRadius: 99, background: c }} />
+          <div data-round key={c} style={{ width: 13, height: 13, borderRadius: 99, background: c }} />
         ))}
         <div style={{ marginLeft: 380, width: 600, height: 28, borderRadius: 8, background: "#fff", border: `1px solid ${T.border}`, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: 14, color: T.sub }}>
           <span style={{ fontSize: 12 }}>🔒</span>
@@ -91,7 +91,7 @@ export function AppWindow({ url, children, view, viewPick = 0, style }: { url: s
         <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: "-0.03em" }}>Areaview</div>
         <div style={{ flex: 1 }} />
         {view && <ViewSwitch pick={viewPick} />}
-        <div style={{ width: 36, height: 36, borderRadius: 99, background: "linear-gradient(135deg,#f3c9a8,#c98b6b)", marginLeft: 16, border: "2px solid #fff", boxShadow: `0 0 0 1px ${T.border}` }} />
+        <div data-round style={{ width: 36, height: 36, borderRadius: 99, background: "linear-gradient(135deg,#f3c9a8,#c98b6b)", marginLeft: 16, border: "2px solid #fff", boxShadow: `0 0 0 1px ${T.border}` }} />
       </div>
       <div style={{ position: "relative", height: WIN.h - BAR - HEADER, overflow: "hidden" }}>{children}</div>
     </div>

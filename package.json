@@ -35,7 +35,21 @@
     "howto:music": "tsx scripts/howto-video/music.mts",
     "howto:studio": "remotion studio src/video/howto/index.ts --public-dir launch-video/public",
     "howto:render": "remotion render src/video/howto/index.ts AreaviewHowto launch-video/out/areaview-howto-raw.mp4 --public-dir launch-video/public --crf=16 && npm run howto:master",
-    "howto:master": "remotion ffmpeg -y -loglevel error -i launch-video/out/areaview-howto-raw.mp4 -c:v copy -af loudnorm=I=-14:TP=-1:LRA=11 -ar 48000 -c:a aac -b:a 256k -movflags +faststart launch-video/out/areaview-howto.mp4"
+    "howto:master": "remotion ffmpeg -y -loglevel error -i launch-video/out/areaview-howto-raw.mp4 -c:v copy -af loudnorm=I=-14:TP=-1:LRA=11 -ar 48000 -c:a aac -b:a 256k -movflags +faststart launch-video/out/areaview-howto.mp4",
+    "feature:voiceover": "tsx scripts/feature-video/voiceover.mts",
+    "feature:music": "tsx scripts/feature-video/music.mts",
+    "feature:studio": "remotion studio src/video/features/index.ts --public-dir launch-video/public",
+    "compare:render": "remotion render src/video/features/index.ts AreaviewCompare launch-video/out/areaview-compare-raw.mp4 --public-dir launch-video/public --crf=16 && npm run compare:master",
+    "compare:master": "remotion ffmpeg -y -loglevel error -i launch-video/out/areaview-compare-raw.mp4 -c:v copy -af loudnorm=I=-14:TP=-1:LRA=11 -ar 48000 -c:a aac -b:a 256k -movflags +faststart launch-video/out/areaview-compare.mp4",
+    "chat:render": "remotion render src/video/features/index.ts AreaviewChat launch-video/out/areaview-chat-raw.mp4 --public-dir launch-video/public --crf=16 && npm run chat:master",
+    "chat:master": "remotion ffmpeg -y -loglevel error -i launch-video/out/areaview-chat-raw.mp4 -c:v copy -af loudnorm=I=-14:TP=-1:LRA=11 -ar 48000 -c:a aac -b:a 256k -movflags +faststart launch-video/out/areaview-chat.mp4",
+    "share:render": "remotion render src/video/features/index.ts AreaviewShareLeads launch-video/out/areaview-share-leads-raw.mp4 --public-dir launch-video/public --crf=16 && npm run share:master",
+    "share:master": "remotion ffmpeg -y -loglevel error -i launch-video/out/areaview-share-leads-raw.mp4 -c:v copy -af loudnorm=I=-14:TP=-1:LRA=11 -ar 48000 -c:a aac -b:a 256k -movflags +faststart launch-video/out/areaview-share-leads.mp4",
+    "brand:music": "tsx scripts/feature-video/brand-music.mts",
+    "brand:render": "remotion render src/video/features/index.ts AreaviewBrand launch-video/out/areaview-brand-raw.mp4 --public-dir launch-video/public --crf=16 && npm run brand:master",
+    "brand:master": "remotion ffmpeg -y -loglevel error -i launch-video/out/areaview-brand-raw.mp4 -c:v copy -af loudnorm=I=-14:TP=-1:LRA=11 -ar 48000 -c:a aac -b:a 256k -movflags +faststart launch-video/out/areaview-brand.mp4",
+    "brand:render:vertical": "remotion render src/video/features/index.ts AreaviewBrandVertical launch-video/out/areaview-brand-vertical-raw.mp4 --public-dir launch-video/public --crf=16 && npm run brand:master:vertical",
+    "brand:master:vertical": "remotion ffmpeg -y -loglevel error -i launch-video/out/areaview-brand-vertical-raw.mp4 -c:v copy -af loudnorm=I=-14:TP=-1:LRA=11 -ar 48000 -c:a aac -b:a 256k -movflags +faststart launch-video/out/areaview-brand-vertical.mp4"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.106",
