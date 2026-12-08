@@ -49,7 +49,7 @@ export function Hero() {
         </p>
       </div>
 
-      {/* The brand film: 16:9 from tablets up, 9:16 on phones. */}
+      {/* The brand film. */}
       <div className="lg:col-span-7">
         <HeroVideo />
       </div>

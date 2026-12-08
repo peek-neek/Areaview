@@ -2,20 +2,17 @@
 
 import { PauseIcon, PlayIcon, Volume2Icon, VolumeXIcon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
-import { getImageProps } from "next/image";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 
-// The brand film in the hero: the 16:9 cut from tablets up, the 9:16 cut on
-// phones. <source media> picks one, so only that file is downloaded (the pick
-// is made once, at load). Muted autoplay, looping; sound and pause controls.
+// The brand film in the hero, 16:9 on every screen. Muted autoplay, looping;
+// sound and pause controls.
 //
-// The files are web encodes of the Remotion renders (npm run brand:render and
-// brand:render:vertical); the posters are the films' own frame at POSTER_AT.
+// The file is a web encode of the Remotion render (npm run brand:render); the
+// poster is the film's own frame at POSTER_AT.
 
-const PHONE = "(max-width: 767px)";
-const WIDE = "(min-width: 768px)";
-/** The posters are this second of the film, so playback starts here (and loops from 0). */
+/** The poster is this second of the film, so playback starts here (and loops from 0). */
 const POSTER_AT = 3;
 
 const LABEL = "Areaview in one minute: type an address, get the full neighbourhood analysis";
@@ -72,21 +69,9 @@ export function HeroVideo() {
     }
   };
 
-  const common = { alt: LABEL, sizes: "(min-width: 1024px) 58vw, 100vw", loading: "eager", fetchPriority: "high" } as const;
-  const {
-    props: { srcSet: wide },
-  } = getImageProps({ ...common, width: 1600, height: 900, src: "/videos/areaview-brand-poster.jpg" });
-  const {
-    props: { srcSet: tall, ...img },
-  } = getImageProps({ ...common, width: 720, height: 1280, src: "/videos/areaview-brand-vertical-poster.jpg" });
-
   return (
-    <div className="relative mx-auto aspect-9/16 w-full max-w-104 overflow-hidden border border-border bg-[#f6f5f4] shadow-[0_40px_90px_-40px_rgb(22_22_20/0.35)] md:aspect-video md:max-w-none">
-      <picture>
-        <source media={WIDE} srcSet={wide} />
-        <source media={PHONE} srcSet={tall} />
-        <img {...img} alt={img.alt} className="absolute inset-0 size-full object-cover" />
-      </picture>
+    <div className="relative aspect-video w-full overflow-hidden border border-border bg-[#f6f5f4] shadow-[0_40px_90px_-40px_rgb(22_22_20/0.35)]">
+      <Image src="/videos/areaview-brand-poster.jpg" alt={LABEL} fill sizes="(min-width: 1024px) 58vw, 100vw" loading="eager" fetchPriority="high" className="object-cover" />
       <video
         ref={ref}
         muted
@@ -102,7 +87,6 @@ export function HeroVideo() {
         onPause={() => setPlaying(false)}
         onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
       >
-        <source src="/videos/areaview-brand-vertical.mp4" type="video/mp4" media={PHONE} />
         <source src="/videos/areaview-brand.mp4" type="video/mp4" />
       </video>
       <div className="absolute right-3 bottom-3 flex gap-2">
