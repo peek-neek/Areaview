@@ -9,11 +9,11 @@ import { CENSUS_FIELDS, type CensusFieldId } from "@/lib/report-sections";
 import { CHART, CompareBars, Donut } from "./charts";
 import type { PdfData } from "./data";
 import { date, H2, money, Note, ReportPage, SectionHead } from "./primitives";
-import { C, PAGE, s } from "./theme";
+import { C, PAGE, s, themed } from "./theme";
 
-const tiny = { fontSize: 6.8, color: C.muted, lineHeight: 1.3 } as const;
+const tiny = themed((c) => ({ fontSize: 6.8, color: c.muted, lineHeight: 1.3 }) as const);
 const COL = (PAGE.content - 12) / 2;
-const panel = { width: COL, borderWidth: 1, borderColor: C.line, borderRadius: 6, padding: 10 } as const;
+const panel = themed((c) => ({ width: COL, borderWidth: 1, borderColor: c.line, borderRadius: 6, padding: 10 }) as const);
 
 function census(id: CensusFieldId, v: number | null | undefined) {
   if (v == null) return "—";

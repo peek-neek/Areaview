@@ -20,7 +20,7 @@ export function registerFonts() {
 }
 
 /** Warm neutrals and the app's red, used sparingly. */
-export const C = {
+const LIGHT = {
   ink: "#1c1917",
   body: "#44403c",
   muted: "#78716c",
@@ -30,8 +30,96 @@ export const C = {
   accent: "#c4161c",
   good: "#16a34a",
   warn: "#d97706",
+  /** Text and rings on a coloured fill: white in both themes. */
   white: "#ffffff",
-} as const;
+  /** The page and cards. */
+  surface: "#ffffff",
+  /** The home's marker on the maps: dark in both themes, white-ringed. */
+  pin: "#1c1917",
+  /** Chart neutrals: the comparison bar, bar tracks, grid lines. */
+  compare: "#c9c5c1",
+  track: "#eeecea",
+  grid: "#e7e5e4",
+};
+
+export type Palette = typeof LIGHT;
+
+/** The same roles for a dark PDF: light text on warm near-black. */
+const DARK: Palette = {
+  ink: "#f5f5f4",
+  body: "#d6d3d1",
+  muted: "#a8a29e",
+  faint: "#78716c",
+  line: "#3a3633",
+  wash: "#292524",
+  accent: "#ef4444",
+  good: "#22c55e",
+  warn: "#f59e0b",
+  white: "#ffffff",
+  surface: "#1c1917",
+  pin: "#1c1917",
+  compare: "#57534e",
+  track: "#34302d",
+  grid: "#3a3633",
+};
+
+export type PdfTheme = "light" | "dark";
+
+/*
+ * Light or dark PDF. Route handlers can't use React context (see
+ * renderReportPdf), so the theme is module state: `C`, `s` and every other
+ * `themed` value read the current theme's variant. `withPdfTheme` sets it
+ * around a render, letting renders of the same theme run side by side and
+ * holding a render of the other theme until they finish, so a page never
+ * mixes the two.
+ */
+let current: PdfTheme = "light";
+let active = 0;
+const waiting: { theme: PdfTheme; resolve: () => void }[] = [];
+
+export async function withPdfTheme<T>(theme: PdfTheme, render: () => Promise<T>) {
+  // Queue behind anyone already waiting, so neither theme can starve.
+  if (waiting.length === 0 && (active === 0 || current === theme)) {
+    current = theme;
+    active++;
+  } else {
+    await new Promise<void>((resolve) => waiting.push({ theme, resolve }));
+  }
+  try {
+    return await render();
+  } finally {
+    active--;
+    if (active === 0 && waiting.length > 0) {
+      // Switch to the first waiter's theme and let everyone waiting for it in.
+      current = waiting[0]!.theme;
+      for (let i = 0; i < waiting.length; ) {
+        if (waiting[i]!.theme === current) {
+          active++;
+          waiting.splice(i, 1)[0]!.resolve();
+        } else i++;
+      }
+    }
+  }
+}
+
+/**
+ * A value with a light and a dark variant (both made once, up front), read
+ * through to the current theme's. For colours, styles and anything else a
+ * module builds from the palette at load time.
+ */
+export function themed<T extends object>(make: (c: Palette) => T): T {
+  const variants = { light: make(LIGHT), dark: make(DARK) };
+  return new Proxy(variants.light, {
+    get: (_, key) => Reflect.get(variants[current], key),
+    has: (_, key) => Reflect.has(variants[current], key),
+    ownKeys: () => Reflect.ownKeys(variants[current]),
+    getOwnPropertyDescriptor: (_, key) =>
+      Reflect.getOwnPropertyDescriptor(variants[current], key),
+  });
+}
+
+/** The palette of the PDF being rendered. */
+export const C = themed((c) => c);
 
 /** US Letter, the Ontario standard. */
 export const PAGE = {
@@ -43,12 +131,14 @@ export const PAGE = {
   content: 524,
 };
 
-export const s = StyleSheet.create({
+export const s = themed((C) =>
+  StyleSheet.create({
   page: {
     fontFamily: "Inter",
     fontSize: 9,
     lineHeight: 1.45,
     color: C.body,
+    backgroundColor: C.surface,
     paddingTop: PAGE.top,
     paddingBottom: PAGE.bottom,
     paddingHorizontal: PAGE.margin,
@@ -109,4 +199,5 @@ export const s = StyleSheet.create({
     padding: 10,
   },
   row: { flexDirection: "row" },
-});
+  }),
+);

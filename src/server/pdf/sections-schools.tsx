@@ -29,9 +29,9 @@ import {
   TimesLegend,
 } from "./primitives";
 import { MapFrame } from "./sections-location";
-import { C, PAGE, s } from "./theme";
+import { C, PAGE, s, themed } from "./theme";
 
-const tiny = { fontSize: 6.8, color: C.muted, lineHeight: 1.3 } as const;
+const tiny = themed((c) => ({ fontSize: 6.8, color: c.muted, lineHeight: 1.3 }) as const);
 const MAP_W = PAGE.content - 150 - 10 - 2;
 const PHOTO = 58;
 
@@ -202,7 +202,7 @@ export function SchoolsPage({ d, images, n }: { d: PdfData; images: PdfImages; n
             <MapFrame map={map} height={MAP_W * (244 / 640)} />
             <View style={[s.row, { flexWrap: "wrap", columnGap: 8, rowGap: 2, paddingHorizontal: 7, paddingVertical: 5 }]}>
               <View style={[s.row, { alignItems: "center", gap: 3 }]}>
-                <View style={{ width: 7, height: 7, backgroundColor: C.ink }} />
+                <View style={{ width: 7, height: 7, backgroundColor: C.pin, borderWidth: 0.75, borderColor: C.white }} />
                 <Text style={tiny}>The home</Text>
               </View>
               {systemsShown.map((sys) => (

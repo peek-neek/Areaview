@@ -127,7 +127,7 @@ export function MapFrame({
       <View
         style={[
           square(map.home.x, map.home.y, homeSize),
-          { backgroundColor: C.ink, borderWidth: homeSize > HOME_PIN ? 2 : 1.5 },
+          { backgroundColor: C.pin, borderWidth: homeSize > HOME_PIN ? 2 : 1.5 },
         ]}
       >
         {/* Areaview's mark: red pin, white house (on the ink square). */}

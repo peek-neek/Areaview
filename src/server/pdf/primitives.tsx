@@ -414,7 +414,7 @@ export function SectionHead({
   return (
     <View id={id} style={{ marginBottom: 12 }}>
       <Text
-        style={{ position: "absolute", fontSize: 1, color: C.white }}
+        style={{ position: "absolute", fontSize: 1, color: C.surface }}
         render={({ pageNumber }) => {
           record?.(id, pageNumber);
           return " ";
@@ -519,7 +519,7 @@ export function H2({
     >
       {id && title && nav?.toc !== false ? (
         <Text
-          style={{ position: "absolute", fontSize: 1, color: C.white }}
+          style={{ position: "absolute", fontSize: 1, color: C.surface }}
           render={({ pageNumber }) => {
             nav?.record?.(nav.section, id, title, pageNumber);
             return " ";
@@ -628,7 +628,7 @@ export function Checklist({
               marginTop: 1.5,
               borderWidth: 0.9,
               borderColor: C.muted,
-              backgroundColor: C.white,
+              backgroundColor: C.surface,
             }}
           >
             <Checkbox
@@ -779,7 +779,7 @@ export function Card({
           borderColor: C.line,
           borderRadius: 6,
           overflow: "hidden",
-          backgroundColor: C.white,
+          backgroundColor: C.surface,
           padding: 10,
         },
         accent ? { borderLeftWidth: 3, borderLeftColor: accent } : {},

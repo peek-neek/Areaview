@@ -43,7 +43,7 @@ import {
   SectionHead,
   tint,
 } from "./primitives";
-import { C, s } from "./theme";
+import { C, s, themed } from "./theme";
 
 const nearestOf = <T extends { distanceMeters: number }>(places: T[]) =>
   [...places].sort((a, b) => a.distanceMeters - b.distanceMeters)[0];
@@ -116,7 +116,7 @@ const SECTIONS = [
 type SectionId = (typeof SECTIONS)[number]["id"];
 const TRAVEL = new Set<SectionId>(["amenities", "commute", "schools"]);
 
-const tiny = { fontSize: 6.8, color: C.muted, lineHeight: 1.3 } as const;
+const tiny = themed((c) => ({ fontSize: 6.8, color: c.muted, lineHeight: 1.3 }) as const);
 
 /** A 1–5 value as a rounded bar on a 0–5 track, in the given colour. */
 function RatingBar({

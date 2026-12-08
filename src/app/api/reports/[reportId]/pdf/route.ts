@@ -24,6 +24,8 @@ export async function GET(
   const mode = parseTravelMode(query.get("mode"));
   // ?sections=a,b,c: only those (the download dialog); absent: everything.
   const sections = parsePdfSections(query.get("sections"));
+  // ?theme=dark: dark pages and maps (the agent's app is in dark mode).
+  const theme = query.get("theme") === "dark" ? "dark" : "light";
   if (sections?.size === 0) {
     return new Response("Choose at least one section", { status: 400 });
   }
@@ -33,6 +35,7 @@ export async function GET(
       mode,
       sections,
       await pdfBrand(userId),
+      theme,
     );
     const street = (
       report.property?.formattedAddress ?? report.inputAddress

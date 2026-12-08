@@ -20,9 +20,9 @@ import {
   Sparkbars,
   tint,
 } from "./primitives";
-import { C, s } from "./theme";
+import { C, s, themed } from "./theme";
 
-const tiny = { fontSize: 6.8, color: C.muted, lineHeight: 1.3 } as const;
+const tiny = themed((c) => ({ fontSize: 6.8, color: c.muted, lineHeight: 1.3 }) as const);
 const n0 = (v: number | null | undefined) =>
   v == null ? "—" : v.toLocaleString("en-CA", { maximumFractionDigits: 0 });
 
@@ -33,14 +33,14 @@ const compare = (local: number | null, reference: number | null, region: string)
       ? { text: `${Math.round((1 - local / reference) * 100)}% below ${region}`, good: true }
       : { text: `${Math.round((local / reference - 1) * 100)}% above ${region}`, good: false };
 
-const FLOOD = {
-  inside: { label: "Inside a regulated area", short: "Check", color: C.warn },
-  nearby: { label: "Near a regulated area", short: "Check", color: C.warn },
-  clear: { label: "Not in a regulated area", short: "Clear", color: C.good },
-  unknown: { label: "Not checked", short: "—", color: C.muted },
-} as const;
+const FLOOD = themed((c) => ({
+  inside: { label: "Inside a regulated area", short: "Check", color: c.warn },
+  nearby: { label: "Near a regulated area", short: "Check", color: c.warn },
+  clear: { label: "Not in a regulated area", short: "Clear", color: c.good },
+  unknown: { label: "Not checked", short: "—", color: c.muted },
+}) as const);
 
-const panel = { borderWidth: 1, borderColor: C.line, borderRadius: 6, padding: 10 } as const;
+const panel = themed((c) => ({ borderWidth: 1, borderColor: c.line, borderRadius: 6, padding: 10 }) as const);
 
 /** A headline tile: label, big value, a line under it. */
 function Tile({ label, value, sub, color = C.ink }: { label: string; value: string; sub?: string; color?: string }) {
@@ -94,7 +94,8 @@ function Distance({
                 borderRadius: 5,
                 backgroundColor: "#7c3aed",
                 borderWidth: 1.5,
-                borderColor: C.white,
+                // A ring in the page colour.
+                borderColor: C.surface,
               }}
             />
           ) : null}

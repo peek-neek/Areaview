@@ -6,18 +6,18 @@ import { Circle, Line, Path, Polyline, Svg, Text, View } from "@react-pdf/render
 import type { Style } from "@react-pdf/stylesheet";
 import type { ReactNode } from "react";
 import { scoreColor } from "./primitives";
-import { C, s } from "./theme";
+import { C, s, themed } from "./theme";
 
 /**
  * Chart colours. `focus` is this property or area, `compare` the city,
  * province or Canada beside it. `series` is the fixed categorical order
  * (validated for colour-blind separation); assign it in order, never cycled.
  */
-export const CHART = {
+export const CHART = themed((c) => ({
   focus: "#257de0",
-  compare: "#c9c5c1",
-  track: "#eeecea",
-  grid: "#e7e5e4",
+  compare: c.compare,
+  track: c.track,
+  grid: c.grid,
   series: [
     "#257de0",
     "#f47230",
@@ -28,11 +28,11 @@ export const CHART = {
     "#6a4ce2",
     "#ec4647",
   ],
-} as const;
+}) as const);
 
-const label = { fontSize: 7.5, color: C.body, lineHeight: 1.25 } as const;
-const value = { fontSize: 7.5, fontWeight: 600, color: C.ink, lineHeight: 1.25 } as const;
-const axis = { fontSize: 6.5, color: C.muted, lineHeight: 1.2 } as const;
+const label = themed((c) => ({ fontSize: 7.5, color: c.body, lineHeight: 1.25 }) as const);
+const value = themed((c) => ({ fontSize: 7.5, fontWeight: 600, color: c.ink, lineHeight: 1.25 }) as const);
+const axis = themed((c) => ({ fontSize: 6.5, color: c.muted, lineHeight: 1.2 }) as const);
 
 /** Swatch + name, one per series. Always shown for two or more series. */
 export function ChartLegend({
@@ -522,7 +522,7 @@ function TrendPlot({
           );
         })}
         {lead && lastIdx >= 0 ? (
-          <Circle cx={x(lastIdx)} cy={y(lead.values[lastIdx]!)} r={3.2} fill={lead.color} stroke={C.white} strokeWidth={1.4} />
+          <Circle cx={x(lastIdx)} cy={y(lead.values[lastIdx]!)} r={3.2} fill={lead.color} stroke={C.surface} strokeWidth={1.4} />
         ) : null}
       </Svg>
       {ticks.map((t) => (

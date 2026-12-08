@@ -13,15 +13,18 @@ import {
   LayoutDashboardIcon,
   type LucideIcon,
   MegaphoneIcon,
+  MoonIcon,
   PresentationIcon,
   RouteIcon,
   SendIcon,
   ShieldCheckIcon,
   StoreIcon,
+  SunIcon,
   TrendingUpIcon,
   UsersIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useTheme } from "next-themes";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTravelMode } from "@/components/globals/travel-mode";
 import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
@@ -46,7 +49,11 @@ import {
   PDF_SECTIONS,
   type PdfSectionId,
 } from "@/lib/pdf-sections";
-import { SegmentedTabsList, ToggleTiles } from "@/components/globals/option-tiles";
+import {
+  SegmentedChoice,
+  SegmentedTabsList,
+  ToggleTiles,
+} from "@/components/globals/option-tiles";
 import { SECTION_ACCENT } from "./section-theme";
 
 /** Each PDF section's icon and colour: the same ones its tab uses. */
@@ -66,6 +73,13 @@ const SECTION_LOOK: Record<PdfSectionId, { icon: LucideIcon; accent: string }> =
   playbook: { icon: PresentationIcon, accent: SECTION_ACCENT.playbook },
   details: { icon: HouseIcon, accent: "#475569" },
 };
+
+/** The PDF's colours: light pages, or dark ones (maps too). */
+const PDF_THEMES = [
+  { id: "light", label: "Light", icon: SunIcon },
+  { id: "dark", label: "Dark", icon: MoonIcon },
+] as const;
+type PdfTheme = (typeof PDF_THEMES)[number]["id"];
 
 const SECTION_TILES = PDF_SECTIONS.map((s) => ({ id: s.id, label: s.label, ...SECTION_LOOK[s.id] }));
 
@@ -140,6 +154,10 @@ export function DownloadPdfButton({
   const [tab, setTab] = useState<"report" | "agent">("report");
   const brand = useBrandingDraft();
   const [excluded, setExcluded] = useState<Set<PdfSectionId>>(new Set());
+  // Starts as the app's theme each time the dialog opens: dark mode, dark PDF.
+  const { resolvedTheme } = useTheme();
+  const [pdfTheme, setPdfTheme] = useState<PdfTheme>("light");
+  const themeLabelId = useId();
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
   const [progress, setProgress] = useState(0);
   const ticker = useRef<ReturnType<typeof setInterval>>(undefined);
@@ -150,6 +168,7 @@ export function DownloadPdfButton({
   const openDialog = () => {
     // Read on open (not during render): storage only exists in the browser.
     setExcluded(readExcluded());
+    setPdfTheme(resolvedTheme === "dark" ? "dark" : "light");
     brand.reset();
     void brand.query.refetch();
     setTab("report");
@@ -182,6 +201,7 @@ export function DownloadPdfButton({
 
     try {
       const query = new URLSearchParams({ mode });
+      if (pdfTheme === "dark") query.set("theme", "dark");
       // Everything ticked: no filter, so new sections are never dropped.
       if (excluded.size > 0) {
         query.set("sections", included.map((s) => s.id).join(","));
@@ -303,6 +323,20 @@ export function DownloadPdfButton({
                 }}
                 className="grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3"
               />
+
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                <span id={themeLabelId} className="text-sm font-medium">
+                  PDF colours
+                </span>
+                <SegmentedChoice
+                  labelledBy={themeLabelId}
+                  size="sm"
+                  options={PDF_THEMES}
+                  value={pdfTheme}
+                  onChange={setPdfTheme}
+                  className="w-full sm:w-56"
+                />
+              </div>
 
               <div className="flex items-center gap-1 text-xs text-foreground/60">
                 <span className="mr-auto">

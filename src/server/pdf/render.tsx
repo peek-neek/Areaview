@@ -49,7 +49,7 @@ import { NeighbourhoodPage } from "./sections-neighbourhood";
 import { SafetyPage } from "./sections-safety";
 import { SchoolsPage } from "./sections-schools";
 import type { PdfBrand } from "./primitives";
-import { registerFonts } from "./theme";
+import { type PdfTheme, registerFonts, withPdfTheme } from "./theme";
 
 async function toImage(res: Response | null): Promise<PdfImage | undefined> {
   if (!res?.ok) return undefined;
@@ -107,6 +107,7 @@ function placePhoto(name: string) {
 async function loadImages(
   d: PdfData,
   include: (id: PdfSectionId) => boolean,
+  theme: PdfTheme,
 ): Promise<PdfImages> {
   const { report } = d;
   const lat = report.property?.latitude;
@@ -158,7 +159,7 @@ async function loadImages(
     Promise.all(
       maps.map(async (m) => {
         // Same shape as the PDF frame; the pins are drawn in the PDF.
-        const layout = pdfMapLayout(report, m);
+        const layout = pdfMapLayout(report, m, theme === "dark");
         if (!layout) return undefined;
         const { url, ...rest } = layout;
         const image = await fetch(url, { cache: "no-store" })
@@ -339,14 +340,26 @@ export async function renderReportPdf(
   copyMode: TravelMode,
   sections: ReadonlySet<PdfSectionId> | null = null,
   brand: PdfBrand = { kind: "areaview" },
+  /** Dark pages (the agent downloaded it in dark mode); maps too. */
+  theme: PdfTheme = "light",
 ) {
   registerFonts();
   const include = (id: PdfSectionId) => !sections || sections.has(id);
   // Every page's footer reads the brand from the data (no React context:
   // route handlers run where createContext isn't available).
   const d = { ...pdfData(report, copyMode), brand };
-  const images = await loadImages(d, include);
+  // Fetching (photos, maps) runs freely; only the layout passes below hold
+  // the theme (see withPdfTheme).
+  const images = await loadImages(d, include, theme);
+  return withPdfTheme(theme, () => layOut(d, include, images));
+}
 
+/** The PDF's layout passes, in the current theme (see renderReportPdf). */
+async function layOut(
+  d: PdfData,
+  include: (id: PdfSectionId) => boolean,
+  images: PdfImages,
+) {
   const document = (
     dd: PdfData,
     pages: Record<string, number>,

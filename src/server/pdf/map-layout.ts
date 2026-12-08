@@ -161,7 +161,12 @@ function places(report: ReportForMap, map: PdfMapName): Place[] | null {
  * pin fit with room to spare) and where to draw each pin. Null when there's
  * nothing to show or Maps isn't configured.
  */
-export function pdfMapLayout(report: ReportForMap, map: PdfMapName): PdfMapLayout | null {
+export function pdfMapLayout(
+  report: ReportForMap,
+  map: PdfMapName,
+  /** A dark PDF gets a dark base map. */
+  dark = false,
+): PdfMapLayout | null {
   const lat = report.property?.latitude;
   const lng = report.property?.longitude;
   if (lat == null || lng == null) return null;
@@ -192,7 +197,7 @@ export function pdfMapLayout(report: ReportForMap, map: PdfMapName): PdfMapLayou
     y: ((y - cy) * world + height / 2) / height,
   });
 
-  const url = baseMapUrl({ center: { lat: unmy(cy), lng: ((cx * 360) - 180) }, zoom, width, height });
+  const url = baseMapUrl({ center: { lat: unmy(cy), lng: ((cx * 360) - 180) }, zoom, width, height, dark });
   if (!url) return null;
   return {
     url,
