@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { Composition, Folder } from "remotion";
+import { Composition, Folder, Still } from "remotion";
 import { ChatFilm, SCENE_COMPONENTS as CHAT_SCENES } from "./chat/film";
 import * as chat from "./chat/timeline";
 import { CompareFilm, SCENE_COMPONENTS as COMPARE_SCENES } from "./compare/film";
@@ -8,6 +8,7 @@ import { SCENE_COMPONENTS as SHARE_SCENES, ShareFilm } from "./share/film";
 import * as share from "./share/timeline";
 import { BrandFilm, SCENE_COMPONENTS as BRAND_SHOTS } from "./brand/film";
 import * as brand from "./brand/timeline";
+import { Thumbnail, type ThumbnailProps } from "./brand/thumbnail";
 import { FPS, HEIGHT, WIDTH, type TimelineScene } from "./timeline";
 
 // Studio/CLI entry for the single-feature films (they share
@@ -33,6 +34,10 @@ export function FeaturesRoot() {
           ))}
         </Folder>
       ))}
+      {/* YouTube thumbnail for the launch video: --props='{"variant":"b"}' for the other one. */}
+      <Folder name="youtube">
+        <Still id="AreaviewThumbnail" component={Thumbnail} width={1280} height={720} defaultProps={{ variant: "a" } satisfies ThumbnailProps} />
+      </Folder>
     </>
   );
 }

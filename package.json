@@ -31,6 +31,8 @@
     "launch:studio": "remotion studio src/video/launch/index.ts --public-dir launch-video/public",
     "launch:render": "remotion render src/video/launch/index.ts AreaviewLaunch launch-video/out/areaview-launch-raw.mp4 --public-dir launch-video/public --crf=16 && npm run launch:master",
     "launch:master": "remotion ffmpeg -y -loglevel error -i launch-video/out/areaview-launch-raw.mp4 -c:v copy -af loudnorm=I=-14:TP=-1:LRA=11 -ar 48000 -c:a aac -b:a 256k -movflags +faststart launch-video/out/areaview-launch.mp4",
+    "launch:captions": "tsx scripts/launch-video/captions.mts",
+    "launch:thumbnail": "remotion still src/video/features/index.ts AreaviewThumbnail launch-video/out/youtube/thumbnail-a.png --public-dir launch-video/public && remotion still src/video/features/index.ts AreaviewThumbnail launch-video/out/youtube/thumbnail-b.png --public-dir launch-video/public --props={\\\"variant\\\":\\\"b\\\"}",
     "howto:voiceover": "tsx scripts/howto-video/voiceover.mts",
     "howto:music": "tsx scripts/howto-video/music.mts",
     "howto:studio": "remotion studio src/video/howto/index.ts --public-dir launch-video/public",
