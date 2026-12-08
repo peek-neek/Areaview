@@ -2,7 +2,7 @@ import { MapPinnedIcon } from "lucide-react";
 import { IconTile } from "@/components/globals/report/icon-tile";
 import { SECTION_ACCENT } from "@/components/globals/report/section-theme";
 import { AddressSearch } from "@/components/globals/homepage/address-search";
-import { HeroVisual } from "./hero-visual";
+import { HeroVideo } from "./hero-video";
 
 // No entrance animation: it starts hidden in the server HTML, so the
 // headline showed as a blank space first. Above the fold, it just renders.
@@ -49,8 +49,9 @@ export function Hero() {
         </p>
       </div>
 
+      {/* The brand film: 16:9 from tablets up, 9:16 on phones. */}
       <div className="lg:col-span-7">
-        <HeroVisual />
+        <HeroVideo />
       </div>
     </section>
   );
