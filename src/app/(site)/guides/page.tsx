@@ -7,7 +7,7 @@ import { JsonLd } from "@/components/globals/landing/json-ld";
 
 const title = "Guides for Canadian Real Estate Agents and Buyers";
 const description =
-  "Plain answers on closing costs, land transfer tax and affordability in every province, plus how to write compliant listing copy and what to put in a neighbourhood report.";
+  "Plain answers on closing costs, land transfer tax and affordability in every province, plus how to write compliant listing copy and what to put in a neighbourhood analysis.";
 
 export const metadata: Metadata = {
   title: { absolute: `${title} | ${site.name}` },

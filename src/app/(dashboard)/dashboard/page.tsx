@@ -6,6 +6,7 @@ import {
 } from "@/components/globals/dashboard/billing-panel";
 import { AddressSearch } from "@/components/globals/homepage/address-search";
 import { FlashToast } from "@/components/globals/flash-toast";
+import { RotatingGreeting } from "@/components/globals/dashboard/rotating-greeting";
 import { legal } from "@/components/globals/homepage/content";
 
 export const metadata: Metadata = {
@@ -22,9 +23,7 @@ export default function DashboardPage({
       {/* No entrance animation: it started hidden in the server HTML, so the
           heading and search showed as a blank space, then slid in. */}
       <div className="w-full max-w-2xl">
-        <h1 className="text-center text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-          Hey, beauty day to sell, eh?
-        </h1>
+        <RotatingGreeting className="text-center text-3xl font-semibold tracking-tight text-balance sm:text-4xl" />
         {/* <motion.p
           variants={fadeIn}
           className="mt-3 text-center text-foreground/65 text-pretty"
@@ -54,7 +53,7 @@ const CHECKOUT_TOASTS = {
   success: {
     type: "success",
     title: "Payment received",
-    description: "Thanks! Your plan is active in a few seconds. Your next report is a search away.",
+    description: "Thanks! Your plan is active in a few seconds. Your next analysis is a search away.",
   },
   canceled: {
     type: "info",

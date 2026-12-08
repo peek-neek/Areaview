@@ -115,7 +115,7 @@ export function LockedTabPanel({ tab, label }: { tab: string; label: string }) {
           {requestUnlock && (
             <Button onClick={requestUnlock} className="mt-1 h-10 px-4">
               <LockOpenIcon data-icon="inline-start" aria-hidden />
-              Unlock the full report
+              Unlock the full analysis
             </Button>
           )}
           <p className="text-xs text-foreground/55">{REASSURANCE}</p>
@@ -177,7 +177,7 @@ export function UnlockBanner({
       {requestUnlock && (
         <Button onClick={requestUnlock} className="relative h-10 shrink-0 px-4">
           <LockOpenIcon data-icon="inline-start" aria-hidden />
-          Unlock the full report
+          Unlock the full analysis
         </Button>
       )}
     </Card>

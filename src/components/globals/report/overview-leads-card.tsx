@@ -120,7 +120,7 @@ export function OverviewLeadsCard({
                 <LockIcon />
               </ItemMedia>
               <ItemContent>
-                <ItemTitle>Get leads from this report</ItemTitle>
+                <ItemTitle>Get leads from this analysis</ItemTitle>
                 <ItemDescription>
                   On Pro, people who open your share link confirm their email or
                   phone to get the PDF, and their details show up here.
@@ -132,7 +132,7 @@ export function OverviewLeadsCard({
             </Item>
           ) : data.leads.length === 0 ? (
             <Muted>
-              No leads yet. Share this report on your listing page or an
+              No leads yet. Share this analysis on your listing page or an
               open-house QR code: anyone who asks for the PDF shows up here.
             </Muted>
           ) : (

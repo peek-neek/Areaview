@@ -758,7 +758,7 @@ export function FinancePage({ d, n }: { d: PdfData; n: number }) {
           {pct(commTotal)} total.{" "}
           {usingSaved
             ? "Change them in the app's Calculators tab; the PDF follows."
-            : "Change any of these in the app's Calculators tab: they save to the report and appear here."}
+            : "Change any of these in the app's Calculators tab: they save to the analysis and appear here."}
         </Text>
       </View>
 

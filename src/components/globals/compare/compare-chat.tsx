@@ -120,11 +120,11 @@ export function CompareChat({ comparisonId }: { comparisonId: string }) {
       intro={{
         title: `Ask about ${street.a} and ${street.b}`,
         description:
-          "Answers compare both reports side by side, with Google Maps and the web for anything else. This chat covers these two homes only. Times follow your walk / car setting.",
+          "Answers compare both analyses side by side, with Google Maps and the web for anything else. This chat covers these two homes only. Times follow your walk / car setting.",
         suggestions: SUGGESTIONS,
       }}
       placeholder={`Ask about ${street.a} or ${street.b}…`}
-      hint="Uses both reports, Google Maps and the web · check before sharing"
+      hint="Uses both analyses, Google Maps and the web · check before sharing"
       onNewChat={startNewChat}
       startingNewChat={starting}
     />

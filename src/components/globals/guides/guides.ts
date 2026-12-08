@@ -301,7 +301,7 @@ export const GUIDES: Guide[] = [
       {
         id: "describe-places",
         heading: "Describe places, not people",
-        body: "The safest and most persuasive copy sticks to facts a buyer can check: distances, travel times, room sizes, the year of an update. That's also how [Areaview reports](/) write listing copy: every address gets copy built from measured facts about the home and the area, with phrases like the ones above flagged and a specific alternative suggested. The agent always reviews and owns the final wording.",
+        body: "The safest and most persuasive copy sticks to facts a buyer can check: distances, travel times, room sizes, the year of an update. That's also how [Areaview analyses](/) write listing copy: every address gets copy built from measured facts about the home and the area, with phrases like the ones above flagged and a specific alternative suggested. The agent always reviews and owns the final wording.",
       },
     ],
     faqs: [
@@ -320,19 +320,19 @@ export const GUIDES: Guide[] = [
     ],
     related: [
       { href: "/for/listing-agents", label: "Areaview for listing agents" },
-      { href: "/#compliance", label: "How report copy stays compliant" },
-      { href: "/guides/neighbourhood-report-for-buyers", label: "What to put in a neighbourhood report" },
+      { href: "/#compliance", label: "How analysis copy stays compliant" },
+      { href: "/guides/neighbourhood-report-for-buyers", label: "What to put in a neighbourhood analysis" },
     ],
   },
 
   {
     slug: "neighbourhood-report-for-buyers",
-    label: "What to put in a neighbourhood report",
-    metaTitle: "What to Put in a Neighbourhood Report for Buyers",
+    label: "What to put in a neighbourhood analysis",
+    metaTitle: "What to Put in a Neighbourhood Analysis for Buyers",
     metaDescription:
       "The neighbourhood research buyers ask about, and how to present it: errands, transit and commute times, schools, crime against the province, flood and noise, future projects and what the home costs to own.",
-    h1: "What to put in a neighbourhood report for buyers",
-    lede: "Buyers want to know what living at the address is like day to day, what could go wrong, and what it will cost. A good report answers each with a measured fact and its source, and leaves out anything about who lives there.",
+    h1: "What to put in a neighbourhood analysis for buyers",
+    lede: "Buyers want to know what living at the address is like day to day, what could go wrong, and what it will cost. A good analysis answers each with a measured fact and its source, and leaves out anything about who lives there.",
     updated: UPDATED,
     readMinutes: 6,
     sections: [
@@ -368,7 +368,7 @@ export const GUIDES: Guide[] = [
       {
         id: "leave-out",
         heading: "What to leave out",
-        body: "Census facts about residents (age, ethnicity, religion, family makeup) don't belong in a report for clients: describing who lives in an area runs into the same human rights rules as listing copy. Stick to places and measurements. And don't present a ranking or a guarantee the data can't support. See [how to write a compliant listing description](/guides/real-estate-listing-description).",
+        body: "Census facts about residents (age, ethnicity, religion, family makeup) don't belong in an analysis for clients: describing who lives in an area runs into the same human rights rules as listing copy. Stick to places and measurements. And don't present a ranking or a guarantee the data can't support. See [how to write a compliant listing description](/guides/real-estate-listing-description).",
       },
       {
         id: "make-it",
@@ -378,7 +378,7 @@ export const GUIDES: Guide[] = [
     ],
     faqs: [
       {
-        q: "Should a neighbourhood report include demographics?",
+        q: "Should a neighbourhood analysis include demographics?",
         a: "No. Facts about who lives in an area can breach human rights law when used to market housing. Describe places, distances and services instead.",
       },
       {

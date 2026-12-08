@@ -7,15 +7,23 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { TRPCClientError } from "@trpc/client";
 import {
   AlertCircleIcon,
-  ArrowLeftRightIcon,
+  ArrowUpDownIcon,
   ArrowUpIcon,
+  FileTextIcon,
   MapPinIcon,
   MapPinnedIcon,
   XIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { cn } from "cn";
-import { type RefObject, useEffect, useId, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { flushSync } from "react-dom";
 import type {
   AddressCandidate,
@@ -29,6 +37,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Item,
@@ -69,7 +78,7 @@ import {
 const modes = [
   {
     id: "single",
-    label: "Single address",
+    label: "Single",
     placeholder: "Enter a property address",
   },
   {
@@ -85,6 +94,24 @@ const modes = [
 ] as const;
 
 type Mode = (typeof modes)[number]["id"];
+
+/**
+ * Keeps the browser's own address autofill (and password managers) out of
+ * the address boxes, so only our Google suggestions show. Chrome ignores
+ * autocomplete="off" on address-like fields but never autofills a search
+ * input.
+ */
+const NO_AUTOFILL = {
+  type: "search",
+  autoComplete: "off",
+  "data-1p-ignore": true,
+  "data-lpignore": "true",
+  "data-form-type": "other",
+} as const;
+
+/** The address inputs; a search input's own clear button is hidden. */
+const ADDRESS_INPUT_CLASS =
+  "h-14 text-base placeholder:text-foreground/50 sm:h-16 md:text-base [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none";
 
 type AddressSearchProps = {
   className?: string;
@@ -145,10 +172,21 @@ export function AddressSearch({ className }: AddressSearchProps) {
     refetchOnMount: "always",
     retry: false,
   });
+  // The agent's own reports, to compare as they are (no new report, no
+  // charge). Loaded once compare mode opens.
+  const { data: reportList } = useQuery({
+    ...trpc.report.list.queryOptions(),
+    enabled: Boolean(isSignedIn) && mode === "compare",
+  });
+  const existing = isSignedIn ? toReportOptions(reportList) : null;
   const [gate, setGate] = useState<Gate | null>(null);
+  // Comparing two existing reports makes no new report, so it never needs
+  // an allowance.
+  const needsAllowance =
+    mode === "single" || !first.reportId || !second.reportId;
   // Nothing left (plan or free Basic report): the button dims, and
   // submitting explains the options.
-  const outOfReports = billing?.blocked === true;
+  const outOfReports = billing?.blocked === true && needsAllowance;
   // Back from Stripe Checkout: put the address they'd typed back in the box.
   // Read after mount (sessionStorage doesn't exist during server rendering,
   // so a lazy initial state would mismatch on hydration).
@@ -221,10 +259,10 @@ export function AddressSearch({ className }: AddressSearchProps) {
         checking
           ? "Checking address…"
           : submitting
-            ? "Creating report…"
+            ? "Creating analysis…"
             : outOfReports
-              ? "No reports left: see your options"
-              : "Generate report"
+              ? "No analyses left: see your options"
+              : "Generate analysis"
       }
       aria-disabled={busy || outOfReports}
       className={cn(
@@ -251,7 +289,7 @@ export function AddressSearch({ className }: AddressSearchProps) {
         action={mode === "compare" ? "/compare/new" : "/reports/new"}
         method="get"
         role="search"
-        aria-label="Generate a property report"
+        aria-label="Generate a property analysis"
         aria-busy={busy}
         onSubmit={(e) => {
           // One report per submit: ignore repeats while it's being created.
@@ -265,7 +303,7 @@ export function AddressSearch({ className }: AddressSearchProps) {
             return;
           }
           // Plan gates come first, before the (paid) address lookup.
-          if (billing?.blocked) {
+          if (outOfReports) {
             e.preventDefault();
             setOpen(false);
             setGate("limit");
@@ -310,7 +348,7 @@ export function AddressSearch({ className }: AddressSearchProps) {
         }}
       >
         <ToggleGroup
-          aria-label="Report mode"
+          aria-label="Analysis mode"
           spacing={1}
           value={[mode]}
           onValueChange={(value) => {
@@ -323,6 +361,7 @@ export function AddressSearch({ className }: AddressSearchProps) {
                   address,
                   placeId,
                   sessionToken: placeId ? pickedSessionToken : "",
+                  reportId: "",
                 },
                 b,
               ]);
@@ -362,156 +401,177 @@ export function AddressSearch({ className }: AddressSearchProps) {
 
         <div
           ref={anchorRef}
-          className="-mt-px bg-card p-2 shadow-[0_24px_60px_-20px_oklch(0.2_0_0/0.35)] sm:p-2.5"
+          className="-mt-px bg-card shadow-[0_24px_60px_-20px_oklch(0.2_0_0/0.35)]"
         >
-          {mode === "compare" ? (
-            // Two equal address columns with the swap between them and the
-            // submit button in its own column, so neither box loses width to
-            // it. On phones A spans the row; B shares its row with the button.
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto]">
-              {/* A in the usual report fields, B in their compare twins. */}
-              <CompareHiddenFields pick={first} prefix="" />
-              <CompareHiddenFields pick={second} prefix="compare" />
-              <CompareAddressField
-                id={`${id}-compare-first`}
-                className="col-span-2 sm:col-span-1"
-                side="a"
-                label="First property address"
-                placeholder={active.placeholder}
-                value={first.address}
-                onPick={(pick) => {
-                  setShowSame(false);
-                  setCompare(([, b]) => [pick, b]);
-                }}
-                near={coords}
-              />
-              {/* No divider line: the fields are separate filled boxes. */}
-              <div className="relative z-10 col-span-2 flex h-px shrink-0 items-center justify-center sm:col-span-1 sm:h-auto sm:px-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  aria-label="Swap addresses"
-                  onClick={() => {
-                    setCompare(([a, b]) => [b, a]);
-                    setSwaps((n) => n + 1);
-                  }}
-                  // Solid in dark mode too (outline's dark background is
-                  // translucent), so nothing behind it shows through.
-                  className="relative rounded-full bg-card shadow-sm hover:bg-muted dark:bg-card dark:hover:bg-muted"
-                >
-                  <motion.span
-                    animate={{ rotate: swaps * 180 }}
-                    transition={{
-                      type: "spring",
-                      bounce: 0.2,
-                      visualDuration: 0.35,
-                    }}
-                    className="grid place-items-center"
-                  >
-                    <ArrowLeftRightIcon className="rotate-90 sm:rotate-0" />
-                  </motion.span>
-                </Button>
-              </div>
-              <CompareAddressField
-                id={`${id}-compare-second`}
-                side="b"
-                label="Second property address"
-                placeholder="Second property address"
-                value={second.address}
-                onPick={(pick) => {
-                  setShowSame(false);
-                  setCompare(([a]) => [a, pick]);
-                }}
-                near={coords}
-              />
-              <div className="flex items-center pr-2 pl-3">{submitControl}</div>
-            </div>
-          ) : (
-            <Autocomplete.Root<AddressSuggestion>
-              items={suggestions}
-              filter={null}
-              value={address}
-              onValueChange={(value, details) => {
-                setAddress(value);
-                if (details.reason === "item-press") {
-                  const picked = suggestions.find(
-                    (s) => suggestionLabel(s) === value,
-                  );
-                  setPlaceId(picked?.id ?? "");
-                  // Place Details reuses this token to close the billing session.
-                  setPickedSessionToken(sessionToken ?? "");
-                  setSessionToken(undefined);
-                } else {
-                  setPlaceId("");
-                  setPickedSessionToken("");
-                }
-                // Editing the address drops any earlier check or pin.
-                setResolution(null);
-                setPin(null);
-              }}
-              open={suggestionsOpen}
-              onOpenChange={(next) => {
-                setOpen(next);
-                if (next) setSessionToken((t) => t ?? crypto.randomUUID());
-              }}
-              itemToStringValue={suggestionLabel}
-              openOnInputClick
+          <AutoHeight className="p-2 sm:p-2.5">
+            <motion.div
+              key={mode}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
             >
-              <Label htmlFor={`${id}-address`} className="sr-only">
-                Property address
-              </Label>
-              <InputGroup className="h-auto border-0 bg-card has-[[data-slot=input-group-control]:focus-visible]:ring-0">
-                <InputGroupAddon className="pl-4 sm:pl-5">
-                  <MapPinIcon aria-hidden className="size-5 text-primary" />
-                </InputGroupAddon>
-                <Autocomplete.Input
-                  id={`${id}-address`}
-                  name="address"
-                  required
-                  autoComplete="off"
-                  placeholder={active.placeholder}
-                  render={
-                    <InputGroupInput className="h-14 text-base placeholder:text-foreground/50 sm:h-16 md:text-base" />
-                  }
-                />
-                {placeId && (
-                  <input type="hidden" name="placeId" value={placeId} />
-                )}
-                {pin && (
-                  <>
-                    <input
-                      type="hidden"
-                      name="lat"
-                      value={pin.lat.toFixed(6)}
+              {mode === "compare" ? (
+                // A over B on one surface, like a directions box: each address
+                // gets the full width, a dotted rail joins the two chips, and
+                // swap + submit sit on the right. Both lists open under the card.
+                // dark:bg-muted is the same fill the single address box gets.
+                <div className="flex items-stretch dark:bg-muted">
+                  {/* A in the usual report fields, B in their compare twins. */}
+                  <CompareHiddenFields pick={first} prefix="" />
+                  <CompareHiddenFields pick={second} prefix="compare" />
+                  <div className="relative min-w-0 flex-1">
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute top-1/2 left-[27px] h-[33px] -translate-y-1/2 border-l-2 border-dotted border-foreground/25 sm:left-[31px] sm:h-[41px]"
                     />
-                    <input
-                      type="hidden"
-                      name="lng"
-                      value={pin.lng.toFixed(6)}
+                    <CompareAddressField
+                      id={`${id}-compare-first`}
+                      anchorRef={anchorRef}
+                      side="a"
+                      label="First property address"
+                      placeholder={active.placeholder}
+                      value={first.address}
+                      reportId={first.reportId}
+                      otherReportId={second.reportId}
+                      existing={existing}
+                      onPick={(pick) => {
+                        setShowSame(false);
+                        setCompare(([, b]) => [pick, b]);
+                      }}
+                      near={coords}
                     />
-                  </>
-                )}
-                {placeId && pickedSessionToken && (
-                  <input
-                    type="hidden"
-                    name="sessionToken"
-                    value={pickedSessionToken}
-                  />
-                )}
-                <InputGroupAddon align="inline-end" className="pr-2">
-                  {submitControl}
-                </InputGroupAddon>
-              </InputGroup>
+                    <div className="ml-10 h-px bg-border sm:ml-11 dark:bg-foreground/10" />
+                    <CompareAddressField
+                      id={`${id}-compare-second`}
+                      anchorRef={anchorRef}
+                      side="b"
+                      label="Second property address"
+                      placeholder="Second property address"
+                      value={second.address}
+                      reportId={second.reportId}
+                      otherReportId={first.reportId}
+                      existing={existing}
+                      onPick={(pick) => {
+                        setShowSame(false);
+                        setCompare(([a]) => [a, pick]);
+                      }}
+                      near={coords}
+                    />
+                  </div>
+                  <div className="flex items-center gap-1 pr-2 pl-2 sm:gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Swap addresses"
+                      onClick={() => {
+                        setCompare(([a, b]) => [b, a]);
+                        setSwaps((n) => n + 1);
+                      }}
+                      className="rounded-full text-foreground/60 hover:text-foreground"
+                    >
+                      <motion.span
+                        animate={{ rotate: swaps * 180 }}
+                        transition={{
+                          type: "spring",
+                          bounce: 0.2,
+                          visualDuration: 0.35,
+                        }}
+                        className="grid place-items-center"
+                      >
+                        <ArrowUpDownIcon />
+                      </motion.span>
+                    </Button>
+                    {submitControl}
+                  </div>
+                </div>
+              ) : (
+                <Autocomplete.Root<AddressSuggestion>
+                  items={suggestions}
+                  filter={null}
+                  value={address}
+                  onValueChange={(value, details) => {
+                    setAddress(value);
+                    if (details.reason === "item-press") {
+                      const picked = suggestions.find(
+                        (s) => suggestionLabel(s) === value,
+                      );
+                      setPlaceId(picked?.id ?? "");
+                      // Place Details reuses this token to close the billing session.
+                      setPickedSessionToken(sessionToken ?? "");
+                      setSessionToken(undefined);
+                    } else {
+                      setPlaceId("");
+                      setPickedSessionToken("");
+                    }
+                    // Editing the address drops any earlier check or pin.
+                    setResolution(null);
+                    setPin(null);
+                  }}
+                  open={suggestionsOpen}
+                  onOpenChange={(next) => {
+                    setOpen(next);
+                    if (next) setSessionToken((t) => t ?? crypto.randomUUID());
+                  }}
+                  itemToStringValue={suggestionLabel}
+                  openOnInputClick
+                >
+                  <Label htmlFor={`${id}-address`} className="sr-only">
+                    Property address
+                  </Label>
+                  <InputGroup className="h-auto border-0 bg-card has-[[data-slot=input-group-control]:focus-visible]:ring-0">
+                    <InputGroupAddon className="pl-4 sm:pl-5">
+                      <MapPinIcon aria-hidden className="size-5 text-primary" />
+                    </InputGroupAddon>
+                    <Autocomplete.Input
+                      id={`${id}-address`}
+                      name="address"
+                      required
+                      placeholder={active.placeholder}
+                      {...NO_AUTOFILL}
+                      render={
+                        <InputGroupInput className={ADDRESS_INPUT_CLASS} />
+                      }
+                    />
+                    {placeId && (
+                      <input type="hidden" name="placeId" value={placeId} />
+                    )}
+                    {pin && (
+                      <>
+                        <input
+                          type="hidden"
+                          name="lat"
+                          value={pin.lat.toFixed(6)}
+                        />
+                        <input
+                          type="hidden"
+                          name="lng"
+                          value={pin.lng.toFixed(6)}
+                        />
+                      </>
+                    )}
+                    {placeId && pickedSessionToken && (
+                      <input
+                        type="hidden"
+                        name="sessionToken"
+                        value={pickedSessionToken}
+                      />
+                    )}
+                    <InputGroupAddon align="inline-end" className="pr-2">
+                      {submitControl}
+                    </InputGroupAddon>
+                  </InputGroup>
 
-              <SuggestionsPopup
-                anchorRef={anchorRef}
-                suggestions={suggestions}
-                status={status}
-                nearby={Boolean(coords)}
-              />
-            </Autocomplete.Root>
-          )}
+                  <SuggestionsPopup
+                    anchorRef={anchorRef}
+                    suggestions={suggestions}
+                    status={status}
+                    nearby={Boolean(coords)}
+                  />
+                </Autocomplete.Root>
+              )}
+            </motion.div>
+          </AutoHeight>
         </div>
       </form>
 
@@ -580,17 +640,59 @@ export function AddressSearch({ className }: AddressSearchProps) {
   );
 }
 
+/**
+ * Eases its height to fit its content (single ↔ compare), instead of
+ * jumping. Clips only while it moves, so shadows and focus rings show.
+ */
+function AutoHeight({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number | "auto">("auto");
+  const [moving, setMoving] = useState(false);
+  useEffect(() => {
+    const inner = innerRef.current;
+    if (!inner) return;
+    const observer = new ResizeObserver(([entry]) =>
+      setHeight(entry.borderBoxSize[0]?.blockSize ?? inner.offsetHeight),
+    );
+    observer.observe(inner);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <motion.div
+      initial={false}
+      animate={{ height }}
+      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+      onAnimationStart={() => setMoving(true)}
+      onAnimationComplete={() => setMoving(false)}
+      className={moving ? "overflow-hidden" : undefined}
+    >
+      <div ref={innerRef} className={className}>
+        {children}
+      </div>
+    </motion.div>
+  );
+}
+
 /** The address suggestions dropdown, shown under `anchorRef`. */
 function SuggestionsPopup({
   anchorRef,
   suggestions,
   status,
   nearby,
+  toolbar,
 }: {
   anchorRef: RefObject<HTMLDivElement | null>;
   suggestions: AddressSuggestion[];
   status: SuggestionStatus;
   nearby: boolean;
+  /** Above the list (compare mode: the New / Existing switch). */
+  toolbar?: ReactNode;
 }) {
   const heading = {
     idle: `Type at least ${MIN_QUERY_LENGTH} characters to see suggestions`,
@@ -619,6 +721,7 @@ function SuggestionsPopup({
         className="isolate z-50"
       >
         <Autocomplete.Popup className="flex max-h-[calc(var(--available-height)-0.75rem)] w-(--anchor-width) max-w-(--available-width) flex-col overflow-hidden bg-card text-card-foreground transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0">
+          {toolbar}
           <LocationBanner className="mx-2 mt-2 w-auto shrink-0" />
           <p
             aria-live="polite"
@@ -673,8 +776,85 @@ function SuggestionsPopup({
   );
 }
 
-type ComparePick = { address: string; placeId: string; sessionToken: string };
-const EMPTY_PICK: ComparePick = { address: "", placeId: "", sessionToken: "" };
+type ComparePick = {
+  address: string;
+  placeId: string;
+  sessionToken: string;
+  /** Set when the property is one of the agent's existing reports. */
+  reportId: string;
+};
+const EMPTY_PICK: ComparePick = {
+  address: "",
+  placeId: "",
+  sessionToken: "",
+  reportId: "",
+};
+
+/** One of the agent's reports, as a choice in a compare field. */
+type ReportOption = {
+  id: string;
+  /** The custom name, else the street. */
+  title: string;
+  /** The street and town under a custom name, else the town. */
+  subtitle: string;
+  /** The full address: what the field shows and the form sends. */
+  address: string;
+  createdAt: string;
+};
+
+type ReportListItem = {
+  id: string;
+  name: string | null;
+  inputAddress: string;
+  createdAt: Date | string;
+  property: { formattedAddress: string | null; city: string | null } | null;
+};
+
+/** The agent's reports as compare choices, newest first (pins don't matter here). */
+function toReportOptions(list: ReportListItem[] | undefined): ReportOption[] {
+  return (
+    (list ?? [])
+      .map((r) => {
+        const address = r.property?.formattedAddress ?? r.inputAddress;
+        const [street, ...rest] = address.split(",").map((s) => s.trim());
+        const place =
+          r.property?.city ??
+          rest
+            .filter((s) => s !== "Canada")
+            .slice(0, 1)
+            .join(", ");
+        return {
+          id: r.id,
+          title: r.name ?? street,
+          subtitle: r.name
+            ? [street, place].filter(Boolean).join(" · ")
+            : place,
+          address,
+          createdAt: new Date(r.createdAt).toISOString(),
+        };
+      })
+      .sort((x, y) => y.createdAt.localeCompare(x.createdAt))
+      // One per address (the newest): a pick is matched by its address.
+      .filter(
+        (r, i, all) =>
+          all.findIndex(
+            (o) => o.address.toLowerCase() === r.address.toLowerCase(),
+          ) === i,
+      )
+  );
+}
+
+const reportDate = new Intl.DateTimeFormat("en-CA", {
+  month: "short",
+  day: "numeric",
+});
+
+type CompareSource = "new" | "existing";
+type CompareOption = AddressSuggestion | ({ kind: "report" } & ReportOption);
+const isReport = (o: CompareOption): o is { kind: "report" } & ReportOption =>
+  "kind" in o;
+const optionLabel = (o: CompareOption) =>
+  isReport(o) ? o.address : suggestionLabel(o);
 
 /**
  * One property's hidden form fields in compare mode: `address`, `placeId`
@@ -687,7 +867,7 @@ function CompareHiddenFields({
   pick: ComparePick;
   prefix: "" | "compare";
 }) {
-  const name = (field: "address" | "placeId" | "sessionToken") =>
+  const name = (field: "address" | "placeId" | "sessionToken" | "reportId") =>
     prefix ? `${prefix}${field[0].toUpperCase()}${field.slice(1)}` : field;
   return (
     <>
@@ -702,59 +882,148 @@ function CompareHiddenFields({
           value={pick.sessionToken}
         />
       )}
+      {pick.reportId && (
+        <input type="hidden" name={name("reportId")} value={pick.reportId} />
+      )}
     </>
   );
 }
 
-/** One of the two address boxes in compare mode, with its own suggestions. */
+/**
+ * One of the two address boxes in compare mode. When signed in, its list
+ * has two sources, switched at the top: a new address (suggestions; makes a
+ * report) or one of the agent's existing reports (compared as it is, free).
+ */
 function CompareAddressField({
   id,
-  className,
+  anchorRef,
   side,
   label,
   placeholder,
   value,
+  reportId,
+  otherReportId,
+  existing,
   onPick,
   near,
 }: {
   id: string;
-  className?: string;
+  /** The whole compare card: both lists open under it, full width. */
+  anchorRef: RefObject<HTMLDivElement | null>;
   side: Side;
   label: string;
   placeholder: string;
   value: string;
-  /** The typed address, plus the suggestion's place when one was picked. */
+  /** The existing report in this box, if one was picked. */
+  reportId: string;
+  /** The other box's report, left out of this list. */
+  otherReportId: string;
+  /** The agent's reports; null when signed out (no Existing source). */
+  existing: ReportOption[] | null;
+  /** The typed address, plus the suggestion's place or report when picked. */
   onPick: (pick: ComparePick) => void;
   near: Coords | null;
 }) {
-  const anchorRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
+  const [source, setSource] = useState<CompareSource>("new");
   const [sessionToken, setSessionToken] = useState<string>();
+  const fromExisting = source === "existing" && existing !== null;
   const { suggestions, status } = useAddressSuggestions(value, {
     near,
     sessionToken,
-    enabled: open,
+    enabled: open && !fromExisting,
   });
+  // Typing filters the reports; a report already in the box lists them all.
+  const term = reportId ? "" : value.trim().toLowerCase();
+  const reports: CompareOption[] = fromExisting
+    ? existing
+        .filter(
+          (r) =>
+            r.id !== otherReportId &&
+            (!term ||
+              `${r.title} ${r.subtitle} ${r.address}`
+                .toLowerCase()
+                .includes(term)),
+        )
+        .map((r) => ({ kind: "report" as const, ...r }))
+    : [];
+  const items: CompareOption[] = fromExisting ? reports : suggestions;
+
+  const toolbar = existing && (
+    <div className="flex shrink-0 items-center justify-between gap-3 px-3 pt-3">
+      <ToggleGroup
+        aria-label={`Property ${side.toUpperCase()} from`}
+        size="sm"
+        spacing={0}
+        className="bg-muted p-0.5"
+        value={[source]}
+        onValueChange={(next) => {
+          const picked = next[0] as CompareSource | undefined;
+          if (picked) setSource(picked);
+        }}
+      >
+        {(
+          [
+            { value: "new", label: "New address", icon: MapPinIcon },
+            { value: "existing", label: "Existing analysis", icon: FileTextIcon },
+          ] as const
+        ).map(({ value: v, label: text, icon: Icon }) => (
+          <ToggleGroupItem
+            key={v}
+            value={v}
+            // Keep focus (and the list) in the address box.
+            onMouseDown={(e) => e.preventDefault()}
+            className="px-3 text-foreground/65 hover:bg-transparent aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm"
+          >
+            <Icon data-icon="inline-start" />
+            {text}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+      {fromExisting && (
+        <span className="hidden text-xs text-foreground/55 sm:block">
+          Free: no new analysis
+        </span>
+      )}
+    </div>
+  );
 
   return (
-    <div ref={anchorRef} className={cn("min-w-0", className)}>
-      <Autocomplete.Root<AddressSuggestion>
-        items={suggestions}
+    <div className="min-w-0">
+      <Autocomplete.Root<CompareOption>
+        items={items}
         filter={null}
         value={value}
         onValueChange={(next, details) => {
-          if (details.reason === "item-press") {
-            const picked = suggestions.find((s) => suggestionLabel(s) === next);
+          const picked =
+            details.reason === "item-press"
+              ? items.find((o) => optionLabel(o) === next)
+              : undefined;
+          if (picked && isReport(picked)) {
+            onPick({
+              address: picked.address,
+              placeId: "",
+              sessionToken: "",
+              reportId: picked.id,
+            });
+          } else if (picked) {
             // Place Details reuses the token to close the billing session;
             // a pick ends it, and typing again starts a new one.
             onPick({
               address: next,
-              placeId: picked?.id ?? "",
-              sessionToken: picked ? (sessionToken ?? "") : "",
+              placeId: picked.id,
+              sessionToken: sessionToken ?? "",
+              reportId: "",
             });
             setSessionToken(undefined);
           } else {
-            onPick({ address: next, placeId: "", sessionToken: "" });
+            onPick({
+              address: next,
+              placeId: "",
+              sessionToken: "",
+              reportId: "",
+            });
           }
         }}
         open={open}
@@ -762,44 +1031,146 @@ function CompareAddressField({
           setOpen(next);
           if (next) setSessionToken((t) => t ?? crypto.randomUUID());
         }}
-        itemToStringValue={suggestionLabel}
+        itemToStringValue={optionLabel}
         openOnInputClick
       >
         <Label htmlFor={id} className="sr-only">
           {label}
         </Label>
-        <InputGroup className="h-auto border-0 bg-card has-[[data-slot=input-group-control]:focus-visible]:ring-0">
-          {/* Same inset on both sides: each field is its own filled box. */}
+        <InputGroup className="h-auto border-0 bg-transparent shadow-none has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:bg-transparent">
           <InputGroupAddon className="pl-4 sm:pl-5">
-            <SideChip side={side} className="size-6 text-xs" />
+            <SideChip side={side} className="relative size-6 text-xs" />
           </InputGroupAddon>
           <Autocomplete.Input
+            ref={inputRef}
             id={id}
             required
-            autoComplete="off"
             placeholder={placeholder}
-            render={
-              <InputGroupInput
-                className="h-14 text-base placeholder:text-foreground/50 sm:h-16 md:text-base"
-              />
+            {...NO_AUTOFILL}
+            render={<InputGroupInput className={ADDRESS_INPUT_CLASS} />}
+          />
+          {reportId && (
+            <InputGroupAddon align="inline-end" className="pr-3">
+              {/* Hover (or focus) turns the badge into its clear button. */}
+              <Badge
+                variant="outline"
+                render={
+                  <button
+                    type="button"
+                    aria-label="Clear the existing analysis"
+                    onClick={() => {
+                      onPick(EMPTY_PICK);
+                      inputRef.current?.focus();
+                    }}
+                  />
+                }
+                className="group/clear grid cursor-pointer text-foreground/70 hover:border-foreground/30 hover:text-foreground focus-visible:text-foreground"
+              >
+                <span className="col-start-1 row-start-1 inline-flex items-center gap-1 transition-opacity group-hover/clear:opacity-0 group-focus-visible/clear:opacity-0">
+                  <FileTextIcon aria-hidden className="size-3" />
+                  Existing
+                </span>
+                <span
+                  aria-hidden
+                  className="col-start-1 row-start-1 inline-flex items-center justify-center gap-1 opacity-0 transition-opacity group-hover/clear:opacity-100 group-focus-visible/clear:opacity-100"
+                >
+                  <XIcon className="size-3" />
+                  Clear
+                </span>
+              </Badge>
+            </InputGroupAddon>
+          )}
+        </InputGroup>
+        {fromExisting ? (
+          <ReportsPopup
+            anchorRef={anchorRef}
+            toolbar={toolbar}
+            empty={
+              existing.length === 0
+                ? "No analyses yet. Switch to New address to create one."
+                : "No analyses match. Try a street, town or analysis name."
             }
           />
-        </InputGroup>
-        <SuggestionsPopup
-          anchorRef={anchorRef}
-          suggestions={suggestions}
-          status={status}
-          nearby={Boolean(near)}
-        />
+        ) : (
+          <SuggestionsPopup
+            anchorRef={anchorRef}
+            suggestions={suggestions}
+            status={status}
+            nearby={Boolean(near)}
+            toolbar={toolbar}
+          />
+        )}
       </Autocomplete.Root>
     </div>
+  );
+}
+
+/**
+ * A compare field's list of the agent's own reports (the Existing source),
+ * shown under `anchorRef` like the address suggestions.
+ */
+function ReportsPopup({
+  anchorRef,
+  toolbar,
+  empty,
+}: {
+  anchorRef: RefObject<HTMLDivElement | null>;
+  toolbar: ReactNode;
+  empty: string;
+}) {
+  return (
+    <Autocomplete.Portal>
+      <Autocomplete.Positioner
+        anchor={anchorRef}
+        side="bottom"
+        sideOffset={0}
+        collisionAvoidance={{ side: "none" }}
+        className="isolate z-50"
+      >
+        <Autocomplete.Popup className="flex max-h-[min(28rem,calc(var(--available-height)-0.75rem))] w-(--anchor-width) max-w-(--available-width) flex-col overflow-hidden bg-card text-card-foreground transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0">
+          {toolbar}
+          <p className="shrink-0 px-5 pt-3.5 pb-1 text-xs font-medium text-foreground/65">
+            Your analyses
+          </p>
+          <Autocomplete.Empty className="px-5 pt-1 pb-5 text-sm text-foreground/65 empty:hidden">
+            {empty}
+          </Autocomplete.Empty>
+          <Autocomplete.List className="min-h-0 flex-1 scroll-py-2 overflow-y-auto overscroll-contain p-2 pt-1 data-empty:hidden">
+            {(item: CompareOption) =>
+              isReport(item) && (
+                <Autocomplete.Item
+                  key={item.id}
+                  value={item}
+                  className="flex cursor-default items-center gap-3 px-3 py-2 outline-none select-none data-highlighted:bg-muted"
+                >
+                  <span className="grid size-8 shrink-0 place-items-center bg-muted text-foreground/70">
+                    <FileTextIcon aria-hidden className="size-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium sm:text-base">
+                      {item.title}
+                    </span>
+                    <span className="block truncate text-xs text-foreground/65 sm:text-sm">
+                      {item.subtitle}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-xs text-foreground/65 tabular-nums">
+                    {reportDate.format(new Date(item.createdAt))}
+                  </span>
+                </Autocomplete.Item>
+              )
+            }
+          </Autocomplete.List>
+        </Autocomplete.Popup>
+      </Autocomplete.Positioner>
+    </Autocomplete.Portal>
   );
 }
 
 const CHECK_COPY = {
   choose: {
     title: "Did you mean one of these?",
-    body: "Pick the property to create its report.",
+    body: "Pick the property to create its analysis.",
   },
   imprecise: {
     title: "Add a street number",
@@ -807,7 +1178,7 @@ const CHECK_COPY = {
   },
   outside: {
     title: "This address is outside Canada",
-    body: "Reports cover Canadian properties only.",
+    body: "Analyses cover Canadian properties only.",
   },
   none: {
     title: "We couldn't find this address",
@@ -837,7 +1208,7 @@ function AddressCheckPanel({
     outcome === "error"
       ? {
           title: resolution.message,
-          body: "You can create the report anyway; we'll look the address up as it's built.",
+          body: "You can create the analysis anyway; we'll look the address up as it's built.",
         }
       : outcome === "exact"
         ? CHECK_COPY.choose

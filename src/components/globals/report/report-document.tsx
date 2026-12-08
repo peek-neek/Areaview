@@ -197,7 +197,7 @@ export function ReportView({ report }: { report: ReportData }) {
               aria-live="polite"
             >
               <LoaderCircleIcon aria-hidden className="size-4 animate-spin" />
-              Preparing report · {done} of {jobs.length} steps
+              Preparing analysis · {done} of {jobs.length} steps
             </span>
           )}
           <DownloadPdfButton
@@ -217,11 +217,11 @@ export function ReportView({ report }: { report: ReportData }) {
               variant="outline"
               className="h-auto px-3 py-1 text-foreground/70"
             >
-              {modeLabels[report.mode]} report
+              {modeLabels[report.mode]} analysis
             </Badge>
           </div>
           <p className="mt-10 text-sm font-medium text-primary print:mt-8">
-            Property report
+            Property analysis
           </p>
           <h1 className="mt-2 text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl print:text-3xl">
             {report.property?.formattedAddress ?? report.inputAddress}
@@ -233,7 +233,7 @@ export function ReportView({ report }: { report: ReportData }) {
           )}
           <dl className="mt-6 grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
             <div>
-              <dt className="text-foreground/55">Report date</dt>
+              <dt className="text-foreground/55">Analysis date</dt>
               <dd className="mt-0.5 font-medium">
                 {formatNumericDate(report.createdAt)}
               </dd>
@@ -247,7 +247,7 @@ export function ReportView({ report }: { report: ReportData }) {
               </div>
             )}
             <div>
-              <dt className="text-foreground/55">Report ID</dt>
+              <dt className="text-foreground/55">Analysis ID</dt>
               <dd className="mt-0.5 font-medium tabular-nums">
                 {shortId(report.id)}
               </dd>
@@ -489,17 +489,17 @@ export function ReportView({ report }: { report: ReportData }) {
             <li>
               <span className="text-foreground/75">AI-generated:</span>{" "}
               neighbourhood story, marketing kit and playbook, written from the
-              data in this report
+              data in this analysis
               {aiModels.length > 0 && ` by ${aiModels.join(" and ")}`}. Review
               before sharing.
             </li>
             <li>
               <span className="text-foreground/75">Entered by agent:</span>{" "}
-              property details provided by the agent preparing this report.
+              property details provided by the agent preparing this analysis.
             </li>
           </ul>
           <p className="mt-3">
-            This report is for reference only and may contain errors or outdated
+            This analysis is for reference only and may contain errors or outdated
             information. Travel times vary with traffic and schedules. Verify
             important details before relying on them.
           </p>

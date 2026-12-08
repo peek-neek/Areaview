@@ -86,7 +86,7 @@ export async function queueReportGeneration(
     await markFailed(
       reportId,
       kinds,
-      "Couldn't start the report. Try again shortly.",
+      "Couldn't start the analysis. Try again shortly.",
     );
     return null;
   }

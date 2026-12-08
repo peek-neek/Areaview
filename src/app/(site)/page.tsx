@@ -15,10 +15,10 @@ import { Sources } from "@/components/globals/landing/sources";
 // Google shows roughly the first 60 characters of the title and 155 of the
 // description, so the search terms come first; social cards lead with the
 // hook instead.
-const title = "Neighbourhood Reports for Canadian Realtors";
+const title = "Neighbourhood Analysis for Canadian Realtors";
 const description =
-  "Type any Canadian address for a neighbourhood report in minutes: sell / rent score, schools, commute, safety, compliant MLS copy, calculators and a PDF.";
-const socialTitle = "Is this property worth your time? Neighbourhood reports for Canadian realtors";
+  "Type any Canadian address for a neighbourhood analysis in minutes: sell / rent score, schools, commute, safety, compliant MLS copy, calculators and a PDF.";
+const socialTitle = "Is this property worth your time? Neighbourhood analysis for Canadian realtors";
 
 export const metadata: Metadata = {
   title: { absolute: `${title} | ${site.name}` },

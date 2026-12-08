@@ -9,7 +9,7 @@ import { ReportPageSkeleton } from "@/components/globals/report/report-skeletons
 import { HydrateClient, prefetch, trpc } from "@/trpc/server";
 
 export const metadata: Metadata = {
-  title: "Property report",
+  title: "Property analysis",
   robots: { index: false, follow: false },
 };
 
@@ -20,7 +20,7 @@ export default function ReportPage({
     <div className="flex-1 bg-muted/50 px-4 py-6 sm:px-8 sm:py-10 print:bg-transparent print:p-0">
       <QueryBoundary
         fallback={<ReportPageSkeleton />}
-        errorTitle="We couldn't load this report"
+        errorTitle="We couldn't load this analysis"
       >
         <ReportPrefetch params={params} />
       </QueryBoundary>

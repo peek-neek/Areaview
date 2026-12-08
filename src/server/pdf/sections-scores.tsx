@@ -385,7 +385,7 @@ export function OverviewPage({ d, n }: { d: PdfData; n: number }) {
         <View style={{ backgroundColor: C.wash, borderRadius: 6, padding: 14, marginTop: 10 }}>
           <Text style={{ fontSize: 9, fontWeight: 600, color: C.ink }}>Not enough data for the overview yet</Text>
           <Text style={[tiny, { marginTop: 3, fontSize: 7.5 }]}>
-            It fills in once the report’s amenities, commute and schools are ready. Regenerate those sections in
+            It fills in once the amenities, commute and schools sections are ready. Regenerate those sections in
             the app, then download the PDF again.
           </Text>
         </View>

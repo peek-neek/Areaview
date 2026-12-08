@@ -147,7 +147,7 @@ function ShareForm({ reportId }: { reportId: string }) {
     trpc.share.stop.mutationOptions({
       onSuccess: () => {
         notify.success("Sharing stopped", {
-          description: "The old link no longer opens this report.",
+          description: "The old link no longer opens this analysis.",
         });
         return refresh();
       },
@@ -255,7 +255,7 @@ function ShareForm({ reportId }: { reportId: string }) {
         <DialogMedia tone="info">
           <Share2Icon />
         </DialogMedia>
-        <DialogTitle>Share report</DialogTitle>
+        <DialogTitle>Share analysis</DialogTitle>
         <DialogDescription>
           People with the link see the tabs you choose, view only. Marketing,
           Playbook, Video, your private note and chat stay with you.

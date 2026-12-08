@@ -33,6 +33,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { THEMES } from "@/components/globals/mode-toggle";
 import { useReveal } from "@/hooks/use-presence-open";
 import { useSoundsEnabled } from "@/hooks/use-sounds-enabled";
@@ -143,14 +144,24 @@ export function SidebarUser() {
               <CreditCardIcon />
               Billing
             </DropdownMenuItem>
-            {/* Notification sounds: saved in this browser (lib/sounds). */}
+            {/* Notification sounds: saved in this browser (lib/sounds). The
+                row is the toggle; the switch shows its state instead of the
+                usual check. */}
             <DropdownMenuCheckboxItem
               checked={sounds}
               onCheckedChange={(on) => setSoundsEnabled(on)}
               closeOnClick={false}
+              className="pr-2 [&>[data-slot=dropdown-menu-checkbox-item-indicator]]:hidden"
             >
               {sounds ? <Volume2Icon /> : <VolumeXIcon />}
               Sounds
+              <Switch
+                checked={sounds}
+                size="sm"
+                tabIndex={-1}
+                aria-hidden
+                className="pointer-events-none ml-auto"
+              />
             </DropdownMenuCheckboxItem>
             {/* Light / dark / system. */}
             <ThemeSubmenu />

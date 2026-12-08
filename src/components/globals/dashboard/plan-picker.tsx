@@ -151,7 +151,7 @@ export function PlanPicker({ plans }: { plans: PickerPlan[] }) {
 
               <ItemContent className="gap-1.5 border-t pt-3">
                 {[
-                  `${plan.reports} reports a month`,
+                  `${plan.reports} analyses a month`,
                   chatFeature(plan.chat),
                   rewriteFeature(plan.rewritesPerReport),
                 ].map((feature) => (

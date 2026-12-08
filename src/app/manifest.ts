@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: site.name,
     short_name: site.name,
-    description: `${site.tagline}. Branded, data-backed property reports for any Canadian address.`,
+    description: `${site.tagline}. Branded, data-backed property analysis for any Canadian address.`,
     start_url: "/dashboard",
     display: "standalone",
     background_color: AREAVIEW.colors.paper,

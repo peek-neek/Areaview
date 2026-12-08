@@ -2,7 +2,7 @@ import { BASIC_LIMITS, PLAN_LIMITS } from "@/lib/plan-limits";
 
 export const site = {
   name: "Areaview",
-  tagline: "AI property reports for real estate agents",
+  tagline: "AI property analysis for real estate agents",
   /**
    * Canonical origin for metadata, OG images, the sitemap and JSON-LD. Set
    * NEXT_PUBLIC_SITE_URL to the custom domain; on Vercel it otherwise falls
@@ -70,7 +70,7 @@ export const pricingPlans = [
   {
     id: "pro",
     name: "Pro",
-    for: "For active agents who want verified leads from every report they share.",
+    for: "For active agents who want verified leads from every analysis they share.",
     monthly: 224.9,
     annual: 2249,
     ...PLAN_LIMITS.pro,
@@ -122,7 +122,7 @@ export const reportSections: ReportSection[] = [
       "A branded first page with the property photo and your contact details.",
     items: [
       {
-        label: "Satellite photo, address and report date",
+        label: "Satellite photo, address and analysis date",
         source: "Google",
         available: true,
       },
@@ -334,7 +334,7 @@ export const reportSections: ReportSection[] = [
       },
       { label: "Social captions and hashtags", source: "AI", available: true },
       { label: "Email blurb", source: "AI", available: true },
-      { label: "QR code linking to the shareable report", available: true },
+      { label: "QR code linking to the shareable analysis", available: true },
     ],
   },
   {
@@ -354,10 +354,10 @@ export const reportSections: ReportSection[] = [
 export const faqs = [
   {
     q: "What exactly do I get for each address?",
-    a: `A full location report (amenities timed on foot and by car, commute and transit, nearby schools (with EQAO results in Ontario), crime, flood, noise and air quality, housing mix and planned development), a sell / rent / buy score, ready-to-post marketing copy, a showing playbook, 13 calculators, a downloadable PDF, a 30-second map video for Reels, TikTok and Stories, a view-only link to share with clients, and an AI chat that can answer anything the report doesn't cover. You can also put any two reports side by side to compare them. On Pro, every shared report also collects verified leads.`,
+    a: `A full location analysis (amenities timed on foot and by car, commute and transit, nearby schools (with EQAO results in Ontario), crime, flood, noise and air quality, housing mix and planned development), a sell / rent / buy score, ready-to-post marketing copy, a showing playbook, 13 calculators, a downloadable PDF, a 30-second map video for Reels, TikTok and Stories, a view-only link to share with clients, and an AI chat that can answer anything the analysis doesn't cover. You can also put any two analyses side by side to compare them. On Pro, every shared analysis also collects verified leads.`,
   },
   {
-    q: "What is a neighbourhood report for real estate agents?",
+    q: "What is a neighbourhood analysis for real estate agents?",
     a: "A summary of everything around one address that buyers and sellers ask about: the nearest groceries, parks and other everyday places with real travel times, transit and the commute at rush hour, nearby schools, crime compared with the province, flood and noise, and what's being built nearby. Areaview builds one for any Canadian address in a few minutes and shows where each figure came from, so you can bring it to a listing presentation, send it to a buyer or turn it into listing copy.",
   },
   {
@@ -366,7 +366,7 @@ export const faqs = [
   },
   {
     q: "How can I tell if a property will be easy to sell, rent or buy?",
-    a: "Every report gives the address a sell / rent / buy score from 1 (hard) to 5 (very easy). It weighs daily errands, transit, commute, schools, safety, flood and noise, planned projects nearby and, once you enter a list price, the income a buyer needs to afford it. Each factor shows the fact behind it and how much it counts, so you can see what helps most and what holds the property back. It scores location and price point only: it never guesses at condition or compares the price with recent sales.",
+    a: "Every analysis gives the address a sell / rent / buy score from 1 (hard) to 5 (very easy). It weighs daily errands, transit, commute, schools, safety, flood and noise, planned projects nearby and, once you enter a list price, the income a buyer needs to afford it. Each factor shows the fact behind it and how much it counts, so you can see what helps most and what holds the property back. It scores location and price point only: it never guesses at condition or compares the price with recent sales.",
   },
   {
     q: "Can I check a property before I take the listing?",
@@ -374,23 +374,23 @@ export const faqs = [
   },
   {
     q: "Does it help with buyer clients and investors?",
-    a: "Yes. For buyers, the report puts the watch-outs up front (crime compared with the province, the nearest highway and rail line, flood regulation in Ontario and planned development) and runs affordability, closing costs, land transfer tax and rent vs buy. For investors, the rental calculator gives monthly cash flow and cap rate. You can also compare any two reports side by side.",
+    a: "Yes. For buyers, the analysis puts the watch-outs up front (crime compared with the province, the nearest highway and rail line, flood regulation in Ontario and planned development) and runs affordability, closing costs, land transfer tax and rent vs buy. For investors, the rental calculator gives monthly cash flow and cap rate. You can also compare any two analyses side by side.",
   },
   {
     q: "Can I use Areaview in ChatGPT or Claude?",
-    a: "Yes. Connect Areaview's free MCP server (https://areaview.co/api/mcp) to ChatGPT, Claude or any MCP client and your assistant can work out land transfer tax for any province, mortgage affordability under the stress test, the income a buyer needs at a price and rental cash flow, then start a full report for an address. No account is needed for the calculators. Setup steps are on the Use in ChatGPT and Claude page.",
+    a: "Yes. Connect Areaview's free MCP server (https://areaview.co/api/mcp) to ChatGPT, Claude or any MCP client and your assistant can work out land transfer tax for any province, mortgage affordability under the stress test, the income a buyer needs at a price and rental cash flow, then start a full analysis for an address. No account is needed for the calculators. Setup steps are on the Use in ChatGPT and Claude page.",
   },
   {
-    q: "Can I share a report with my clients?",
-    a: "Yes, on every plan. Create a view-only link to the live report and choose which tabs it shows. Make it open to anyone with the link, or only to the email addresses you list (they sign in to view), and add your listing page so the address on the report opens it. You can turn the link off at any time.",
+    q: "Can I share an analysis with my clients?",
+    a: "Yes, on every plan. Create a view-only link to the live analysis and choose which tabs it shows. Make it open to anyone with the link, or only to the email addresses you list (they sign in to view), and add your listing page so the address on the analysis opens it. You can turn the link off at any time.",
   },
   {
-    q: "Can a shared report bring me leads?",
-    a: "Yes, on Pro. Put the link on your listing page or an open house QR code: visitors see the overview and the calculators, and unlock the rest of the report by entering their name, email and phone and a code sent by email or text. You get each verified lead in the report's Leads tab, with a status to track your follow-up, and an email the moment they unlock it. Visitors agree to be contacted about the property before they get the code.",
+    q: "Can a shared analysis bring me leads?",
+    a: "Yes, on Pro. Put the link on your listing page or an open house QR code: visitors see the overview and the calculators, and unlock the rest of the analysis by entering their name, email and phone and a code sent by email or text. You get each verified lead in the Leads tab of the analysis, with a status to track your follow-up, and an email the moment they unlock it. Visitors agree to be contacted about the property before they get the code.",
   },
   {
     q: "Can I put my own branding on it?",
-    a: "On Pro, your logo or headshot, brokerage and contact details go on every page of the PDF, on the closing card of the map video and at the top of every report you share. Other plans carry Areaview's branding.",
+    a: "On Pro, your logo or headshot, brokerage and contact details go on every page of the PDF, on the closing card of the map video and at the top of every analysis you share. Other plans carry Areaview's branding.",
   },
   {
     q: "Does Areaview work for properties outside Canada?",
@@ -414,18 +414,18 @@ export const faqs = [
   },
   {
     q: "Are the real estate calculators free?",
-    a: "Yes. The land transfer tax, mortgage affordability, closing costs, seller net sheet, commission, rental property and rent vs buy calculators on the Free tools page work without an account. Inside a report, all 13 calculators start from the home's list price and their scenarios go into the PDF.",
+    a: "Yes. The land transfer tax, mortgage affordability, closing costs, seller net sheet, commission, rental property and rent vs buy calculators on the Free tools page work without an account. Inside an analysis, all 13 calculators start from the home's list price and their scenarios go into the PDF.",
   },
   {
-    q: "How long does a report take?",
-    a: "Usually a few minutes. You can watch each section arrive, and the report is yours to revisit, regenerate or download whenever you need it.",
+    q: "How long does an analysis take?",
+    a: "Usually a few minutes. You can watch each section arrive, and the analysis is yours to revisit, regenerate or download whenever you need it.",
   },
   {
     q: "Can I try it for free?",
-    a: "Yes. Every account starts on Basic: one full report with AI chat, free, no card needed. Every report runs fresh lookups against live map, routing and AI services, so after that plans start at C$109.95 a month for 5 reports, plus tax. Pro adds unlimited AI chat and rewrites. Cancel anytime. Prices may increase in the future; we'll tell you at least 30 days before a new price applies to your plan.",
+    a: "Yes. Every account starts on Basic: one full analysis with AI chat, free, no card needed. Every analysis runs fresh lookups against live map, routing and AI services, so after that plans start at C$109.95 a month for 5 analyses, plus tax. Pro adds unlimited AI chat and rewrites. Cancel anytime. Prices may increase in the future; we'll tell you at least 30 days before a new price applies to your plan.",
   },
   {
     q: "Are the figures guaranteed?",
-    a: "No. Reports are for reference. Data is pulled from reputable sources and labelled, but confirm anything important, such as school boundaries, zoning or the tax bill, with the relevant authority.",
+    a: "No. Analyses are for reference. Data is pulled from reputable sources and labelled, but confirm anything important, such as school boundaries, zoning or the tax bill, with the relevant authority.",
   },
 ];

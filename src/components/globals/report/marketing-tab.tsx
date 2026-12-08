@@ -221,7 +221,7 @@ function CampaignMissing({
             Headline options, an MLS short version, a post for every campaign
             stage, a Reel script, Instagram carousel slides, ad copy, an open
             house invitation and a letter to neighbours. Written from this
-            report&apos;s data.
+            data in this analysis.
           </p>
           {/* Owner only: a shared link can't generate on the agent's account. */}
           {!readOnly && (

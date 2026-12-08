@@ -49,7 +49,7 @@ const HOUSE_PATHS = new Set([1, 2]);
 
 export const AREAVIEW = {
   name: "Areaview",
-  tagline: "AI property reports for real estate agents",
+  tagline: "AI property analysis for real estate agents",
   /** Brand red (the light theme's --primary), paper and ink, as hex. */
   colors: { primary: "#d10001", paper: "#f6f5f4", ink: "#161614" },
   /**

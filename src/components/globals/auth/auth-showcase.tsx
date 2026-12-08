@@ -10,14 +10,14 @@ import {
 import { Logo } from "@/components/globals/homepage/logo";
 
 const facts = [
-  { value: "1 free", label: "Report, no card needed" },
-  { value: String(reportSections.length), label: "Report sections" },
+  { value: "1 free", label: "Analysis, no card needed" },
+  { value: String(reportSections.length), label: "Analysis sections" },
   { value: String(dataSources.length), label: "Data sources" },
 ];
 
 /** What every report comes with (see the homepage's feature chapters). */
 const deliverables = [
-  "Neighbourhood report",
+  "Neighbourhood analysis",
   "Listing copy",
   "Showing playbook",
   "PDF",
@@ -56,7 +56,7 @@ export function AuthShowcase() {
             <h2
               className="mt-6 text-3xl leading-tight font-semibold tracking-tight text-balance xl:text-4xl"
             >
-              Property reports for any Canadian address.
+              Property analysis for any Canadian address.
             </h2>
             <p
               className="mt-4 max-w-md text-base leading-relaxed text-white/75 text-pretty"
@@ -67,7 +67,7 @@ export function AuthShowcase() {
             </p>
 
             <ul
-              aria-label="Every report includes"
+              aria-label="Every analysis includes"
               className="mt-6 flex flex-wrap gap-2"
             >
               {deliverables.map((item) => (

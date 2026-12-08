@@ -406,7 +406,7 @@ export function ReportDashboard({
                       <span aria-hidden>·</span>
                       <span
                         className="flex shrink-0 items-center gap-1 tabular-nums"
-                        title="How long this report took to build"
+                        title="How long this analysis took to build"
                       >
                         <TimerIcon aria-hidden className="size-3.5" />
                         <span className="sr-only">Built in </span>

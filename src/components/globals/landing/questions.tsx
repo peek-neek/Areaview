@@ -29,7 +29,7 @@ const QUESTIONS = [
     q: "Will it sell, and how hard will it be?",
     a: "A 1-to-5 sell / rent / buy score built from errands, transit, commute, schools, safety, flood and noise, planned projects and the income a buyer needs at the list price. You see what helps most and what holds it back, before you book the listing appointment.",
     href: "/for/listing-agents",
-    cta: "Reports for listing agents",
+    cta: "Analysis for listing agents",
   },
   {
     icon: KeyRoundIcon,
@@ -38,7 +38,7 @@ const QUESTIONS = [
     q: "Will it rent, and do the numbers work?",
     a: "The same score shows how easy the location is to rent. The rental property calculator turns the rent into monthly cash flow and cap rate, so you can tell an investor client whether it pays.",
     href: "/for/rentals-and-investors",
-    cta: "Reports for rentals and investors",
+    cta: "Analysis for rentals and investors",
   },
   {
     icon: HouseIcon,
@@ -47,7 +47,7 @@ const QUESTIONS = [
     q: "Is it a good buy for my client?",
     a: "The watch-outs up front: crime compared with the province, the nearest highway and rail line, flood regulation in Ontario and what's being built nearby. Then affordability, closing costs and rent vs buy, or two homes side by side.",
     href: "/for/buyer-agents",
-    cta: "Reports for buyer agents",
+    cta: "Analysis for buyer agents",
   },
 ];
 

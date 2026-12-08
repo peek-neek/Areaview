@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/table";
 
 const path = "/coverage";
-const title = "Property Reports for Every Canadian Province and Territory";
+const title = "Property Analysis for Every Canadian Province and Territory";
 const description =
   "Areaview covers addresses anywhere in Canada: amenities, commute, schools, crime severity, census and air quality in every province and territory, plus EQAO, flood regulation and development applications where the data exists.";
 
@@ -103,8 +103,8 @@ const FAQS = [
     a: "No. Areaview is built for Canadian addresses only. The address search only suggests Canadian addresses, the data comes from Canadian sources such as Statistics Canada and provincial and municipal open data, and the calculators and listing copy follow Canadian rules.",
   },
   {
-    q: "Is the report the same in every province?",
-    a: "The core of every report is the same anywhere in Canada: amenities and travel times, commute and transit, the nearest schools, crime severity compared with the province, census figures, highway and rail distances, air quality and the calculators. Some details depend on what each province or city publishes, such as EQAO results and flood regulation in Ontario and development applications in the cities listed on this page.",
+    q: "Is the analysis the same in every province?",
+    a: "The core of every analysis is the same anywhere in Canada: amenities and travel times, commute and transit, the nearest schools, crime severity compared with the province, census figures, highway and rail distances, air quality and the calculators. Some details depend on what each province or city publishes, such as EQAO results and flood regulation in Ontario and development applications in the cities listed on this page.",
   },
   {
     q: "Which places have the most detail?",
@@ -159,7 +159,7 @@ export default function CoveragePage() {
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-foreground/70 text-pretty">
               Areaview is built for Canadian real estate. Type any address from
-              St. John&apos;s to Victoria and the report fills in from Canadian
+              St. John&apos;s to Victoria and the analysis fills in from Canadian
               sources, with more detail wherever a province or city publishes
               it.
             </p>
@@ -179,7 +179,7 @@ export default function CoveragePage() {
                 id="everywhere-title"
                 className="text-[clamp(1.7rem,3vw,2.5rem)] leading-[1.1] font-semibold tracking-tight text-balance"
               >
-                In every report, anywhere in Canada.
+                In every analysis, anywhere in Canada.
               </h2>
             </div>
             <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:col-span-8">

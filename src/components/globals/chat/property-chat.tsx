@@ -323,7 +323,7 @@ export function PropertyChat({ reportId }: { reportId: string }) {
   if (!report) {
     return (
       <p className="p-8 text-center text-sm text-foreground/60">
-        This report doesn&apos;t exist or isn&apos;t yours.
+        This analysis doesn&apos;t exist or isn&apos;t yours.
       </p>
     );
   }
@@ -357,11 +357,11 @@ export function PropertyChat({ reportId }: { reportId: string }) {
       intro={{
         title: `Ask anything about ${street}`,
         description:
-          "Answers draw on this whole report, Google Maps and the web, with the sources named. Times follow your walk / car setting.",
+          "Answers draw on this whole analysis, Google Maps and the web, with the sources named. Times follow your walk / car setting.",
         suggestions: SUGGESTIONS,
       }}
       placeholder={`Ask anything about ${street}…`}
-      hint="Uses the report, Google Maps and the web · check before sharing"
+      hint="Uses the analysis, Google Maps and the web · check before sharing"
       onNewChat={startNewChat}
       startingNewChat={starting}
     />
@@ -718,7 +718,7 @@ function ChatAllowanceNotice({
           ? "Wait " + waitFor(resetsAt) + " and your limit resets (at " + chatTime.format(resetsAt) + ")."
           : "Your limit resets within 4 hours."}{" "}
         {billing.plan === "pro"
-          ? "The report itself stays fully available."
+          ? "The analysis itself stays fully available."
           : "Pro has unlimited messages."}
       </AlertDescription>
       {!billing.subscribed ? (

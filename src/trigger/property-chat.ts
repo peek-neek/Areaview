@@ -22,7 +22,7 @@ import { reportIdOfChat, reportStore } from "../server/report-store";
 /** The report a chat belongs to (chat ids carry it). Fresh every turn. */
 async function chatReport(chatId: string) {
   const report = await reportStore.findWithDetails(reportIdOfChat(chatId));
-  if (!report) throw new Error("This chat's report no longer exists.");
+  if (!report) throw new Error("This chat's analysis no longer exists.");
   return report;
 }
 

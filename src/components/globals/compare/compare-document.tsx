@@ -298,7 +298,7 @@ export function CompareDocument({ comparisonId }: { comparisonId: string }) {
                     >
                       {props[side].place}
                       {props[side].report.buildSeconds != null && (
-                        <span title="How long this report took to build">
+                        <span title="How long this analysis took to build">
                           {" · "}
                           <TimerIcon
                             aria-hidden

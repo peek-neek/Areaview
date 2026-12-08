@@ -34,15 +34,15 @@ import { SwitchAccountButton } from "./switch-account-button";
 import { RevealSuspense } from "@/components/globals/fade-in";
 
 const shareDescription =
-  "A property report shared with you: the neighbourhood, schools, commute and more.";
+  "A property analysis shared with you: the neighbourhood, schools, commute and more.";
 
 export const metadata: Metadata = {
-  title: "Shared property report",
+  title: "Shared property analysis",
   description: shareDescription,
   // What the link preview says when an agent texts or emails it (the image
   // is the site's OG image; no report details, the link is private).
-  openGraph: { title: "Shared property report", description: shareDescription },
-  twitter: { title: "Shared property report", description: shareDescription },
+  openGraph: { title: "Shared property analysis", description: shareDescription },
+  twitter: { title: "Shared property analysis", description: shareDescription },
   // Private links: never indexed, even if one is posted somewhere public.
   robots: { index: false, follow: false },
 };
@@ -104,7 +104,7 @@ async function SharedReportLoader({
       <Notice
         icon={<Link2OffIcon />}
         title="This link isn't active"
-        description="The agent may have stopped sharing this report, or the link was copied incompletely. Ask them for a new one."
+        description="The agent may have stopped sharing this analysis, or the link was copied incompletely. Ask them for a new one."
       />
     );
   }
@@ -112,7 +112,7 @@ async function SharedReportLoader({
     return (
       <Notice
         icon={<LockIcon />}
-        title="Sign in to view this report"
+        title="Sign in to view this analysis"
         description="It's shared with specific people. Sign in with Google, or with the email it was shared with."
         action={
           <Button
@@ -134,7 +134,7 @@ async function SharedReportLoader({
       <Notice
         icon={<LockIcon />}
         title="You don't have access"
-        description={`This report isn't shared with ${access.email ?? "this account"}. Sign in with the email it was shared with, or ask the agent to add you.`}
+        description={`This analysis isn't shared with ${access.email ?? "this account"}. Sign in with the email it was shared with, or ask the agent to add you.`}
         action={<SwitchAccountButton redirectUrl={sharePath(token)} />}
       />
     );
@@ -158,7 +158,7 @@ async function SharedReportLoader({
     return (
       <Notice
         icon={<Link2OffIcon />}
-        title="This report no longer exists"
+        title="This analysis no longer exists"
         description="The agent deleted it."
       />
     );

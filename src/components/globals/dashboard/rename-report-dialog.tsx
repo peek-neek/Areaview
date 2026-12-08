@@ -86,7 +86,7 @@ function RenameForm({
         queryClient.setQueryData(trpc.report.list.queryKey(), (old) =>
           old?.map((r) => (r.id === id ? { ...r, name } : r)),
         );
-        notify.success(name ? "Report renamed" : "Report name cleared", {
+        notify.success(name ? "Analysis renamed" : "Analysis name cleared", {
           description: name || report.address,
         });
         onDone();
@@ -135,7 +135,7 @@ function RenameForm({
         </DialogMedia>
         <DialogTitle>Rename {noun}</DialogTitle>
         <DialogDescription>
-          The name only appears in your report list. Leave it empty to show{" "}
+          The name only appears in your analysis list. Leave it empty to show{" "}
           {isComparison ? "both addresses" : "the address"}.
         </DialogDescription>
       </DialogHeader>

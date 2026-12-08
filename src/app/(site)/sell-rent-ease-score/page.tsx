@@ -48,7 +48,7 @@ const FACTORS = [
   {
     name: "Commute",
     weight: 15,
-    text: "The faster of transit or your travel mode to the report's main destination, such as downtown, at weekday rush hour. Full marks at 25 minutes or less, none at 75 or more.",
+    text: "The faster of transit or your travel mode to the main destination in the analysis, such as downtown, at weekday rush hour. Full marks at 25 minutes or less, none at 75 or more.",
   },
   {
     name: "Schools",
@@ -115,7 +115,7 @@ const FAQS = [
   },
   {
     q: "What happens when some data is missing?",
-    a: "Missing factors are left out and the remaining weights are rebalanced. The score only appears once at least three factors are in, including daily errands or transit, and every factor in the report shows the fact behind it.",
+    a: "Missing factors are left out and the remaining weights are rebalanced. The score only appears once at least three factors are in, including daily errands or transit, and every factor in the analysis shows the fact behind it.",
   },
   {
     q: "Can I use the score with clients?",
@@ -186,7 +186,7 @@ export default function Page() {
               <span className="block text-primary">The score, explained.</span>
             </h1>
             <p className="mt-6 max-w-md text-lg leading-relaxed text-foreground/70 text-pretty">
-              Every Areaview report rates the address from 1 (hard) to 5 (very
+              Every Areaview analysis rates the address from 1 (hard) to 5 (very
               easy), from eight factors you can see and check. Here is exactly
               how it works, and what it leaves out.
             </p>

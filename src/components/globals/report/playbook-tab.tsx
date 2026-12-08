@@ -174,7 +174,7 @@ function ShowingMissing({
           <p className="max-w-2xl text-sm text-foreground/70">
             Three buyer personas with what to lead with, tough questions
             answered with numbers, an open house plan and follow-up messages,
-            written from this report&apos;s data.
+            written from the data in this analysis.
           </p>
           {/* Owner only: a shared link can't generate on the agent's account. */}
           {!readOnly && (
@@ -321,7 +321,7 @@ export function PlaybookTab({
           ))}
         </dl>
         <p className="py-2 text-[11px] text-foreground/45">
-          From this report&apos;s data, in{" "}
+          From the data in this analysis, in{" "}
           {travel.verb === "walk" ? "walking" : "driving"}{" "}
           times. &ldquo;~&rdquo; marks an estimate.
         </p>

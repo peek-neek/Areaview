@@ -15,7 +15,7 @@ import {
 const path = "/ai";
 const title = "Use Areaview in ChatGPT, Claude and Other AI Agents";
 const description =
-  "Connect Areaview to ChatGPT, Claude or any MCP client to get Canadian land transfer tax, mortgage affordability, buyer-pool income and rental cash flow answers, and start a property report from a chat.";
+  "Connect Areaview to ChatGPT, Claude or any MCP client to get Canadian land transfer tax, mortgage affordability, buyer-pool income and rental cash flow answers, and start a property analysis from a chat.";
 
 export const metadata: Metadata = {
   title: { absolute: `${title} | ${site.name}` },
@@ -33,7 +33,7 @@ const TOOLS = [
   ["mortgage_affordability", "The most a household qualifies for under the stress test and the GDS / TDS limits."],
   ["income_needed_to_buy", "The household income a buyer needs at a price: how wide the buyer pool is."],
   ["rental_property_cash_flow", "Monthly cash flow, cap rate and cash-on-cash return for a rental."],
-  ["start_property_report", "A link that starts a full Areaview report for a Canadian address."],
+  ["start_property_report", "A link that starts a full Areaview analysis for a Canadian address."],
 ] as const;
 
 const STEPS = [
@@ -59,7 +59,7 @@ const EXAMPLES = [
   "What's the land transfer tax on a $1M condo in Toronto for a first-time buyer?",
   "What income does a buyer need for a $1.35M house in Oakville?",
   "Would a $650K rental with $3,200 rent cash flow with 20% down?",
-  "Start an Areaview report for 77 King St N, Waterloo.",
+  "Start an Areaview analysis for 77 King St N, Waterloo.",
 ];
 
 const jsonLd = {
@@ -92,7 +92,7 @@ export default function AiPage() {
           <p className="mt-5 max-w-2xl text-lg leading-relaxed text-foreground/70 text-pretty">
             Connect Areaview to your AI assistant and it can answer Canadian
             real estate money questions with the same calculators as our
-            reports, then start a full report for any address.
+            analyses, then start a full analysis for any address.
           </p>
           <div className="mt-8 max-w-2xl border bg-card p-4">
             <p className="text-xs font-medium tracking-wide text-foreground/50 uppercase">

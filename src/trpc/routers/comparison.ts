@@ -15,23 +15,31 @@ const token = (max: number) =>
     .optional()
     .catch(undefined);
 
+/** An existing report picked from the agent's history (ownership is checked). */
+const reportId = z.string().uuid().optional().catch(undefined);
+
 /**
  * The compare form: the first property in the usual report fields, the
- * second in their `compare…` twins.
+ * second in their `compare…` twins. A side picked from the agent's own
+ * reports also carries its `reportId` and is compared as it is.
  */
 export const createComparisonInput = createReportInput
   .pick({ address: true, travelMode: true, placeId: true, sessionToken: true })
   .extend({
+    reportId,
     compareAddress: z.string().trim().min(3).max(500),
     comparePlaceId: token(300),
     compareSessionToken: token(64),
+    compareReportId: reportId,
   });
 
 export const comparisonRouter = createTRPCRouter({
   /**
    * Makes (or reuses) a report for each property, then the comparison.
-   * Reports the agent already has for either address (last 30 days) are
-   * reused and cost nothing; each new one counts as a report.
+   * A side picked from the agent's existing reports is compared as it is,
+   * whatever its age. For a typed address, a report the agent already has
+   * for it (last 30 days) is reused. Either way it costs nothing; each new
+   * report counts as a report.
    */
   create: protectedProcedure
     .input(createComparisonInput)
@@ -48,10 +56,13 @@ export const comparisonRouter = createTRPCRouter({
           sessionToken: input.compareSessionToken,
         },
       ];
+      // Reports picked from the agent's history, by side.
+      const picks = [input.reportId, input.compareReportId];
       const [a, b] = sides;
       if (
         a.address.toLowerCase() === b.address.toLowerCase() ||
-        (a.placeId && a.placeId === b.placeId)
+        (a.placeId && a.placeId === b.placeId) ||
+        (picks[0] && picks[0] === picks[1])
       ) {
         throw new TRPCError({
           code: "BAD_REQUEST",
@@ -60,9 +71,25 @@ export const comparisonRouter = createTRPCRouter({
       }
 
       const reusable = await Promise.all(
-        sides.map((side) =>
-          comparisonStore.findReusableReport(ctx.userId, side),
-        ),
+        sides.map(async (side, i) => {
+          const reportId = picks[i];
+          if (!reportId) {
+            return comparisonStore.findReusableReport(ctx.userId, side);
+          }
+          const picked = await comparisonStore.findOwnedReport(
+            ctx.userId,
+            reportId,
+          );
+          // Deleted since the form loaded, or not theirs: never fall back to
+          // making a new (paid) report for a pick from the history.
+          if (!picked) {
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: "That analysis is no longer available to compare.",
+            });
+          }
+          return picked;
+        }),
       );
       // Check there's room for every new report before making any, so a
       // comparison never stops half made.

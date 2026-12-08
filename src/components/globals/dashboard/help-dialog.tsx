@@ -180,7 +180,7 @@ function HelpForm({ onDone }: { onDone: () => void }) {
           onChange={(e) => setDescription(e.target.value)}
           placeholder={
             category === "bug"
-              ? "What happened, and what did you expect? Which address or report?"
+              ? "What happened, and what did you expect? Which address or analysis?"
               : category === "feature"
                 ? "What would you like Areaview to do?"
                 : "Tell us a bit more."

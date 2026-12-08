@@ -90,10 +90,10 @@ export function ReportGateDialog({
                 <GaugeIcon />
               </AlertDialogMedia>
               <AlertDialogTitle>
-                You&apos;ve used your free report
+                You&apos;ve used your free analysis
               </AlertDialogTitle>
               <AlertDialogDescription>
-                Basic includes {status.reportsLimit} free report to try things
+                Basic includes {status.reportsLimit} free analysis to try things
                 out. To run this one, choose a plan: from {formatCad(cheapest)}{" "}
                 a month, plus sales tax.
               </AlertDialogDescription>
@@ -102,11 +102,11 @@ export function ReportGateDialog({
               {status.plans
                 .map(
                   (p) =>
-                    `${p.name}: ${p.reports} reports a month and ${chatFeature(p.chat).replace(/^U/, "u")}`,
+                    `${p.name}: ${p.reports} analyses a month and ${chatFeature(p.chat).replace(/^U/, "u")}`,
                 )
                 .join(". ")}
               . Cancel anytime. Your address is kept, so you can create the
-              report as soon as you&apos;re back.
+              analysis as soon as you&apos;re back.
             </p>
             <AlertDialogFooter>
               <AlertDialogCancel>Not now</AlertDialogCancel>
@@ -138,14 +138,14 @@ export function ReportGateDialog({
           </AlertDialogMedia>
           <AlertDialogTitle>
             You&apos;ve used your {status.reportsLimit} {status.planName}{" "}
-            reports this month
+            analyses this month
           </AlertDialogTitle>
           <AlertDialogDescription>
             {resets
-              ? `Your reports reset on ${resets}.`
-              : "Your reports reset at the start of your next billing month."}
+              ? `Your analyses reset on ${resets}.`
+              : "Your analyses reset at the start of your next billing month."}
             {upgrade &&
-              ` Need this one now? Pro has ${upgrade.reports} reports a month for ${formatCad(
+              ` Need this one now? Pro has ${upgrade.reports} analyses a month for ${formatCad(
                 annual ? upgrade.annual : upgrade.monthly,
               )} / ${annual ? "year" : "month"}. You pay only the prorated difference for the rest of this billing period, and the higher allowance applies straight away.`}
           </AlertDialogDescription>

@@ -425,7 +425,7 @@ export function CalculatorsTab({
   const savedLabel = saving
     ? "Saving…"
     : reportId
-      ? "Saved to this report, used in the PDF and chat"
+      ? "Saved to this analysis, used in the PDF and chat"
       : "Saved in this browser";
   const toolbar = (
     <>

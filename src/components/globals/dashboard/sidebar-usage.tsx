@@ -194,7 +194,7 @@ export function SidebarUsage() {
   // Basic has a single free report: unused reads as fine, not "1 left" red.
   const tone = usageTone(basic && left > 0 ? 4 : left);
   const resets = status.reportsResetAt ? dateFormat.format(new Date(status.reportsResetAt)) : null;
-  const summary = `${left} of ${limit} reports left`;
+  const summary = `${left} of ${limit} analyses left`;
 
   return (
     <>
@@ -219,7 +219,7 @@ export function SidebarUsage() {
           className={cn("gap-2", tone.bar)}
         >
           <ProgressLabel className="text-xs font-medium text-foreground/70">
-            {basic ? "Free report" : "Reports left"}
+            {basic ? "Free analysis" : "Analyses left"}
           </ProgressLabel>
           <span className={cn("ml-auto text-xs font-semibold tabular-nums", tone.text)}>
             {left} of {limit}
@@ -241,7 +241,7 @@ export function SidebarUsage() {
         ) : (
           status.blocked && (
             <Button size="sm" variant="outline" onClick={() => openLimit()}>
-              Get more reports
+              Get more analyses
             </Button>
           )
         )}

@@ -73,7 +73,7 @@ export function SafetyVisual() {
               icon: WindIcon,
               label: "Air quality",
               value: "AQI 74, good",
-              note: "Google Air Quality, at report time",
+              note: "Google Air Quality, at analysis time",
             },
           ].map((f, i) => (
             <motion.div

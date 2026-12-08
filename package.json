@@ -30,7 +30,12 @@
     "launch:music": "tsx scripts/launch-video/music.mts",
     "launch:studio": "remotion studio src/video/launch/index.ts --public-dir launch-video/public",
     "launch:render": "remotion render src/video/launch/index.ts AreaviewLaunch launch-video/out/areaview-launch-raw.mp4 --public-dir launch-video/public --crf=16 && npm run launch:master",
-    "launch:master": "remotion ffmpeg -y -loglevel error -i launch-video/out/areaview-launch-raw.mp4 -c:v copy -af loudnorm=I=-14:TP=-1:LRA=11 -ar 48000 -c:a aac -b:a 256k -movflags +faststart launch-video/out/areaview-launch.mp4"
+    "launch:master": "remotion ffmpeg -y -loglevel error -i launch-video/out/areaview-launch-raw.mp4 -c:v copy -af loudnorm=I=-14:TP=-1:LRA=11 -ar 48000 -c:a aac -b:a 256k -movflags +faststart launch-video/out/areaview-launch.mp4",
+    "howto:voiceover": "tsx scripts/howto-video/voiceover.mts",
+    "howto:music": "tsx scripts/howto-video/music.mts",
+    "howto:studio": "remotion studio src/video/howto/index.ts --public-dir launch-video/public",
+    "howto:render": "remotion render src/video/howto/index.ts AreaviewHowto launch-video/out/areaview-howto-raw.mp4 --public-dir launch-video/public --crf=16 && npm run howto:master",
+    "howto:master": "remotion ffmpeg -y -loglevel error -i launch-video/out/areaview-howto-raw.mp4 -c:v copy -af loudnorm=I=-14:TP=-1:LRA=11 -ar 48000 -c:a aac -b:a 256k -movflags +faststart launch-video/out/areaview-howto.mp4"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.106",

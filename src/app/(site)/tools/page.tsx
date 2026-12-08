@@ -55,7 +55,7 @@ export default function ToolsPage() {
             Free real estate calculators for Canada.
           </h1>
           <p className="mt-5 max-w-2xl text-lg leading-relaxed text-foreground/70 text-pretty">
-            The same calculators that come with every Areaview report, free to
+            The same calculators that come with every Areaview analysis, free to
             use on their own. Built on Canadian rules: semi-annual compounding,
             CMHC premiums, the stress test and every province&apos;s land transfer
             tax.

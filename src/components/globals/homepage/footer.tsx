@@ -21,7 +21,7 @@ export function Footer() {
         <motion.div variants={fadeIn}>
           <Logo />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-foreground/65">
-            {site.tagline}. Branded, data-backed reports for any Canadian
+            {site.tagline}. Branded, data-backed analysis for any Canadian
             address.
           </p>
         </motion.div>
@@ -57,10 +57,10 @@ export function Footer() {
       <Separator />
       <div className="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-6 text-xs leading-relaxed text-foreground/65 sm:px-8 md:flex-row md:justify-between">
         <p className="max-w-3xl">
-          Reports are for reference only and may contain errors or outdated
+          Analyses are for reference only and may contain errors or outdated
           data. Check zoning, lot lines, school catchments and other important
           details with the relevant authority before relying on them. Each
-          report lists its data sources and the date of each dataset.
+          analysis lists its data sources and the date of each dataset.
         </p>
         <div className="flex shrink-0 items-center gap-4">
           <nav aria-label="Legal" className="flex items-center gap-4">

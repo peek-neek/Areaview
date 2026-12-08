@@ -248,7 +248,7 @@ export function CommutePage({ d, images, n }: { d: PdfData; images: PdfImages; n
       )}
 
       {!c.routesAvailable && (
-        <Note>Live routing was unavailable when this report was made, so times are estimated from distance.</Note>
+        <Note>Live routing was unavailable when this analysis was made, so times are estimated from distance.</Note>
       )}
       <Note>Stops and routes from Google Maps. Updated {date(c.fetchedAt)}.</Note>
     </ReportPage>

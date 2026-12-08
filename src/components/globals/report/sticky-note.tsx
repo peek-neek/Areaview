@@ -285,7 +285,7 @@ export function StickyNote({
                   <p className="px-4 pb-3 text-[11px] opacity-60">
                     {saving
                       ? "Saving…"
-                      : "Saved to this report · only you can see it"}
+                      : "Saved to this analysis · only you can see it"}
                   </p>
                 </motion.div>
               </motion.div>

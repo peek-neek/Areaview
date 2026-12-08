@@ -121,8 +121,8 @@ export async function requestLeadCode(args: {
         to: input.email,
         fromName: args.agentName,
         subject: `${code} is your code for ${args.address}`,
-        text: `Your code is ${code}. Enter it to get the report for ${args.address}. It expires in 10 minutes.\n\nIf you didn't ask for this, ignore this email.`,
-        html: `<div style="font:15px sans-serif;color:#111"><p>Enter this code to get the report for ${escapeHtml(args.address)}:</p><p style="font-size:28px;font-weight:600;letter-spacing:6px">${code}</p><p style="color:#666">It expires in 10 minutes. If you didn't ask for this, ignore this email.</p></div>`,
+        text: `Your code is ${code}. Enter it to get the analysis for ${args.address}. It expires in 10 minutes.\n\nIf you didn't ask for this, ignore this email.`,
+        html: `<div style="font:15px sans-serif;color:#111"><p>Enter this code to get the analysis for ${escapeHtml(args.address)}:</p><p style="font-size:28px;font-weight:600;letter-spacing:6px">${code}</p><p style="color:#666">It expires in 10 minutes. If you didn't ask for this, ignore this email.</p></div>`,
       });
     } else {
       await startSmsVerification(input.phone);
@@ -257,9 +257,9 @@ export async function emailDownloadLink(args: {
   await sendEmail({
     to: args.to,
     fromName: args.agentName,
-    subject: `Your report for ${args.address}`,
-    text: `Here's the report for ${args.address}:\n${args.url}\n\nThe link works for 7 days.`,
-    html: `<div style="font:15px sans-serif;color:#111"><p>Here's the report for ${escapeHtml(args.address)}.</p><p><a href="${escapeHtml(args.url)}">Download the PDF</a></p><p style="color:#666">The link works for 7 days.</p></div>`,
+    subject: `Your analysis for ${args.address}`,
+    text: `Here's the analysis for ${args.address}:\n${args.url}\n\nThe link works for 7 days.`,
+    html: `<div style="font:15px sans-serif;color:#111"><p>Here's the analysis for ${escapeHtml(args.address)}.</p><p><a href="${escapeHtml(args.url)}">Download the PDF</a></p><p style="color:#666">The link works for 7 days.</p></div>`,
   });
 }
 
@@ -295,10 +295,10 @@ export async function notifyAgentOfLead(args: {
       to,
       replyTo: lead.email,
       subject: `New lead for ${street}: ${lead.name}`,
-      text: `${lead.name} asked for your report on ${args.address} and verified by ${via}.\n\n${rows
+      text: `${lead.name} asked for your analysis on ${args.address} and verified by ${via}.\n\n${rows
         .map(([k, v]) => `${k}: ${v}`)
         .join("\n")}\n\nAll leads for this property: ${args.leadsUrl}`,
-      html: `<div style="font:15px sans-serif;color:#111"><p><strong>${escapeHtml(lead.name)}</strong> asked for your report on ${escapeHtml(args.address)} and verified by ${via}.</p><table style="border-collapse:collapse">${rows
+      html: `<div style="font:15px sans-serif;color:#111"><p><strong>${escapeHtml(lead.name)}</strong> asked for your analysis on ${escapeHtml(args.address)} and verified by ${via}.</p><table style="border-collapse:collapse">${rows
         .map(
           ([k, v]) =>
             `<tr><td style="padding:2px 12px 2px 0;color:#666">${k}</td><td>${escapeHtml(v)}</td></tr>`,

@@ -181,7 +181,7 @@ export function SampleTag({ className }: { className?: string }) {
       )}
     >
       <span className="size-1.5 bg-primary" />
-      Sample report · illustrative data
+      Sample analysis · illustrative data
     </span>
   );
 }

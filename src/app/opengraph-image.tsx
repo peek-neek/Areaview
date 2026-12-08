@@ -5,7 +5,7 @@ import { AREAVIEW } from "@/lib/branding";
 
 // The link preview for every page that doesn't set its own (the homepage,
 // share links, sign-in). Prerendered at build time.
-export const alt = `${site.name}: is this property worth your time? Reports for any Canadian address`;
+export const alt = `${site.name}: is this property worth your time? Analysis for any Canadian address`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

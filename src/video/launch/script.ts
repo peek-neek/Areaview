@@ -13,7 +13,7 @@ export const SCRIPT = [
   },
   {
     id: "reveal",
-    vo: "Meet Areaview. Type any Canadian address, and in a few minutes, you get a complete AI property report.",
+    vo: "Meet Areaview. Type any Canadian address, and in a few minutes, you get a complete AI property analysis.",
   },
   {
     id: "tabs",
@@ -33,7 +33,7 @@ export const SCRIPT = [
   },
   {
     id: "video",
-    vo: "Video turns the report into a thirty-second map tour, with voiceover and captions, ready for Reels, TikTok and Stories.",
+    vo: "Video turns the analysis into a thirty-second map tour, with voiceover and captions, ready for Reels, TikTok and Stories.",
   },
   {
     id: "amenities",
@@ -69,7 +69,7 @@ export const SCRIPT = [
   },
   {
     id: "leads",
-    vo: "On Pro, visitors unlock the full report by verifying their email or phone. Every lead lands in your Leads tab, with an instant alert, so you can follow up while they're still interested.",
+    vo: "On Pro, visitors unlock the full analysis by verifying their email or phone. Every lead lands in your Leads tab, with an instant alert, so you can follow up while they're still interested.",
   },
   {
     id: "pdf",
@@ -81,7 +81,7 @@ export const SCRIPT = [
   },
   {
     id: "chat",
-    vo: "When a client asks something the report doesn't cover, just ask the AI chat. And Areaview even works inside ChatGPT and Claude.",
+    vo: "When a client asks something the analysis doesn't cover, just ask the AI chat. And Areaview even works inside ChatGPT and Claude.",
   },
   {
     id: "coverage",
@@ -89,7 +89,7 @@ export const SCRIPT = [
   },
   {
     id: "cta",
-    vo: "Areaview. Know if a property is worth your time. Your first report is free, at areaview dot co.",
+    vo: "Areaview. Know if a property is worth your time. Your first analysis is free, at areaview dot co.",
   },
 ] as const;
 

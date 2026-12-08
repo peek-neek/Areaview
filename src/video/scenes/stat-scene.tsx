@@ -22,7 +22,7 @@ import { COLORS, EASE_OUT, SAFE } from "../theme";
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
 const EYEBROWS: Record<StatSceneKind, string> = {
-  overview: "The report at a glance",
+  overview: "The analysis at a glance",
   safety: "Safety & environment",
   neighbourhood: "Homes in the area",
 };

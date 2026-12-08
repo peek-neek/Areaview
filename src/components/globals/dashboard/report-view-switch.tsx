@@ -15,7 +15,7 @@ import { startNavigationProgress } from "@/components/globals/top-progress";
 type View = "report" | "chat";
 
 const VIEWS = [
-  { id: "report", label: "Report", icon: FileTextIcon, path: "" },
+  { id: "report", label: "Analysis", icon: FileTextIcon, path: "" },
   { id: "chat", label: "Chat", icon: SparklesIcon, path: "/chat" },
 ] as const;
 
@@ -37,7 +37,7 @@ export function ReportViewSwitch({
 }) {
   const ReportIcon = kind === "comparison" ? GitCompareArrowsIcon : FileTextIcon;
   return (
-    <ButtonGroup aria-label="Report view">
+    <ButtonGroup aria-label="Analysis view">
       {VIEWS.map((v) => {
         const current = v.id === active;
         // Icon and name; icon only on phones (the header is tight there),

@@ -63,19 +63,19 @@ export const AUDIENCES = {
       },
       {
         q: "What will the seller push back on?",
-        a: "The report lists the top highlights and watch-outs. Enter the list price and it shows the household income a buyer needs to afford it, so you can talk about the buyer pool before you set the price.",
+        a: "The analysis lists the top highlights and watch-outs. Enter the list price and it shows the household income a buyer needs to afford it, so you can talk about the buyer pool before you set the price.",
       },
       {
         q: "How do I win the listing?",
-        a: "Open the report at the kitchen table, leave a branded PDF behind and send a view-only link afterwards. The seller sees the agent who clearly did the homework. Once it's listed, put the same link on the listing page and at the open house: on Pro, every visitor who unlocks the full report becomes a verified lead.",
+        a: "Open the analysis at the kitchen table, leave a branded PDF behind and send a view-only link afterwards. The seller sees the agent who clearly did the homework. Once it's listed, put the same link on the listing page and at the open house: on Pro, every visitor who unlocks the full analysis becomes a verified lead.",
       },
     ],
     chapters: [
       {
         id: "presentation",
         name: "Listing presentation",
-        title: "A report worth leaving on the kitchen table.",
-        body: "One click turns the report into a polished PDF: the property first, the scores explained, then every section on its own page with a linked contents page. Send the live version as a view-only link the seller can tap through on their phone.",
+        title: "An analysis worth leaving on the kitchen table.",
+        body: "One click turns the analysis into a polished PDF: the property first, the scores explained, then every section on its own page with a linked contents page. Send the live version as a view-only link the seller can tap through on their phone.",
         points: [
           {
             lead: "Your branding",
@@ -121,7 +121,7 @@ export const AUDIENCES = {
         points: [
           {
             lead: "Real places, real times",
-            text: "every stop comes from the report, never a stock clip.",
+            text: "every stop comes from the analysis, never a stock clip.",
           },
           {
             lead: "Script you can check",
@@ -141,7 +141,7 @@ export const AUDIENCES = {
         a: "Run the address before the appointment. The sell / rent / buy score weighs daily errands, transit, commute, schools, safety, flood and noise, planned projects and, once you enter a list price, the income a buyer needs to afford it. Each factor shows its fact, so you can see exactly what holds the property back. It scores location and price point only, never condition or recent sales.",
       },
       {
-        q: "Can I run a report before I've signed the listing?",
+        q: "Can I run an analysis before I've signed the listing?",
         a: "Yes. All you need is the address. Add the list price, beds and baths whenever you have them; the list price adds the price point factor to the score and fills in the calculators. Your first address is free.",
       },
       {
@@ -158,7 +158,7 @@ export const AUDIENCES = {
   "buyer-agents": {
     slug: "buyer-agents",
     label: "Buyer agents",
-    metaTitle: "Is It a Good Buy? Reports for Canadian Buyer Agents",
+    metaTitle: "Is It a Good Buy? Property Analysis for Canadian Buyer Agents",
     metaDescription:
       "Check any Canadian home before your buyer falls for it: crime compared with the province, highway and rail distances, flood regulation, commute, schools, affordability and closing costs, and two homes side by side.",
     eyebrow: "For buyer agents",
@@ -178,7 +178,7 @@ export const AUDIENCES = {
       },
       {
         q: "Which of these two should they pick?",
-        a: "Put any two reports side by side: scores, errands, commute, schools, safety and the numbers, with the better side of every row marked. Then ask the chat about both at once.",
+        a: "Put any two analyses side by side: scores, errands, commute, schools, safety and the numbers, with the better side of every row marked. Then ask the chat about both at once.",
       },
     ],
     chapters: [
@@ -274,11 +274,11 @@ export const AUDIENCES = {
       },
       {
         q: "Does it show how close a home is to a highway or rail line?",
-        a: "Yes. The report gives the distance to the nearest highway and main rail line anywhere in Canada, and flags nearby airports. Within 250 metres they also lower the flood and noise factor of the score.",
+        a: "Yes. The analysis gives the distance to the nearest highway and main rail line anywhere in Canada, and flags nearby airports. Within 250 metres they also lower the flood and noise factor of the score.",
       },
       {
         q: "Can I compare two homes for a buyer?",
-        a: "Yes. Put any two reports side by side: every tab lined up row by row with the better side marked, and one chat that answers questions about both, like which has the shorter school run.",
+        a: "Yes. Put any two analyses side by side: every tab lined up row by row with the better side marked, and one chat that answers questions about both, like which has the shorter school run.",
       },
       {
         q: "Does it describe neighbourhoods as safe or unsafe?",
@@ -290,7 +290,7 @@ export const AUDIENCES = {
   "rentals-and-investors": {
     slug: "rentals-and-investors",
     label: "Rentals and investors",
-    metaTitle: "Will It Rent? Rental Property Reports for Canadian Agents",
+    metaTitle: "Will It Rent? Rental Property Analysis for Canadian Agents",
     metaDescription:
       "For agents with landlord and investor clients. See how easy any Canadian address will be to rent, what tenants can reach on foot and by transit, and whether the numbers work: cash flow, cap rate and rent vs buy.",
     eyebrow: "For agents with landlord and investor clients",
@@ -326,7 +326,7 @@ export const AUDIENCES = {
           },
           {
             lead: "Transparent weights",
-            text: "the report shows exactly how much each factor counts.",
+            text: "the analysis shows exactly how much each factor counts.",
           },
           {
             lead: "Location, honestly",

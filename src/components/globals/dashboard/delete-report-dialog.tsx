@@ -92,7 +92,7 @@ export function DeleteReportDialog({
           <AlertDialogDescription>
             <span className="font-medium text-foreground">{shown?.label}</span>{" "}
             {isComparison
-              ? "will be deleted. Both property reports stay in your history."
+              ? "will be deleted. Both property analyses stay in your history."
               : "and everything generated for it will be permanently deleted. This can't be undone."}
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -111,7 +111,7 @@ export function DeleteReportDialog({
                 {
                   onSuccess: () =>
                     notify.success(
-                      `${isComparison ? "Comparison" : "Report"} deleted`,
+                      `${isComparison ? "Comparison" : "Analysis"} deleted`,
                       { description: label },
                     ),
                   onError: (error) =>

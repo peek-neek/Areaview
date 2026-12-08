@@ -3,7 +3,7 @@ import { ReportViewSwitch, ReportViewSwitchLive } from "./report-view-switch";
 
 /** Header title outside a report. */
 export function HeaderTitle() {
-  return <span className="text-sm text-foreground/65">Property reports</span>;
+  return <span className="text-sm text-foreground/65">Your analyses</span>;
 }
 
 /**

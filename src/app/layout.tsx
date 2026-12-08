@@ -22,7 +22,7 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
-const description = `${site.tagline}. Branded, data-backed property reports for any Canadian address.`;
+const description = `${site.tagline}. Branded, data-backed property analysis for any Canadian address.`;
 
 // Defaults for every page; pages override title, description and robots.
 // Icons and the OG image come from the file conventions in this folder

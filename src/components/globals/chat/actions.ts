@@ -19,7 +19,7 @@ async function assertOwnsReport(reportId: string) {
   const { userId } = await clerkAuth();
   if (!userId) throw new Error("Sign in to chat.");
   const report = await reportStore.findForUser(reportId, userId);
-  if (!report) throw new Error("Report not found.");
+  if (!report) throw new Error("Analysis not found.");
   return report;
 }
 

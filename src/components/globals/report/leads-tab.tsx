@@ -152,7 +152,7 @@ export function LeadsTab({ reportId }: { reportId: string }) {
           <EmptyMedia variant="icon">
             <LockIcon />
           </EmptyMedia>
-          <EmptyTitle>Get leads from your shared reports</EmptyTitle>
+          <EmptyTitle>Get leads from your shared analyses</EmptyTitle>
           <EmptyDescription>
             On Pro, people who open your share link can get the full PDF after confirming
             their email or phone. Their details land here, and you get an email for each one.
@@ -173,7 +173,7 @@ export function LeadsTab({ reportId }: { reportId: string }) {
           </EmptyMedia>
           <EmptyTitle>No leads yet</EmptyTitle>
           <EmptyDescription>
-            Share this report on your listing page or an open-house QR code. Anyone who asks
+            Share this analysis on your listing page or an open-house QR code. Anyone who asks
             for the PDF shows up here.
           </EmptyDescription>
         </EmptyHeader>

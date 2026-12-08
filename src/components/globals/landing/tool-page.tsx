@@ -76,10 +76,10 @@ export function ReportPitch({ audience }: { audience: Tool["audience"] }) {
             id="pitch-title"
             className="mt-4 text-[clamp(1.7rem,3vw,2.5rem)] leading-[1.1] font-semibold tracking-tight text-balance"
           >
-            These calculators are one tab of an Areaview report.
+            These calculators are one tab of an Areaview analysis.
           </h2>
           <p className="mt-4 max-w-xl text-lg leading-relaxed text-foreground/70 text-pretty">
-            Type any Canadian address and the report starts every calculator
+            Type any Canadian address and the analysis starts every calculator
             from the list price, next to the neighbourhood research, a 1-to-5
             sell / rent / buy score, listing copy, a branded PDF and a map
             video.
@@ -103,7 +103,7 @@ export function ReportPitch({ audience }: { audience: Tool["audience"] }) {
             render={<Link href="/" />}
             className="h-11 px-5"
           >
-            See what&apos;s in a report
+            See what&apos;s in an analysis
           </Button>
         </div>
       </div>

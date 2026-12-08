@@ -97,7 +97,7 @@ export function calculatorTools(ctx: FinanceContext) {
     given ?? saved ?? ctx.listPrice ?? null;
   const noPrice = {
     error:
-      "No price given and this report has no list price. Ask the agent which price to use.",
+      "No price given and this analysis has no list price. Ask the agent which price to use.",
   };
   const savedDownShare =
     ctx.saved?.purchase?.downPayment != null && purchase.price > 0
@@ -192,7 +192,7 @@ export function calculatorTools(ctx: FinanceContext) {
             ? r.price >= ctx.listPrice
               ? `Within budget (list price ${$(ctx.listPrice)})`
               : `Over budget by ${$(ctx.listPrice - r.price)} (list price ${$(ctx.listPrice)})`
-            : "No list price on the report",
+            : "No list price on the analysis",
           assumptions: `Income ${$(income)}, ${$(down)} down, ${pct(rate)} rate, ${purchase.amortization}-yr amortization, property tax ${pct(afford.taxRate)} of price, heating ${$(afford.heating)}/month; GDS 39% / TDS 44%.`,
           note: DISCLAIMER,
         };

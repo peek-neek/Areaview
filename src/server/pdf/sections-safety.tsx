@@ -245,7 +245,7 @@ export function SafetyPage({ d, n }: { d: PdfData; n: number }) {
           <Note>
             The index weighs police-reported crime by seriousness (100 = Canada in 2006). Canada: {n0(area.canadaCsi)}.
             Dashed lines show {province ? "" : `${area.province.name} and `}Canada for {area.year} only (yearly figures
-            for them aren&apos;t in the report). {area.source}.
+            for them aren&apos;t in the analysis). {area.source}.
           </Note>
         </View>
       )}

@@ -65,6 +65,21 @@ export const comparisonStore = {
   },
 
   /**
+   * One of the agent's own reports, picked from their history to compare
+   * (any age), if its address was found. Null for someone else's report, a
+   * deleted one, or one whose address lookup failed.
+   */
+  async findOwnedReport(userId: string, id: string) {
+    return db.report.findFirst({
+      where: {
+        id,
+        userId,
+        jobs: { none: { kind: JOB_KINDS.identity, status: "failed" } },
+      },
+    });
+  },
+
+  /**
    * Creates the comparison unless the agent made the same one within
    * `windowMs` (a double submit), in which case it returns that one.
    */

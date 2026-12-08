@@ -338,7 +338,7 @@ export function LeadsScene() {
             <div style={{ width: 64, height: 64, borderRadius: 18, background: unlocked ? accent : alpha(C.ink, 0.06), display: "flex", alignItems: "center", justifyContent: "center" }}>
               {unlocked ? <LockOpenIcon size={34} color="#fff" /> : <LockOpenIcon size={34} color={C.muted} />}
             </div>
-            <div style={{ marginTop: 18, fontSize: 28, fontWeight: 750, letterSpacing: "-0.02em" }}>{unlocked ? "Report unlocked" : "Unlock the full report"}</div>
+            <div style={{ marginTop: 18, fontSize: 28, fontWeight: 750, letterSpacing: "-0.02em" }}>{unlocked ? "Analysis unlocked" : "Unlock the full analysis"}</div>
             <div style={{ marginTop: 8, fontSize: 19, color: C.muted }}>Enter the code we sent to your email.</div>
             <div style={{ display: "flex", gap: 9, marginTop: 22 }}>
               {CODE.split("").map((d, i) => (
@@ -354,7 +354,7 @@ export function LeadsScene() {
           <Card style={{ position: "absolute", left: 300, top: 300, width: 690, padding: 0, opacity: io(frame, lands - 10, lands + 4), translate: `0 ${(1 - io(frame, lands - 10, lands + 14)) * 50}px` }}>
             <div style={{ padding: "22px 28px", borderBottom: `1px solid ${C.border}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div style={{ fontSize: 26, fontWeight: 750 }}>Leads</div>
-              <div style={{ fontSize: 19, color: C.muted, fontWeight: 600 }}>250 Lakeshore Rd E</div>
+              <div style={{ fontSize: 19, color: C.muted, fontWeight: 600 }}>42 Willow Harbour Ln</div>
             </div>
             {LEADS.map((l, i) => {
               const at = lands - 4 + i * 10;
@@ -380,7 +380,7 @@ export function LeadsScene() {
               <IconTile icon={BellRingIcon} accent={accent} size={56} solid />
               <div>
                 <div style={{ fontSize: 22, fontWeight: 750 }}>New verified lead</div>
-                <div style={{ fontSize: 19, color: C.muted }}>Priya Sharma unlocked 250 Lakeshore Rd E</div>
+                <div style={{ fontSize: 19, color: C.muted }}>Priya Sharma unlocked 42 Willow Harbour Ln</div>
               </div>
             </Card>
           </div>

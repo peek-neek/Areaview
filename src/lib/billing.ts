@@ -64,7 +64,7 @@ export function chatFeature(perWindow: number | null): string {
 export function rewriteFeature(perReport: number | null): string {
   return perReport === null
     ? "Unlimited rewrites and translations"
-    : `${perReport} rewrites or translations per report`;
+    : `${perReport} rewrites or translations per analysis`;
 }
 
 /**

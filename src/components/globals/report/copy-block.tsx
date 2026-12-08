@@ -184,8 +184,8 @@ function RewriteMenu({
           {capped && (
             <DropdownMenuLabel className="max-w-56 whitespace-normal">
               {out
-                ? `You've used the ${allowance.limit} rewrites for this report. Pro has unlimited rewrites.`
-                : `${allowance.left} of ${allowance.limit} rewrites left for this report`}
+                ? `You've used the ${allowance.limit} rewrites for this analysis. Pro has unlimited rewrites.`
+                : `${allowance.left} of ${allowance.limit} rewrites left for this analysis`}
             </DropdownMenuLabel>
           )}
           {actions.map((a) => (

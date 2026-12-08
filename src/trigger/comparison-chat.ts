@@ -30,7 +30,7 @@ async function chatComparison(chatId: string) {
     reportStore.findWithDetails(comparison.reportBId),
   ]);
   if (!a || !b)
-    throw new Error("A report in this comparison no longer exists.");
+    throw new Error("An analysis in this comparison no longer exists.");
   return { comparison, pair: { a, b } satisfies ComparedPair };
 }
 

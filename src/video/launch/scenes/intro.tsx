@@ -132,7 +132,7 @@ export function ProblemScene() {
 
 // --- 3. Reveal: the logo, an address, the report building ------------------------
 
-const ADDRESS = "250 Lakeshore Rd E, Oakville, ON";
+const ADDRESS = "42 Willow Harbour Ln, Maple Cove, ON";
 const STEPS = ["Amenities", "Commute", "Schools", "Safety", "Neighbourhood", "Upside", "AI insights"] as const;
 const STEP_TAB = ["amenities", "commute", "schools", "safety", "neighbourhood", "upside", "marketing"] as const;
 
@@ -156,17 +156,17 @@ export function RevealScene() {
           <Words text="Areaview" at={10} stagger={0} style={{ fontSize: 150, fontWeight: 750, letterSpacing: "-0.05em", color: C.ink }} />
         </div>
         <div style={{ position: "absolute", top: 630 - up * 280, opacity: io(frame, 26, 40) * (1 - up), fontSize: 40, color: C.muted, fontWeight: 500 }}>
-          AI property reports for Canadian real estate agents
+          AI property analysis for Canadian real estate agents
         </div>
-        <div style={{ position: "absolute", top: 330, width: 1100, opacity: Math.min(1, card * 1.5), scale: String(0.85 + 0.15 * card) }}>
+        <div style={{ position: "absolute", top: 330, width: 1240, opacity: Math.min(1, card * 1.5), scale: String(0.85 + 0.15 * card) }}>
           <Card style={{ borderRadius: 999, padding: "26px 34px", display: "flex", alignItems: "center", gap: 22 }}>
             <SearchIcon size={40} color={C.muted} />
-            <div style={{ fontSize: 42, fontWeight: 500, color: C.ink, flex: 1, letterSpacing: "-0.015em" }}>
+            <div style={{ fontSize: 42, fontWeight: 500, color: C.ink, flex: 1, letterSpacing: "-0.015em", whiteSpace: "nowrap" }}>
               {ADDRESS.slice(0, typed)}
               <span style={{ opacity: caret ? 1 : 0, color: C.red }}>|</span>
             </div>
             <div style={{ background: C.red, color: "#fff", borderRadius: 999, padding: "16px 30px", fontSize: 30, fontWeight: 700, scale: String(1 - 0.08 * io(frame, type + 54, type + 58) + 0.08 * io(frame, type + 58, type + 66)) }}>
-              Get report
+              Get analysis
             </div>
           </Card>
         </div>
@@ -186,7 +186,7 @@ export function RevealScene() {
         </div>
         <div style={{ position: "absolute", top: 700, display: "flex", alignItems: "center", gap: 14, opacity: io(frame, stepAt(6) + 6, stepAt(6) + 20) }}>
           <MapPinIcon size={34} color={C.red} />
-          <Words text="A complete property report, in minutes." at={stepAt(6) + 6} accentWords={["minutes"]} style={{ fontSize: 58, fontWeight: 700, letterSpacing: "-0.035em", color: C.ink }} />
+          <Words text="A complete property analysis, in minutes." at={stepAt(6) + 6} accentWords={["minutes"]} style={{ fontSize: 58, fontWeight: 700, letterSpacing: "-0.035em", color: C.ink }} />
         </div>
       </AbsoluteFill>
       <AbsoluteFill style={{ background: "#fff", opacity: flash }} />
@@ -215,7 +215,7 @@ export function TabsScene() {
       <AbsoluteFill style={{ alignItems: "center", scale: String(zoom) }}>
         <div style={{ position: "absolute", top: 120, display: "flex", alignItems: "baseline", gap: 30 }}>
           <div style={{ fontSize: 210, fontWeight: 800, letterSpacing: "-0.06em", color: C.red, lineHeight: 1, scale: String(0.5 + 0.5 * pop(frame, 6, 10)) }}>12</div>
-          <Words text="tabs. One report." at={18} style={{ fontSize: 110, fontWeight: 800, letterSpacing: "-0.05em", color: C.ink }} />
+          <Words text="tabs. One analysis." at={18} style={{ fontSize: 110, fontWeight: 800, letterSpacing: "-0.05em", color: C.ink }} />
         </div>
         <div style={{ position: "absolute", top: 420, width: 1680, display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 22 }}>
           {AGENT_TABS.map((t, i) => {

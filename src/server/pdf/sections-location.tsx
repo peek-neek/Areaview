@@ -201,10 +201,10 @@ export function CoverPage({ d, images }: { d: PdfData; images: PdfImages }) {
   const cover = images.maps.cover;
 
   return (
-    <ReportPage section="Property report" bookmark="Cover" address={d.address} brand={d.brand}>
+    <ReportPage section="Property analysis" bookmark="Cover" address={d.address} brand={d.brand}>
       <View id="cover" style={[s.row, { alignItems: "center", gap: 6 }]}>
         <View style={{ width: 18, height: 3, backgroundColor: C.accent }} />
-        <Text style={s.eyebrow}>Property report</Text>
+        <Text style={s.eyebrow}>Property analysis</Text>
       </View>
       <Text style={[s.h1, { fontSize: 28, marginTop: 6 }]}>{d.street}</Text>
       <Text style={s.lede}>
@@ -288,7 +288,7 @@ export function ContentsPage({
         record={d.recordPage}
         id="contents"
         eyebrow="Contents"
-        title="What's in this report"
+        title="What's in this analysis"
         lede="Tap a section or subsection to jump to it. The same list is in your PDF viewer's sidebar."
       />
       <View style={{ borderTopWidth: 0.75, borderTopColor: C.line }}>

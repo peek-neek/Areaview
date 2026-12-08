@@ -18,7 +18,7 @@ export function MadeWithAreaview() {
           Made with Areaview
         </p>
         <p className="mt-2 text-lg leading-snug font-medium text-pretty">
-          Are you a real estate agent? Make a report like this for any
+          Are you a real estate agent? Make an analysis like this for any
           Canadian address.
         </p>
         <p className="mt-1 text-sm text-foreground/60">

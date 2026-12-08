@@ -43,14 +43,14 @@ type Cell = boolean | string;
 const chatCell = (perWindow: number | null) =>
   perWindow === null ? "Unlimited" : `${perWindow} every 4 hours`;
 const rewriteCell = (perReport: number | null) =>
-  perReport === null ? "Unlimited" : `${perReport} per report`;
+  perReport === null ? "Unlimited" : `${perReport} per analysis`;
 /** Rows: label, then Basic, Starter, Pro. */
 const FEATURES: { group: string; rows: [string, Cell, Cell, Cell][] }[] = [
   {
-    group: "Reports and chat",
+    group: "Analyses and chat",
     rows: [
       [
-        "New reports",
+        "New analyses",
         `${PLANS[0].reports} free`,
         `${PLANS[1].reports} a month`,
         `${PLANS[2].reports} a month`,
@@ -65,7 +65,7 @@ const FEATURES: { group: string; rows: [string, Cell, Cell, Cell][] }[] = [
     ],
   },
   {
-    group: "The report",
+    group: "The analysis",
     rows: [
       ["Satellite views of the property and property details", true, true, true],
       ["Sell / rent / buy score, with the price point", true, true, true],
@@ -104,16 +104,16 @@ const FEATURES: { group: string; rows: [string, Cell, Cell, Cell][] }[] = [
     group: "Sharing and leads",
     rows: [
       ["View-only share links, open or invite-only", true, true, true],
-      ["Your listing page linked from the shared report", true, true, true],
-      ["Dashboard with your reports and shares over time", true, true, true],
+      ["Your listing page linked from the shared analysis", true, true, true],
+      ["Dashboard with your analyses and shares over time", true, true, true],
       [
-        "Lead capture: visitors verify by email or text to unlock the full report",
+        "Lead capture: visitors verify by email or text to unlock the full analysis",
         false,
         false,
         true,
       ],
       ["Leads tab with follow-up status, and an email for every new lead", false, false, true],
-      ["Your logo and details on every PDF page, video and shared report", false, false, true],
+      ["Your logo and details on every PDF page, video and shared analysis", false, false, true],
     ],
   },
   {
@@ -135,15 +135,15 @@ const FEATURES: { group: string; rows: [string, Cell, Cell, Cell][] }[] = [
 ];
 
 const GROUP_ICONS: Record<string, LucideIcon> = {
-  "Reports and chat": MessageSquareTextIcon,
-  "The report": MapIcon,
+  "Analyses and chat": MessageSquareTextIcon,
+  "The analysis": MapIcon,
   Marketing: MegaphoneIcon,
   "Sharing and leads": UserPlusIcon,
   Tools: CalculatorIcon,
 };
 const GROUP_ACCENTS: Record<string, string> = {
-  "Reports and chat": SECTION_ACCENT.overview,
-  "The report": SECTION_ACCENT.amenities,
+  "Analyses and chat": SECTION_ACCENT.overview,
+  "The analysis": SECTION_ACCENT.amenities,
   Marketing: SECTION_ACCENT.marketing,
   "Sharing and leads": SECTION_ACCENT.leads,
   Tools: SECTION_ACCENT.calculators,
@@ -180,7 +180,7 @@ export function Pricing() {
             accent={SECTION_ACCENT.overview}
             eyebrow="Pricing"
             title="Less than the cost of one listing photo shoot."
-            lede="Start free with one full report, no card needed. Each plan gives you a month of reports in one simple price. Pro adds unlimited AI chat and rewrites and turns every shared report into a source of verified leads. Your first payment is 20% off, applied automatically at checkout. Prices in Canadian dollars, plus applicable sales tax. Cancel anytime."
+            lede="Start free with one full analysis, no card needed. Each plan gives you a month of analyses in one simple price. Pro adds unlimited AI chat and rewrites and turns every shared analysis into a source of verified leads. Your first payment is 20% off, applied automatically at checkout. Prices in Canadian dollars, plus applicable sales tax. Cancel anytime."
           />
           <ToggleGroup
             aria-label="Billing period"
@@ -265,8 +265,8 @@ export function Pricing() {
               </p>
               <p className="mt-2 mb-8 text-sm text-foreground/55">
                 {p.id === "basic"
-                  ? `${p.reports} full report with AI chat · no card needed`
-                  : `${p.reports} new reports a month · ${chatFeature(p.chat)}`}
+                  ? `${p.reports} full analysis with AI chat · no card needed`
+                  : `${p.reports} new analyses a month · ${chatFeature(p.chat)}`}
               </p>
               <Button
                 nativeButton={false}

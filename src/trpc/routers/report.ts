@@ -392,7 +392,7 @@ export const reportRouter = createTRPCRouter({
       if (allowance.left === 0) {
         throw new TRPCError({
           code: "FORBIDDEN",
-          message: `You've used the ${allowance.limit} rewrites for this report. Pro has unlimited rewrites.`,
+          message: `You've used the ${allowance.limit} rewrites for this analysis. Pro has unlimited rewrites.`,
         });
       }
       // Abuse ceiling for everyone, Pro included.

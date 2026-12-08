@@ -134,10 +134,10 @@ export function FreeTools() {
             >
               <IconTile icon={CalculatorIcon} accent={SECTION_ACCENT.calculators} size="lg" solid />
               <span className="mt-5 font-semibold tracking-tight">
-                13 calculators in every report
+                13 calculators in every analysis
               </span>
               <span className="mt-1.5 text-sm leading-relaxed text-white/80 text-pretty">
-                Inside a report they start from the home&apos;s list price,
+                Inside an analysis they start from the home&apos;s list price,
                 and the scenarios go into the PDF.
               </span>
               <div className="mt-auto pt-5">
@@ -147,7 +147,7 @@ export function FreeTools() {
                   render={<Link href="/sign-up" />}
                   className="border-transparent bg-white text-neutral-900 hover:bg-white/90 hover:text-neutral-900 dark:bg-white dark:hover:bg-white/90"
                 >
-                  Try a report free
+                  Try an analysis free
                 </Button>
               </div>
             </div>

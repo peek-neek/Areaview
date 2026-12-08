@@ -19,7 +19,7 @@ export async function GET(
   const { downloadToken } = await params;
   const viaEmail = new URL(request.url).searchParams.get("via") === "email";
   const lead = await leadForDownload(downloadToken, viaEmail);
-  if (!lead) return new Response("This link has expired. Ask for the report again.", { status: 404 });
+  if (!lead) return new Response("This link has expired. Ask for the analysis again.", { status: 404 });
 
   const context = await leadContextForReport(lead.reportId);
   if (!context.ok) return new Response(context.error, { status: context.status });
@@ -32,7 +32,7 @@ export async function GET(
       tabs: context.context.tabs,
       mode,
     });
-    if (!result) return new Response("This report no longer exists.", { status: 404 });
+    if (!result) return new Response("This analysis no longer exists.", { status: 404 });
     return new Response(new Uint8Array(result.pdf), {
       headers: {
         "Content-Type": "application/pdf",

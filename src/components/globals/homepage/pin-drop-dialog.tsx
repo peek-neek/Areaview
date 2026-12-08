@@ -97,7 +97,7 @@ export function PinDropDialog({
             placeholder="e.g. Lot 12, Concession 4, Township of King"
           />
           <FieldDescription>
-            Shown as the report&apos;s address.{" "}
+            Shown as the address of the analysis.{" "}
             {pin ? (
               <span className="tabular-nums">Pin: {formatPin(pin)}</span>
             ) : null}
@@ -112,7 +112,7 @@ export function PinDropDialog({
             disabled={!pin || label.trim().length < 3}
             onClick={() => pin && onConfirm(pin, label.trim())}
           >
-            Create report here
+            Create analysis here
           </Button>
         </DialogFooter>
       </DialogContent>

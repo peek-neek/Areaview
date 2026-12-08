@@ -8,7 +8,7 @@ import { z } from "zod";
 
 export const findPlacesSchema = tool({
   description:
-    "Search Google Maps for businesses or places near the property that aren't in the report (e.g. 'Costco', 'Montessori school', 'EV charger', 'dog groomer'). Returns the nearest matches with straight-line distance and estimated walk and drive times.",
+    "Search Google Maps for businesses or places near the property that aren't in the analysis (e.g. 'Costco', 'Montessori school', 'EV charger', 'dog groomer'). Returns the nearest matches with straight-line distance and estimated walk and drive times.",
   inputSchema: z.object({
     query: z.string().describe("What to look for, in plain words."),
     radiusKm: z

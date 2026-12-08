@@ -80,7 +80,7 @@ export function LeadCapture({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const openForm = () => setOpen(true);
-  const ctaLabel = locked ? "Unlock the full report" : "Get the full report";
+  const ctaLabel = locked ? "Unlock the full analysis" : "Get the full analysis";
   const CtaIcon = locked ? LockOpenIcon : FileDownIcon;
 
   // Phones: once the agent card scrolls away, a slim bar keeps them in reach.
@@ -364,7 +364,7 @@ function ClosingPanel({
 
         <div className="space-y-2">
           <p className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-            {locked ? "The rest of the story is one step away" : "Keep this report"}
+            {locked ? "The rest of the story is one step away" : "Keep this analysis"}
           </p>
           <p className="max-w-md text-sm text-white/65">
             {locked

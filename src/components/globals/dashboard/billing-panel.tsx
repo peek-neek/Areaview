@@ -87,23 +87,23 @@ export async function BillingPanel({
       {reason === BILLING_ERRORS.compareLimit && !atLimit && (
         <Alert variant="destructive">
           <AlertCircleIcon />
-          <AlertTitle>Not enough reports left for this comparison</AlertTitle>
+          <AlertTitle>Not enough analyses left for this comparison</AlertTitle>
           <AlertDescription>
-            Comparing two new addresses uses two reports, and you have{" "}
+            Comparing two new addresses uses two analyses, and you have{" "}
             {Math.max(0, reportsLimit - reportsUsed)} left. Nothing was used.
-            Compare with a property you already have a report for (from the
+            Compare with a property you already have an analysis for (from the
             last 30 days), which is free
-            {onStarter ? `, or switch to Pro for ${PLANS.pro.reports} reports a month.` : "."}
+            {onStarter ? `, or switch to Pro for ${PLANS.pro.reports} analyses a month.` : "."}
           </AlertDescription>
         </Alert>
       )}
       {(atLimit || reason === BILLING_ERRORS.limit) && (
         <Alert variant="destructive">
           <AlertCircleIcon />
-          <AlertTitle>You&apos;ve used this month&apos;s reports</AlertTitle>
+          <AlertTitle>You&apos;ve used this month&apos;s analyses</AlertTitle>
           <AlertDescription>
             {resets ? `More on ${resets}.` : "More next month."}
-            {onStarter ? ` Or switch to Pro for ${PLANS.pro.reports} reports a month.` : ""}
+            {onStarter ? ` Or switch to Pro for ${PLANS.pro.reports} analyses a month.` : ""}
           </AlertDescription>
           {onStarter && (
             <AlertAction>
@@ -126,7 +126,7 @@ export async function BillingPanel({
           </ItemTitle>
           <Progress value={Math.min(100, (reportsUsed / reportsLimit) * 100)}>
             <ProgressLabel className="font-normal text-foreground/70">
-              Reports this month
+              Analyses this month
             </ProgressLabel>
             {/* Plain span: ProgressValue takes a function child, which can't
                 cross from this Server Component into the client component. */}
@@ -200,7 +200,7 @@ function BasicPanel({
           <AlertCircleIcon />
           <AlertTitle>Your plan has ended</AlertTitle>
           <AlertDescription>
-            You&apos;re on Basic now. Choose a plan for monthly reports and AI
+            You&apos;re on Basic now. Choose a plan for monthly analyses and AI
             chat.
           </AlertDescription>
         </Alert>
@@ -208,11 +208,11 @@ function BasicPanel({
       {params.billing === BILLING_ERRORS.compareLimit && !out && (
         <Alert variant="destructive">
           <AlertCircleIcon />
-          <AlertTitle>Not enough reports left for this comparison</AlertTitle>
+          <AlertTitle>Not enough analyses left for this comparison</AlertTitle>
           <AlertDescription>
-            Comparing two new addresses uses two reports, and you have{" "}
+            Comparing two new addresses uses two analyses, and you have{" "}
             {freeLeft} left. Nothing was used. Choose a plan, or compare with
-            a property you already have a report for (from the last 30 days),
+            a property you already have an analysis for (from the last 30 days),
             which is free.
           </AlertDescription>
         </Alert>
@@ -220,9 +220,9 @@ function BasicPanel({
       {out && !ended && (
         <Alert variant="destructive">
           <AlertCircleIcon />
-          <AlertTitle>You&apos;ve used your free report</AlertTitle>
+          <AlertTitle>You&apos;ve used your free analysis</AlertTitle>
           <AlertDescription>
-            Choose a plan for monthly reports and AI chat.
+            Choose a plan for monthly analyses and AI chat.
           </AlertDescription>
         </Alert>
       )}
@@ -231,12 +231,12 @@ function BasicPanel({
           <ItemTitle>
             <Badge variant="secondary">Basic · Free</Badge>
             <span className="font-normal text-foreground/60">
-              Try it with {reportsLimit} free report and AI chat
+              Try it with {reportsLimit} free analysis and AI chat
             </span>
           </ItemTitle>
           <Progress value={Math.min(100, (reportsUsed / reportsLimit) * 100)}>
             <ProgressLabel className="font-normal text-foreground/70">
-              Free report
+              Free analysis
             </ProgressLabel>
             <span className="ml-auto text-sm text-muted-foreground tabular-nums">
               {Math.min(reportsUsed, reportsLimit)} of {reportsLimit} used

@@ -135,7 +135,7 @@ export function PdfVisual() {
         {/* Page 1: cover */}
         <Sheet page={1} className="z-10" style={{ x: "-50%" }}>
           <p className="text-[7px] font-semibold tracking-wider text-primary uppercase">
-            Property report
+            Property analysis
           </p>
           <p className="mt-1 text-sm leading-tight font-semibold">
             {SAMPLE_HOME.street}

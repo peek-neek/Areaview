@@ -82,7 +82,7 @@ export function SectionMissing({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 bg-muted/60 p-4 print:hidden">
       <p className="text-sm text-foreground/65">
-        This report was created before {label} were available.
+        This analysis was created before {label} were available.
       </p>
       <Button
         variant="outline"

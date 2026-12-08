@@ -18,12 +18,12 @@ const STEPS = [
   {
     icon: SparklesIcon,
     title: "Get on with your day",
-    text: "Areaview gathers the location data, times every trip and writes the copy. Most reports are ready in a few minutes, and you can watch each section arrive.",
+    text: "Areaview gathers the location data, times every trip and writes the copy. Most analyses are ready in a few minutes, and you can watch each section arrive.",
   },
   {
     icon: SendIcon,
     title: "Present, post and share",
-    text: "Open the report in front of the seller, send your client a view-only link, post the copy and the map video, download the PDF, or ask the chat anything the report doesn't cover.",
+    text: "Open the analysis in front of the seller, send your client a view-only link, post the copy and the map video, download the PDF, or ask the chat anything the analysis doesn't cover.",
   },
 ];
 

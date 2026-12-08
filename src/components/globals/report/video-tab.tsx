@@ -264,7 +264,7 @@ export function VideoTab({
                     : "Writing the script…"}
                 </EmptyTitle>
                 <EmptyDescription>
-                  Picking places from this report and timing each scene. This
+                  Picking places from this analysis and timing each scene. This
                   takes under a minute.
                 </EmptyDescription>
               </EmptyHeader>
@@ -287,7 +287,7 @@ export function VideoTab({
               {readOnly ? (
                 <EmptyContent>
                   <p className="text-sm text-muted-foreground">
-                    No video has been made for this report yet.
+                    No video has been made for this analysis yet.
                   </p>
                 </EmptyContent>
               ) : (

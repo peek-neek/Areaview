@@ -148,7 +148,7 @@ export function MarketingScene() {
           <div style={{ ...tile(w.headlines), gridColumn: "span 2" }}>
             <Card style={{ height: "100%", padding: 26 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 12, ...label }}><HeadingIcon size={24} color={accent} /> 5 headlines</div>
-              {["Lakeside living, steps from it all", "Walk to the lake, the GO and great schools", "Your Oakville address, sorted"].map((h, i) => (
+              {["Lakeside living, steps from it all", "Walk to the lake, the GO and great schools", "Your Maple Cove address, sorted"].map((h, i) => (
                 <div key={h} style={{ marginTop: 12, fontSize: 26, fontWeight: 650, color: C.ink, opacity: io(frame, w.headlines + i * 5, w.headlines + i * 5 + 10) }}>“{h}”</div>
               ))}
             </Card>
@@ -180,7 +180,7 @@ export function MarketingScene() {
                   <div style={{ fontSize: 22, fontWeight: 700 }}>{p.name}</div>
                 </div>
                 <div style={{ flex: 1, marginTop: 14, borderRadius: 16, background: `linear-gradient(135deg, ${alpha(p.color, 0.25)}, ${alpha(accent, 0.18)})` }} />
-                <div style={{ marginTop: 10, fontSize: 18, color: p.color, fontWeight: 600 }}>#oakville #justlisted</div>
+                <div style={{ marginTop: 10, fontSize: 18, color: p.color, fontWeight: 600 }}>#maplecove #justlisted</div>
               </Card>
             </div>
           ))}
@@ -223,7 +223,7 @@ export function MarketingScene() {
           <div style={tile(w.ad)}>
             <Card style={{ height: "100%", padding: 22 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, ...label }}><MegaphoneIcon size={22} color={accent} /> Ad copy</div>
-              <div style={{ marginTop: 14, fontSize: 22, fontWeight: 700, color: "#1a0dab" }}>Lakeside Oakville Home</div>
+              <div style={{ marginTop: 14, fontSize: 22, fontWeight: 700, color: "#1a0dab" }}>Lakeside Maple Cove Home</div>
               <div style={{ marginTop: 6, fontSize: 18, color: C.muted }}>Walk to the GO, schools &amp; the lake. Book a showing.</div>
               <Chip accent={accent} size={16} style={{ marginTop: 12 }}>5 headlines · 3 descriptions</Chip>
             </Card>

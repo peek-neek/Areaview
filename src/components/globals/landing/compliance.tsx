@@ -29,7 +29,7 @@ const RULES: { icon: LucideIcon; title: string; text: string }[] = [
   {
     icon: RulerIcon,
     title: "Distances, not catchments",
-    text: "Reports never promise a school boundary. They give distances (and EQAO results in Ontario), and remind you to confirm attendance areas with the board or district.",
+    text: "Analyses never promise a school boundary. They give distances (and EQAO results in Ontario), and remind you to confirm attendance areas with the board or district.",
   },
   {
     icon: CalendarCheckIcon,
@@ -54,7 +54,7 @@ export function Compliance() {
             accent={accent}
             eyebrow="Your licence, protected"
             title="Listing copy drafted with provincial advertising rules built in."
-            lede="One careless line about a neighbourhood can turn into a complaint. These rules shape every report, post and chat answer, so you start from a draft written with human rights law and RECO, BCFSA, RECA and OACIQ advertising rules in mind. You still review before you publish."
+            lede="One careless line about a neighbourhood can turn into a complaint. These rules shape every analysis, post and chat answer, so you start from a draft written with human rights law and RECO, BCFSA, RECA and OACIQ advertising rules in mind. You still review before you publish."
           />
         </div>
         <ol className="grid gap-4 sm:grid-cols-2 lg:col-span-7 lg:self-center">

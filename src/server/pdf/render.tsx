@@ -373,7 +373,7 @@ async function layOut(
     return (
       <Document
         title={`Property report: ${dd.address}`}
-        subject="Property and neighbourhood report"
+        subject="Property and neighbourhood analysis"
         language="en-CA"
         // Open with the bookmarks sidebar showing: every section and
         // subsection, one click away.

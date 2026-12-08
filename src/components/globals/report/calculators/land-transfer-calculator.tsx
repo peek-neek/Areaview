@@ -96,7 +96,7 @@ export function LandTransferCalculator({
               value: code,
               label: PROVINCE_NAMES[code],
             }))}
-            hint={city ? `Set from this report (${city}).` : undefined}
+            hint={city ? `Set from this analysis (${city}).` : undefined}
           />
           {ontario && (
             <SwitchField

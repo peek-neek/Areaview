@@ -177,14 +177,14 @@ export function AnalyticsOverview({ heading }: { heading: React.ReactNode }) {
             </EmptyMedia>
             <EmptyTitle>No analytics yet</EmptyTitle>
             <EmptyDescription>
-              Your reports, buyer leads and shared links show up here once
-              you&apos;ve made your first report.
+              Your analyses, buyer leads and shared links show up here once
+              you&apos;ve made your first analysis.
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button nativeButton={false} render={<Link href="/dashboard" />}>
               <PlusIcon />
-              New report
+              New analysis
             </Button>
           </EmptyContent>
         </Empty>
@@ -244,7 +244,7 @@ export function AnalyticsOverviewView({
           <Kpi
             icon={FileTextIcon}
             color={COLORS.reports}
-            label="Reports"
+            label="Analyses"
             value={totals.reports}
             delta={{ current: totals.reports, previous: previous.reports }}
             note={vs}
@@ -266,7 +266,7 @@ export function AnalyticsOverviewView({
             value={totals.shares}
             note={
               totals.reports
-                ? `${sharePct}% of these reports shared`
+                ? `${sharePct}% of these analyses shared`
                 : "Links made in this period"
             }
             meter={sharePct / 100}
@@ -279,7 +279,7 @@ export function AnalyticsOverviewView({
             note={
               cities[0]
                 ? `Most in ${cities[0].city}`
-                : "No reports in this period"
+                : "No analyses in this period"
             }
           />
         </div>
@@ -487,7 +487,7 @@ function ActivityChart({
   className?: string;
 }) {
   const config = {
-    reports: { label: "Reports", color: COLORS.reports },
+    reports: { label: "Analyses", color: COLORS.reports },
     leads: { label: "Leads", color: COLORS.leads },
   } satisfies ChartConfig;
   const rows = series.map((w) => ({ ...w, ...bucketLabels(w.start, unit) }));
@@ -520,7 +520,7 @@ function ActivityChart({
     >
       {empty && (
         <p className="pointer-events-none absolute inset-x-4 top-1/2 z-10 -translate-y-1/2 text-center text-sm text-foreground/55">
-          No reports or leads in {periodName(range)}
+          No analyses or leads in {periodName(range)}
         </p>
       )}
       <ChartContainer config={config} className="aspect-auto h-72 w-full">
@@ -644,7 +644,7 @@ function TopCities({
     >
       {cities.length === 0 ? (
         <p className="text-sm text-foreground/55">
-          No finished reports in this period.
+          No finished analyses in this period.
         </p>
       ) : (
         <ul className="space-y-3">

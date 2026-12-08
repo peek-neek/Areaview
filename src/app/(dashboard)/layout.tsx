@@ -27,7 +27,7 @@ export default function DashboardLayout({
         history={
           <QueryBoundary
             fallback={<HistorySkeleton />}
-            errorTitle="Couldn't load your reports"
+            errorTitle="Couldn't load your analyses"
             variant="compact"
           >
             <ReportHistoryPrefetch />

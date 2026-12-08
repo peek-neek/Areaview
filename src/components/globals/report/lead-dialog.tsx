@@ -175,7 +175,7 @@ export function LeadDialog({
                 {purpose === "unlock" ? <LockOpenIcon /> : <FileDownIcon />}
               </DialogMedia>
               <DialogTitle>
-                {purpose === "unlock" ? "Unlock the full report" : "Get the full report"}
+                {purpose === "unlock" ? "Unlock the full analysis" : "Get the full analysis"}
               </DialogTitle>
               <DialogDescription>
                 From {agentName}. We&apos;ll send a one-time code to confirm it&apos;s you.
@@ -383,7 +383,7 @@ export function LeadDialog({
                 <CircleCheckIcon />
               </DialogMedia>
               <DialogTitle>
-                {step.unlocked ? "You're in. The full report is open" : "Your report is downloading"}
+                {step.unlocked ? "You're in. The full analysis is open" : "Your analysis is downloading"}
               </DialogTitle>
               <DialogDescription>
                 {step.unlocked && "Every section is unlocked on this device. "}
@@ -400,7 +400,7 @@ export function LeadDialog({
                 {step.unlocked ? "Download PDF" : "Download again"}
               </Button>
               <DialogClose render={<Button />}>
-                {step.unlocked ? "See the report" : "Done"}
+                {step.unlocked ? "See the analysis" : "Done"}
               </DialogClose>
             </DialogFooter>
           </div>

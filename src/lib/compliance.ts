@@ -105,7 +105,7 @@ const RULES: Rule[] = [
     category: "schools",
     pattern:
       /\b(?:best|top|top[-\s]rated|top[-\s]ranked|highly[-\s]ranked|#\s?1|number\s+one|award[-\s]winning)\s+(?:\w+\s+)?schools?\b/gi,
-    why: "Ranks schools, which the report's data doesn't support.",
+    why: "Ranks schools, which the data in the analysis doesn't support.",
     suggestion:
       "Name the school and the distance, e.g. “Maple Public School, 6 min walk”.",
   },

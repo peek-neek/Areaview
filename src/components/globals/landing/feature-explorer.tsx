@@ -111,7 +111,7 @@ export function FeatureExplorer({ chapters }: { chapters: ExplorerChapter[] }) {
       <div className="-mx-5 overflow-x-auto px-5 py-1 sm:-mx-8 sm:px-8 lg:sticky lg:top-24 lg:mx-0 lg:self-start lg:overflow-visible lg:px-0 lg:py-0">
         <TabsList
           variant="line"
-          aria-label="Report features"
+          aria-label="Analysis features"
           className={cn(
             "flex h-auto! w-max flex-row! items-stretch gap-2 p-0 lg:w-full lg:flex-col! lg:gap-0 lg:p-2",
             "lg:bg-card lg:shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-14px_rgb(0_0_0/0.16)] lg:ring-1 lg:ring-foreground/[0.045] dark:lg:ring-foreground/[0.08]",

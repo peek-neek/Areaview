@@ -770,7 +770,7 @@ export function ReportPageSkeleton({
     <div
       className="mx-auto w-full max-w-[90rem] space-y-4"
       aria-busy="true"
-      aria-label="Loading report"
+      aria-label="Loading analysis"
     >
       <LoadingSignal />
       <header className="space-y-4">

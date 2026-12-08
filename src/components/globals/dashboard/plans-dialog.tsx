@@ -54,10 +54,10 @@ export function PlansDialog({
           <DialogMedia>
             <SparklesIcon />
           </DialogMedia>
-          <DialogTitle className="text-lg">Choose a plan for more reports</DialogTitle>
+          <DialogTitle className="text-lg">Choose a plan for more analyses</DialogTitle>
           <DialogDescription>
-            Basic gives every account one free report to try. Plans add
-            monthly reports and AI chat. Pay securely with Stripe; change
+            Basic gives every account one free analysis to try. Plans add
+            monthly analyses and AI chat. Pay securely with Stripe; change
             plans or cancel anytime.
           </DialogDescription>
         </DialogHeader>

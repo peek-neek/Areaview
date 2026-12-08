@@ -46,9 +46,9 @@ async function contextFor(reportId: string, ownerId: string, tabs: ShareableTab[
     }),
     db.report.findUnique({ where: { id: reportId }, select: { inputAddress: true } }),
   ]);
-  if (!report) return { ok: false, status: 404, error: "This report no longer exists." };
+  if (!report) return { ok: false, status: 404, error: "This analysis no longer exists." };
   if (branding.kind !== "agent") {
-    return { ok: false, status: 403, error: "This report doesn't offer a download." };
+    return { ok: false, status: 403, error: "This analysis doesn't offer a download." };
   }
   return {
     ok: true,
@@ -80,7 +80,7 @@ export async function leadContextForReport(reportId: string): Promise<LeadContex
     where: { reportId },
     include: { report: { select: { userId: true } } },
   });
-  if (!share) return { ok: false, status: 404, error: "This report isn't shared anymore." };
+  if (!share) return { ok: false, status: 404, error: "This analysis isn't shared anymore." };
   const tabs = share.tabs.filter((t): t is ShareableTab =>
     (ALL_SHAREABLE_TABS as string[]).includes(t),
   );

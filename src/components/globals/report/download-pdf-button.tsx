@@ -307,7 +307,7 @@ export function DownloadPdfButton({
           <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
             <SegmentedTabsList
               items={[
-                { value: "report", label: "Report data" },
+                { value: "report", label: "Analysis data" },
                 { value: "agent", label: "Agent / broker" },
               ]}
             />

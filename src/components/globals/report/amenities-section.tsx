@@ -93,7 +93,7 @@ export function AmenitiesSection({
       {estimated && (
         <p className="text-xs text-foreground/55">
           ~ {TRAVEL_MODES[travel.mode].label} times are estimated from distance.
-          Regenerate the report (with the Google Routes API enabled) for exact
+          Regenerate the analysis (with the Google Routes API enabled) for exact
           times.
         </p>
       )}

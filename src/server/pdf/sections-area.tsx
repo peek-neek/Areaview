@@ -907,7 +907,7 @@ export function DetailsPage({ d, n }: { d: PdfData; n: number }) {
         />
       </Card>
       <Note>
-        Report {d.report.id.slice(0, 8).toUpperCase()} · created{" "}
+        Analysis {d.report.id.slice(0, 8).toUpperCase()} · created{" "}
         {date(d.report.createdAt)}. Information is from public and third-party
         sources and may change; verify important details independently.
       </Note>

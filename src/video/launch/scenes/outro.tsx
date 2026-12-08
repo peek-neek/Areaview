@@ -78,7 +78,7 @@ export function ShareScene() {
         <div style={{ display: "flex", gap: 30 }}>
           <div style={{ opacity: io(frame, send - 8, send + 6), translate: `0 ${(1 - io(frame, send - 8, send + 14)) * 50}px` }}>
             <Card style={{ width: 640, padding: 32 }}>
-              <div style={{ fontSize: 26, fontWeight: 750 }}>Share report</div>
+              <div style={{ fontSize: 26, fontWeight: 750 }}>Share analysis</div>
               <div style={{ marginTop: 18, display: "flex", alignItems: "center", gap: 12, border: `1px solid ${C.border}`, borderRadius: 16, padding: "14px 16px" }}>
                 <LinkIcon size={24} color={C.muted} />
                 <div style={{ flex: 1, fontSize: 22, color: C.ink, fontWeight: 500 }}>areaview.co/share/k7Qm2x…</div>
@@ -146,9 +146,9 @@ export function PdfScene() {
                     <>
                       <Img src={staticFile("images/report-cover-home.jpg")} style={{ width: "100%", height: 230, objectFit: "cover" }} />
                       <div style={{ padding: 18 }}>
-                        <div style={{ fontSize: 13, color: C.muted, fontWeight: 600 }}>PROPERTY REPORT</div>
-                        <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.02em", marginTop: 4 }}>250 Lakeshore Rd E</div>
-                        <div style={{ fontSize: 15, color: C.muted }}>Oakville, ON</div>
+                        <div style={{ fontSize: 13, color: C.muted, fontWeight: 600 }}>PROPERTY ANALYSIS</div>
+                        <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.02em", marginTop: 4 }}>42 Willow Harbour Ln</div>
+                        <div style={{ fontSize: 15, color: C.muted }}>Maple Cove, ON</div>
                       </div>
                     </>
                   ) : (
@@ -162,7 +162,7 @@ export function PdfScene() {
                   )}
                   <div style={{ marginTop: "auto", borderTop: `1px solid ${C.border}`, padding: "10px 16px", display: "flex", alignItems: "center", gap: 10, background: alpha(accent, 0.04 + 0.06 * io(frame, logo, logo + 10)) }}>
                     <div style={{ width: 30, height: 30, borderRadius: 999, background: io(frame, logo, logo + 10) > 0.5 ? C.ink : alpha(C.ink, 0.1), color: "#fff", fontSize: 13, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>JD</div>
-                    <div style={{ fontSize: 13, fontWeight: 700 }}>Jordan Diaz · Lakeshore Realty</div>
+                    <div style={{ fontSize: 13, fontWeight: 700 }}>Jordan Diaz · Northcove Realty</div>
                   </div>
                 </div>
               </div>
@@ -198,7 +198,7 @@ export function CompareScene() {
         <Card style={{ width: 1300, padding: 0, opacity: io(frame, two - 14, two), translate: `0 ${(1 - io(frame, two - 14, two + 8)) * 50}px` }}>
           <div style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr 1fr", borderBottom: `1px solid ${C.border}` }}>
             <div style={{ padding: "22px 30px", fontSize: 22, color: C.muted, fontWeight: 600 }}>Tab by tab</div>
-            {["250 Lakeshore Rd E", "77 King St N"].map((t, i) => (
+            {["42 Willow Harbour Ln", "17 Juniper Hollow Cres"].map((t, i) => (
               <div key={t} style={{ padding: "22px 30px", fontSize: 26, fontWeight: 750, display: "flex", alignItems: "center", gap: 12 }}>
                 <div style={{ width: 34, height: 34, borderRadius: 10, background: i === 0 ? C.red : C.ink, color: "#fff", fontSize: 18, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{i === 0 ? "A" : "B"}</div>
                 {t}
@@ -243,7 +243,7 @@ export function ChatScene() {
   const qTyped = Math.floor(io(frame, ask, ask + 40, 0, QUESTION.length, (t) => t));
   const aTyped = Math.floor(io(frame, aiChat - 6, aiChat + 40, 0, ANSWER.length, (t) => t));
   return (
-    <Chapter icon={MessageCircleIcon} label="AI chat" accent={accent} title="Ask anything the report doesn’t cover." accentWords={["anything"]}>
+    <Chapter icon={MessageCircleIcon} label="AI chat" accent={accent} title="Ask anything the analysis doesn’t cover." accentWords={["anything"]}>
       <AbsoluteFill style={{ top: 340, alignItems: "center" }}>
         <Card style={{ width: 1100, padding: 34, opacity: io(frame, ask - 14, ask) }}>
           <div style={{ display: "flex", justifyContent: "flex-end" }}>
@@ -369,7 +369,7 @@ export function CtaScene() {
         <div style={{ marginTop: 64, display: "flex", alignItems: "center", gap: 24 }}>
           <div style={{ scale: String(0.6 + 0.4 * pop(frame, free - 4)), opacity: io(frame, free - 4, free + 4) }}>
             <div style={{ display: "flex", alignItems: "center", gap: 14, background: C.red, color: "#fff", borderRadius: 999, padding: "26px 44px", fontSize: 38, fontWeight: 750, boxShadow: `0 20px ${50 + glow * 30}px -10px ${alpha(C.red, 0.7)}` }}>
-              Get your first report free <ArrowRightIcon size={36} color="#fff" strokeWidth={2.6} />
+              Get your first analysis free <ArrowRightIcon size={36} color="#fff" strokeWidth={2.6} />
             </div>
           </div>
         </div>

@@ -22,7 +22,7 @@ const CHAPTERS = [
     id: "amenities",
     name: "Amenities",
     title: "Every errand, timed the way your buyer gets around.",
-    body: `The nearest grocery store, café, park, pharmacy, gym and ${AMENITY_CATEGORIES.length - 5} more categories, each with real travel times on foot and by car. Switch the mode and the whole report follows, so a cyclist and a two-car household each see their own neighbourhood.`,
+    body: `The nearest grocery store, café, park, pharmacy, gym and ${AMENITY_CATEGORIES.length - 5} more categories, each with real travel times on foot and by car. Switch the mode and the whole analysis follows, so a cyclist and a two-car household each see their own neighbourhood.`,
     points: [
       {
         lead: `${AMENITY_CATEGORIES.length} categories`,
@@ -34,7 +34,7 @@ const CHAPTERS = [
       },
       {
         lead: "Photos and ratings",
-        text: "for each place, so the report looks as good as it reads.",
+        text: "for each place, so the analysis looks as good as it reads.",
       },
     ],
     visual: <AmenitiesVisual />,
@@ -111,7 +111,7 @@ const CHAPTERS = [
       },
       {
         lead: "Transparent weights",
-        text: "the report shows exactly how much each factor counts.",
+        text: "the analysis shows exactly how much each factor counts.",
       },
       {
         lead: "Location, honestly",
@@ -145,7 +145,7 @@ const CHAPTERS = [
     id: "playbook",
     name: "Showing playbook",
     title: "Walk into the showing with the answers.",
-    body: "The questions buyers are likely to ask about this specific home and street, with answers drawn from the report, plus talking points, an open house plan and checklists you can tick off on the PDF.",
+    body: "The questions buyers are likely to ask about this specific home and street, with answers drawn from the analysis, plus talking points, an open house plan and checklists you can tick off on the PDF.",
     points: [
       {
         lead: "Buyer questions",
@@ -182,9 +182,9 @@ const CHAPTERS = [
   },
   {
     id: "pdf",
-    name: "PDF report",
-    title: "A report worth leaving on the kitchen table.",
-    body: "One click turns the report into a polished PDF: photos and property details first, the scores explained, then every section, each on its own page, with a contents page that links straight to it.",
+    name: "PDF analysis",
+    title: "An analysis worth leaving on the kitchen table.",
+    body: "One click turns the analysis into a polished PDF: photos and property details first, the scores explained, then every section, each on its own page, with a contents page that links straight to it.",
     points: [
       {
         lead: "Built for print",
@@ -196,7 +196,7 @@ const CHAPTERS = [
       },
       {
         lead: "Everything included",
-        text: "every figure in the report, including the calculator scenarios.",
+        text: "every figure in the analysis, including the calculator scenarios.",
       },
     ],
     visual: <PdfVisual />,
@@ -209,7 +209,7 @@ const CHAPTERS = [
     points: [
       {
         lead: "Real places, real times",
-        text: "every stop comes from the report, never a stock clip.",
+        text: "every stop comes from the analysis, never a stock clip.",
       },
       {
         lead: "Script you can check",
@@ -225,8 +225,8 @@ const CHAPTERS = [
   {
     id: "share",
     name: "Share links",
-    title: "Send the report, and get verified leads back.",
-    body: "Share a view-only link to the live report. Clients tap through the same tabs you see, on any phone. On Pro, put the link on a listing page or an open house QR code: visitors unlock the full report with a code sent by email or text, and you get their details.",
+    title: "Send the analysis, and get verified leads back.",
+    body: "Share a view-only link to the live analysis. Clients tap through the same tabs you see, on any phone. On Pro, put the link on a listing page or an open house QR code: visitors unlock the full analysis with a code sent by email or text, and you get their details.",
     points: [
       {
         lead: "Open or invite-only",
@@ -238,7 +238,7 @@ const CHAPTERS = [
       },
       {
         lead: "Your listing link",
-        text: "the address on the shared report opens your listing page.",
+        text: "the address on the shared analysis opens your listing page.",
       },
     ],
     visual: <ShareVisual />,
@@ -246,12 +246,12 @@ const CHAPTERS = [
   {
     id: "chat",
     name: "AI chat",
-    title: "Ask the report anything.",
-    body: "When a client asks something the report doesn't cover, ask the chat. It reads the whole report, searches Google Maps, plans real routes, checks the web and runs the calculators, then tells you where each answer came from.",
+    title: "Ask the analysis anything.",
+    body: "When a client asks something the analysis doesn't cover, ask the chat. It reads the whole analysis, searches Google Maps, plans real routes, checks the web and runs the calculators, then tells you where each answer came from.",
     points: [
       {
         lead: "Grounded answers",
-        text: "from the report, Google Maps, real routes or the web, always named.",
+        text: "from the analysis, Google Maps, real routes or the web, always named.",
       },
       {
         lead: "Money questions",
@@ -268,11 +268,11 @@ const CHAPTERS = [
     id: "compare",
     name: "Compare",
     title: "Two homes, side by side, in one view.",
-    body: "Buyer torn between two listings? Put any two reports next to each other: scores, errands, commute, schools, safety and the numbers, with the better side of every row marked. Then ask the chat about both at once.",
+    body: "Buyer torn between two listings? Put any two analyses next to each other: scores, errands, commute, schools, safety and the numbers, with the better side of every row marked. Then ask the chat about both at once.",
     points: [
       {
         lead: "Every tab",
-        text: "the same sections as a report, lined up row by row.",
+        text: "the same sections as an analysis, lined up row by row.",
       },
       {
         lead: "Selling points",
@@ -280,7 +280,7 @@ const CHAPTERS = [
       },
       {
         lead: "One chat for both",
-        text: "“Which one has the shorter school run?”, answered from both reports.",
+        text: "“Which one has the shorter school run?”, answered from both analyses.",
       },
     ],
     visual: <CompareVisual />,
@@ -296,12 +296,12 @@ export function Features() {
             id="features-title"
             icon={LayoutDashboardIcon}
             accent={SECTION_ACCENT.overview}
-            eyebrow="What's in a neighbourhood report"
+            eyebrow="What's in a neighbourhood analysis"
             title="Everything you'd research yourself, done before you arrive."
             className="lg:col-span-7"
           />
           <p className="max-w-md leading-relaxed text-foreground/65 text-pretty lg:col-span-5 lg:justify-self-end">
-            Thirteen parts to every property report, from amenities and
+            Thirteen parts to every property analysis, from amenities and
             schools to MLS copy and a branded PDF. Pick one to see it working
             on a sample home in Oakville.
           </p>

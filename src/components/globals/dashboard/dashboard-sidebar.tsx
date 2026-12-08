@@ -311,7 +311,7 @@ export function HistorySkeleton() {
   // (text-sm line) and the subtitle (text-xs line); groups are py-1.
   return (
     <SidebarGroup className="py-1">
-      <SidebarGroupLabel>Reports</SidebarGroupLabel>
+      <SidebarGroupLabel>Analyses</SidebarGroupLabel>
       <SidebarMenu className="gap-2">
         {SKELETON_WIDTHS.map((width) => (
           <SidebarMenuItem key={width} className="flex items-center gap-2 p-2">
@@ -447,8 +447,8 @@ export function ReportHistory() {
       // Fades in over the skeleton it replaces (no swap).
       <p className="animate-content-in px-5 py-3 text-sm text-foreground/60 motion-reduce:animate-none">
         {term
-          ? "No reports match your search."
-          : "No reports yet. Enter an address to create your first one."}
+          ? "No analyses match your search."
+          : "No analyses yet. Enter an address to create your first one."}
       </p>
     );
   }
@@ -730,8 +730,8 @@ export function DashboardSidebar({ history }: { history: React.ReactNode }) {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search reports"
-              aria-label="Search reports"
+              placeholder="Search analyses"
+              aria-label="Search analyses"
               className="pl-4"
             />
             <InputGroupAddon align="inline-end" className="pr-3">
@@ -742,7 +742,7 @@ export function DashboardSidebar({ history }: { history: React.ReactNode }) {
             {/* Collapsed only: expand and jump straight into search. */}
             <SidebarMenuItem className="hidden group-data-[collapsible=icon]:block">
               <SidebarMenuButton
-                tooltip="Search reports"
+                tooltip="Search analyses"
                 onClick={() => {
                   setOpen(true);
                   // After the expand transition starts, so the input exists.
@@ -750,12 +750,12 @@ export function DashboardSidebar({ history }: { history: React.ReactNode }) {
                 }}
               >
                 <SearchIcon />
-                <span>Search reports</span>
+                <span>Search analyses</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton
-                tooltip="New report"
+                tooltip="New analysis"
                 render={
                   <Link
                     href="/dashboard"
@@ -768,7 +768,7 @@ export function DashboardSidebar({ history }: { history: React.ReactNode }) {
                 <PlusIcon />
                 {/* Removed when collapsed: its gap would push the icon off-centre. */}
                 <span className="group-data-[collapsible=icon]:hidden">
-                  New report
+                  New analysis
                 </span>
               </SidebarMenuButton>
             </SidebarMenuItem>

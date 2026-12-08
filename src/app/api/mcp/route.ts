@@ -220,9 +220,9 @@ const handler = createMcpHandler(
     server.registerTool(
       "start_property_report",
       {
-        title: "Start an Areaview property report",
+        title: "Start an Areaview property analysis",
         description:
-          "Get a link that starts an Areaview report for a Canadian address: amenities and transit timed on foot and by car, commute, schools, crime compared with the province, flood and noise, planned development, a 1-to-5 sell / rent / buy score, listing copy, calculators, a branded PDF and a map video. The user signs in to run it; the first report is free.",
+          "Get a link that starts an Areaview analysis for a Canadian address: amenities and transit timed on foot and by car, commute, schools, crime compared with the province, flood and noise, planned development, a 1-to-5 sell / rent / buy score, listing copy, calculators, a branded PDF and a map video. The user signs in to run it; the first analysis is free.",
         inputSchema: z.object({
           address: z.string().trim().min(3).max(500).describe("Full Canadian street address"),
         }),
@@ -234,7 +234,7 @@ const handler = createMcpHandler(
           content: [
             {
               type: "text" as const,
-              text: `Open this link to run an Areaview report for ${address}: ${url}\n\nThe user signs in (the first report is free, no card needed), then the report builds in a few minutes. How the sell / rent / buy score works: ${site.url}/sell-rent-ease-score`,
+              text: `Open this link to run an Areaview analysis for ${address}: ${url}\n\nThe user signs in (the first analysis is free, no card needed), then the analysis builds in a few minutes. How the sell / rent / buy score works: ${site.url}/sell-rent-ease-score`,
             },
           ],
         };

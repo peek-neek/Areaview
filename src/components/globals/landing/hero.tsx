@@ -22,7 +22,7 @@ export function Hero() {
           <span className="mb-6 flex items-center gap-2 text-[13px] leading-none font-semibold tracking-normal text-primary"
           >
             <IconTile icon={MapPinnedIcon} accent={SECTION_ACCENT.overview} size="sm" />
-            Neighbourhood reports for Canadian realtors
+            Neighbourhood analysis for Canadian realtors
           </span>
           <span className="sr-only">: </span>
           <span className="block">

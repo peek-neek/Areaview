@@ -44,12 +44,12 @@ export const productNav: NavGroup = {
   label: "Product",
   icon: LayoutGridIcon,
   items: [
-    { href: "/#features", label: "Features", icon: LayoutGridIcon, description: "Everything in a report, section by section." },
+    { href: "/#features", label: "Features", icon: LayoutGridIcon, description: "Everything in an analysis, section by section." },
     { href: "/#how-it-works", label: "How it works", icon: RouteIcon, description: "From an address to appointment-ready in minutes." },
     { href: "/sell-rent-ease-score", label: "Sell / rent / buy score", icon: GaugeIcon, description: "How the 1-to-5 score is worked out." },
     { href: "/#compliance", label: "Compliance", icon: ShieldCheckIcon, description: "Copy that follows the regulators' advertising rules." },
     { href: "/ai", label: "Use in ChatGPT and Claude", icon: BotIcon, description: "Connect Areaview to your AI assistant." },
-    { href: "/coverage", label: "Coverage across Canada", icon: MapPinnedIcon, description: "What reports include in each province." },
+    { href: "/coverage", label: "Coverage across Canada", icon: MapPinnedIcon, description: "What analyses include in each province." },
     { href: "/guides", label: "Guides", icon: BookOpenIcon, description: "Closing costs, taxes and listing copy, explained." },
   ],
 };
