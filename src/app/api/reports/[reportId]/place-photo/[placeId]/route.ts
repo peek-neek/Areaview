@@ -1,4 +1,4 @@
-import { findViewableReport } from "@/server/report-share";
+import { findOwnReport } from "@/server/report-share";
 import {
   amenitiesSchema,
   commuteSchema,
@@ -17,14 +17,15 @@ const PHOTO_WIDTH = 480;
 /**
  * Google Places photo of a nearby place in this report (?i= picks one of its
  * photos, default the first). Only serves photos the report's own amenities
- * and transit stations reference, so it can't proxy arbitrary photos.
+ * and transit stations reference, so it can't proxy arbitrary photos. The
+ * owner only: shared links don't show Google photos (see findOwnReport).
  */
 export async function GET(
   request: Request,
   { params }: RouteContext<"/api/reports/[reportId]/place-photo/[placeId]">,
 ) {
   const { reportId, placeId } = await params;
-  const report = await findViewableReport(reportId);
+  const report = await findOwnReport(reportId);
   const section = (key: string) =>
     report?.sections.find((s) => s.key === key)?.data;
   const amenities = amenitiesSchema.safeParse(section(SECTION_KEYS.amenities));

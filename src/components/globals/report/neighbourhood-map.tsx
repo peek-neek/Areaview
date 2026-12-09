@@ -26,6 +26,7 @@ import { formatDistance, googleMapsUrl } from "./report-format";
 import type { ReportData } from "./report-format";
 import { allSchools } from "./report-insights";
 import { TRANSIT_ICONS } from "./transit-icons";
+import { useGooglePhotos } from "./report-access";
 
 type Layer = "all" | "amenities" | "schools" | "transit";
 
@@ -78,8 +79,9 @@ export function NeighbourhoodMap({
   ];
 
   // Loaded only when a pin's card opens (one Google photo request each).
+  const photos = useGooglePhotos();
   const photoUrl = (p: { id: string; photo?: unknown }) =>
-    p.photo
+    photos && p.photo
       ? `/api/reports/${report.id}/place-photo/${encodeURIComponent(p.id)}`
       : null;
 

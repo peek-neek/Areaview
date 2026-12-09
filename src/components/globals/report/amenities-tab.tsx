@@ -29,6 +29,7 @@ import { WIDGET, WIDGET_SELECTED } from "./widget-styles";
 import { AmenitiesOverview } from "./amenity-visuals";
 import { IconTile } from "./dash-card";
 import { tint } from "./section-theme";
+import { useGooglePhotos } from "./report-access";
 
 export type AmenityFilter = AmenityCategoryId | "all";
 
@@ -85,6 +86,8 @@ export function Thumb({
   /** One of the first photos on screen: load now, ahead of the rest. */
   priority?: boolean;
 }) {
+  const photos = useGooglePhotos();
+  if (!photos) src = null;
   return (
     <span className="relative block aspect-[4/3] w-28 shrink-0 overflow-hidden bg-muted sm:w-32">
       <span className="absolute inset-0 grid place-items-center">
@@ -132,6 +135,7 @@ function PlaceCard({
 }) {
   const category = AMENITY_CATEGORIES.find((c) => c.id === categoryId)!;
   const travel = useTravelMode();
+  const photos = useGooglePhotos();
   return (
     <motion.li
       initial={{ opacity: 0 }}
@@ -193,7 +197,7 @@ function PlaceCard({
             lng={place.lng}
           />
         </span>
-        {place.photo?.author && (
+        {photos && place.photo?.author && (
           <p className="truncate text-[10px] text-foreground/45">
             Photo: {place.photo.author}
           </p>
@@ -222,6 +226,7 @@ export function AmenitiesTab({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const mapRef = useRef<HTMLDivElement>(null);
   const travel = useTravelMode();
+  const photos = useGooglePhotos();
   const places = (id: AmenityCategoryId) => amenities.categories[id] ?? [];
   const selected =
     filter === "all" ? null : AMENITY_CATEGORIES.find((c) => c.id === filter)!;
@@ -256,7 +261,7 @@ export function AmenitiesTab({
               ? { value: place.rating, count: place.ratingCount }
               : null,
           address: place.address,
-          photo: place.photo
+          photo: photos && place.photo
             ? `/api/reports/${reportId}/place-photo/${encodeURIComponent(place.id)}`
             : null,
           href: googleMapsUrl({
@@ -272,7 +277,7 @@ export function AmenitiesTab({
     // restaurant); show one pin per place, under its first category.
     const seen = new Set<string>();
     return list.filter((pin) => !seen.has(pin.id) && seen.add(pin.id));
-  }, [amenities, filter, reportId, travel]);
+  }, [amenities, filter, reportId, travel, photos]);
 
   const choose = (next: AmenityFilter) => {
     setSelectedId(null);

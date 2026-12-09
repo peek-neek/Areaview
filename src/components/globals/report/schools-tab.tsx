@@ -28,6 +28,7 @@ import { formatDistance, googleMapsUrl } from "./report-format";
 import { allSchools, eqaoAverage, type NearbySchool } from "./report-insights";
 import { SchoolScoresChart } from "./charts";
 import { WIDGET, WIDGET_SELECTED } from "./widget-styles";
+import { useGooglePhotos } from "./report-access";
 
 type Filter = SchoolSystemId | "all";
 
@@ -222,6 +223,7 @@ export function SchoolsTab({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const mapRef = useRef<HTMLDivElement>(null);
   const travel = useTravelMode();
+  const photos = useGooglePhotos();
   const everything = allSchools(schools);
   // Every school numbered nearest-first; pins and cards share the numbers.
   const labels = new Map(everything.map((s, i) => [s.id, String(i + 1)]));
@@ -248,7 +250,7 @@ export function SchoolsTab({
         : { icon: RouteIcon, label: formatDistance(s.distanceMeters) },
     ],
     address: s.address,
-    photo: `/api/reports/${reportId}/school-photo/${s.id}`,
+    photo: photos ? `/api/reports/${reportId}/school-photo/${s.id}` : null,
     href: googleMapsUrl({
       name: s.name,
       address: s.address,

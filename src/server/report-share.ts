@@ -210,10 +210,20 @@ export async function sharedReport(reportId: string, tabs: ShareableTab[]) {
 }
 
 /**
+ * The report if the signed-in visitor owns it. For the Google photo routes:
+ * Google bills every photo, again for each new viewer, so a shared link
+ * doesn't show them (useGooglePhotos) and its viewers can't fetch them.
+ */
+export async function findOwnReport(reportId: string) {
+  const { userId } = await auth();
+  return userId ? reportStore.findForUser(reportId, userId) : null;
+}
+
+/**
  * The report if the current visitor may see it: its owner, or someone who
  * opened one of its share links (remembered in a cookie by the proxy) and
- * still has access. For the photo, map, voiceover and logo routes, which
- * the shared page loads the same way the owner's page does.
+ * still has access. For the map, voiceover and logo routes, which the
+ * shared page loads the same way the owner's page does.
  */
 export async function findViewableReport(reportId: string) {
   const { userId } = await auth();

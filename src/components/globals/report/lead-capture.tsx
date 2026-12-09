@@ -368,7 +368,7 @@ function ClosingPanel({
           </p>
           <p className="max-w-md text-sm text-white/65">
             {locked
-              ? "Every score explained, with maps, photos and the numbers, plus a PDF to keep."
+              ? "Every score explained, with maps and the numbers, plus a PDF to keep."
               : "Every section as a PDF, with maps, photos and the numbers."}
           </p>
         </div>

@@ -36,6 +36,7 @@ import { ModeSwap, useTravelMode } from "@/components/globals/travel-mode";
 import { destinationTime, TRAVEL_MODES } from "@/lib/travel";
 import { TRANSIT_ICONS } from "./transit-icons";
 import { WIDGET, WIDGET_SELECTED } from "./widget-styles";
+import { useGooglePhotos } from "./report-access";
 
 type Destination = CommuteData["destinations"][number];
 type Station = CommuteData["stations"][number];
@@ -245,8 +246,9 @@ export function CommuteTab({
   const stops = allStops.filter(
     (s) => stopFilter === "all" || s.kind === stopFilter,
   );
+  const photos = useGooglePhotos();
   const photoUrl = (s: Station) =>
-    s.photo
+    photos && s.photo
       ? `/api/reports/${reportId}/place-photo/${encodeURIComponent(s.id)}`
       : null;
 
@@ -444,7 +446,7 @@ export function CommuteTab({
                           lng={s.lng}
                         />
                       </span>
-                      {s.photo?.author && (
+                      {photos && s.photo?.author && (
                         <p className="truncate text-[10px] text-foreground/45">
                           Photo: {s.photo.author}
                         </p>
