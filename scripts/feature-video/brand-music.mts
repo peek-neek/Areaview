@@ -21,7 +21,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-type Timeline = { BPM: number; FPS: number; TOTAL_FRAMES: number; SECTIONS: Record<string, number> };
+type Timeline = { BPM: number; FPS: number; TOTAL_FRAMES: number; SECTIONS: Record<string, number>; shotAt: (id: string) => number };
 const tl = (await import(pathToFileURL(path.join(process.cwd(), "src/video/features/brand/timeline.ts")).href)) as Timeline;
 
 const SR = 44_100;
@@ -46,7 +46,9 @@ const CHORDS = [
   { bass: 36, notes: [55, 60, 64, 67, 71] },
   { bass: 31, notes: [55, 59, 62, 67, 69] },
 ];
-const chordAt = (t: number) => CHORDS[((Math.floor(t / BAR_S) % 4) + 4) % 4];
+// The bar before the stop always holds A, the dominant, so the stop and the
+// D major hit after it resolve the same way whatever the length of drop two.
+const chordAt = (t: number) => (t >= bar(S.stop - 1) && t < bar(S.stop) ? CHORDS[3] : CHORDS[((Math.floor(t / BAR_S) % 4) + 4) % 4]);
 
 let seed = 9_137_221;
 const noise = () => {
@@ -295,21 +297,24 @@ function bell(t0: number, m: number, gain = 1) {
 
 // --- Cues from the picture (frames in the film; keep in step with shots.tsx) -------------------
 
+// Each shot's start comes from the timeline, so a shot can change length
+// without the music drifting; the offsets inside a shot mirror shots.tsx.
+const at = tl.shotAt;
 const typing = (from: number, per: number, n: number) => Array.from({ length: n }, (_, i) => fr(from + i * per));
 const TYPED = [
   ...typing(14, 2, "Introducing Areaview".length),
-  ...typing(120 + 16, 1.5, "42 Willow Harbour Ln, Maple Cove, ON".length),
-  ...typing(1080 + 8, 1.3, "Is it a good street for kids?".length),
+  ...typing(at("address") + 16, 1.5, "42 Willow Harbour Ln, Maple Cove, ON".length),
+  ...typing(at("ask") + 8, 1.3, "Is it a good street for kids?".length),
 ];
-const TYPED_STOP = [...typing(1680 + 2, 1.1, "Is this property".length), ...typing(1680 + 22, 1.1, "worth your time?".length)];
-const CHIPS = Array.from({ length: 8 }, (_, i) => fr(360 + Math.round((2 + i * 0.5) * 15)));
-const TAB_TURNS = [0, 30, 60, 90, 120, 180].map((f) => fr(600 + f));
-const VERB_TURN = fr(840 + 45);
-const DUEL_ROWS = Array.from({ length: 6 }, (_, i) => fr(960 + Math.round(3.8 * 15) + Math.round(i * 0.5 * 15)));
-const PLACES = [4.5, 5.5, 6.5].map((beat) => fr(1200 + Math.round(beat * 15)));
-const DIGITS = Array.from({ length: 6 }, (_, i) => fr(1320 + 8 + Math.round(i * 7.5)));
-const UNLOCKED = fr(1320 + 60);
-const CUTS = Array.from({ length: 8 }, (_, i) => fr(1560 + i * 15));
+const TYPED_STOP = [...typing(at("stop") + 2, 1.1, "Is this property".length), ...typing(at("stop") + 22, 1.1, "worth your time?".length)];
+const CHIPS = Array.from({ length: 8 }, (_, i) => fr(at("sections") + Math.round((2 + i * 0.5) * 15)));
+const TAB_TURNS = [0, 30, 60, 90, 120, 180].map((f) => fr(at("tabs") + f));
+const VERB_TURN = fr(at("wheel") + 45);
+const DUEL_ROWS = Array.from({ length: 6 }, (_, i) => fr(at("compare") + Math.round(3.8 * 15) + Math.round(i * 0.5 * 15)));
+const PLACES = [8.5, 9.5, 10.5].map((beat) => fr(at("share") + Math.round(beat * 15)));
+const DIGITS = Array.from({ length: 6 }, (_, i) => fr(at("unlock") + 8 + Math.round(i * 7.5)));
+const UNLOCKED = fr(at("unlock") + 60);
+const CUTS = Array.from({ length: 8 }, (_, i) => fr(at("montage") + i * 15));
 
 // --- Arrangement ------------------------------------------------------------------------------
 
@@ -389,7 +394,7 @@ riser(T_DROP2 - BAR_S * 1.5, T_DROP2 - BEAT_S / 2, 1.1);
 
 // Drop two: the link's places, the digits ringing up the chord, the montage stabs.
 impact(T_DROP2, 1.1);
-groove(T_DROP2, bar(S.drop2 + 6), true);
+groove(T_DROP2, fr(at("montage")), true);
 PLACES.forEach((t, i) => pluck(t, [77, 81, 84][i], 1, i % 2 ? 0.3 : -0.3, 4400));
 DIGITS.forEach((t, i) => pluck(t, [72, 76, 79, 84, 88, 91][i], 0.9, i % 2 ? 0.35 : -0.35, 5000, 11));
 bell(UNLOCKED, 84, 0.7);
@@ -401,7 +406,7 @@ CUTS.forEach((t, i) => {
   bass(t + BEAT_S / 2, BEAT_S * 0.42, chordAt(t + 1e-4).bass + 12, 1);
   stab(t, chordAt(t + 1e-4).notes.map((m) => m + 12), 1);
 });
-for (let b = bar(S.drop2 + 6); b < T_STOP - 1e-6; b += BAR_S) pad(b, b + BAR_S, chordAt(b + 1e-4).notes, () => 3600, 0.46);
+for (let b = fr(at("montage")); b < T_STOP - 1e-6; b += BAR_S) pad(b, b + BAR_S, chordAt(b + 1e-4).notes, () => 3600, 0.46);
 riser(T_STOP - BAR_S, T_STOP - 0.02, 1.2);
 
 // Stop: dead air (cut after the reverb, below), a reversed swell into the hit.

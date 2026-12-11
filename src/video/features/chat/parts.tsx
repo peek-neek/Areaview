@@ -129,7 +129,7 @@ function Dots() {
   return (
     <div style={{ display: "flex", gap: 6, paddingTop: 12 }}>
       {[0, 1, 2].map((i) => (
-        <div key={i} style={{ width: 8, height: 8, borderRadius: 99, background: T.faint, opacity: 0.4 + 0.6 * Math.max(0, Math.sin((frame - i * 4) / 4)) }} />
+        <div data-round key={i} style={{ width: 8, height: 8, borderRadius: 99, background: T.faint, opacity: 0.4 + 0.6 * Math.max(0, Math.sin((frame - i * 4) / 4)) }} />
       ))}
     </div>
   );
@@ -191,7 +191,7 @@ export function ChatView({ turns, scroll = 0, draft, draftAt = 0, sendAt, per = 
         </div>
       </div>
       <div style={{ position: "absolute", left, width: CHAT.w, top: CHAT.composerY - 234 }}>
-        <div style={{ height: CHAT.composerH, background: T.card, border: `1px solid ${typing ? alpha(T.red, 0.5) : T.border}`, display: "flex", alignItems: "center", padding: "0 10px 0 20px", fontSize: 20, boxShadow: "0 20px 40px -24px rgba(28,28,26,0.25)" }}>
+        <div style={{ height: CHAT.composerH, background: T.card, border: `1px solid ${typing ? alpha(T.red, 0.5) : T.border}`, display: "flex", alignItems: "center", padding: "0 10px 0 20px", fontSize: 20, boxShadow: "0 20px 40px -24px rgba(22,22,20,0.25)" }}>
           <div style={{ flex: 1, color: typing ? T.ink : T.faint, whiteSpace: "nowrap", overflow: "hidden" }}>
             {typing ? <Typed text={draft} at={draftAt} per={per} /> : `Ask anything about ${ADDRESS.split(" ").slice(1).join(" ")}…`}
           </div>
@@ -218,15 +218,15 @@ export function Phone({ texts, delivered, style, width = 440 }: { texts: Text[];
   const shown = texts.filter((t) => frame >= t.at);
   const deliveredH = delivered != null ? 26 * io(frame, delivered, delivered + 6) : 0;
   return (
-    <div style={{ width, height: width * 2, background: "#111", borderRadius: 64, padding: 14, boxShadow: "0 60px 120px -30px rgba(0,0,0,0.7), inset 0 0 0 2px #2b2b2b", fontFamily, ...style }}>
-      <div style={{ width: "100%", height: "100%", background: "#fff", borderRadius: 52, overflow: "hidden", position: "relative" }}>
+    <div data-round style={{ width, height: width * 2, background: "#111", borderRadius: 64, padding: 14, boxShadow: "0 60px 120px -30px rgba(0,0,0,0.7), inset 0 0 0 2px #2b2b2b", fontFamily, ...style }}>
+      <div data-round style={{ width: "100%", height: "100%", background: "#fff", borderRadius: 52, overflow: "hidden", position: "relative" }}>
         <div style={{ height: 50, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 36px", fontSize: 17, fontWeight: 650, color: T.ink }}>
           <span>9:04</span>
-          <div style={{ width: 110, height: 30, borderRadius: 99, background: "#111" }} />
+          <div data-round style={{ width: 110, height: 30, borderRadius: 99, background: "#111" }} />
           <span style={{ letterSpacing: 2 }}>•••</span>
         </div>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, paddingBottom: 12, borderBottom: "1px solid #eee" }}>
-          <div style={{ width: 52, height: 52, borderRadius: 99, background: "linear-gradient(135deg,#a5b4fc,#6366f1)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, fontWeight: 650 }}>J</div>
+          <div data-round style={{ width: 52, height: 52, borderRadius: 99, background: "linear-gradient(135deg,#a5b4fc,#6366f1)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, fontWeight: 650 }}>J</div>
           <div style={{ fontSize: 15, fontWeight: 600, color: T.ink }}>{CLIENT} · Buyer</div>
         </div>
         <div style={{ position: "absolute", left: 0, right: 0, top: 130, bottom: 74, overflow: "hidden" }}>
@@ -235,14 +235,14 @@ export function Phone({ texts, delivered, style, width = 440 }: { texts: Text[];
             const p = io(frame, t.at, t.at + 7);
             const me = t.from === "me";
             return (
-              <div key={i} style={{ position: "absolute", bottom: 10 + below, [me ? "right" : "left"]: 18, maxWidth: width * 0.72, padding: "11px 16px", borderRadius: 22, background: me ? "#2563eb" : "#e9e9eb", color: me ? "#fff" : T.ink, fontSize: 19, lineHeight: "27px", whiteSpace: "pre-wrap", opacity: p, scale: String(0.85 + 0.15 * p), transformOrigin: me ? "right bottom" : "left bottom" }}>
+              <div data-round key={i} style={{ position: "absolute", bottom: 10 + below, [me ? "right" : "left"]: 18, maxWidth: width * 0.72, padding: "11px 16px", borderRadius: 22, background: me ? "#155dfc" : "#e9e9eb", color: me ? "#fff" : T.ink, fontSize: 19, lineHeight: "27px", whiteSpace: "pre-wrap", opacity: p, scale: String(0.85 + 0.15 * p), transformOrigin: me ? "right bottom" : "left bottom" }}>
                 {t.text}
               </div>
             );
           })}
           {delivered != null && frame >= delivered && <div style={{ position: "absolute", right: 24, bottom: 6, fontSize: 13, color: T.faint, opacity: io(frame, delivered, delivered + 6) }}>Delivered</div>}
         </div>
-        <div style={{ position: "absolute", left: 16, right: 16, bottom: 22, height: 44, borderRadius: 99, border: "1px solid #ddd", display: "flex", alignItems: "center", padding: "0 18px", fontSize: 16, color: T.faint }}>Text message</div>
+        <div data-round style={{ position: "absolute", left: 16, right: 16, bottom: 22, height: 44, borderRadius: 99, border: "1px solid #ddd", display: "flex", alignItems: "center", padding: "0 18px", fontSize: 16, color: T.faint }}>Text message</div>
       </div>
     </div>
   );

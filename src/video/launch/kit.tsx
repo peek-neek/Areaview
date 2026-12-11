@@ -33,6 +33,17 @@ export const C = {
   nightBorder: "#2a2a27",
 } as const;
 
+/**
+ * The site has no rounded corners (--radius: 0): neither do the app and
+ * marketing UI in these films. Only things that really are round keep
+ * theirs, marked data-round: status dots, phones and their apps, iOS
+ * notifications, email apps, the cursor's click ring.
+ */
+export const SQUARE_CLASS = "av-square";
+export function SquareCorners() {
+  return <style>{`.${SQUARE_CLASS} *:not([data-round]), .${SQUARE_CLASS} *:not([data-round])::before, .${SQUARE_CLASS} *:not([data-round])::after { border-radius: 0 !important; }`}</style>;
+}
+
 /** Each report tab's colour, as in the app (overview = brand red). */
 export const ACCENT = { ...SECTION_ACCENT, overview: C.red } as const;
 

@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { EASE, Frame, SampleTag, useAutoCycle } from "../shared";
+import { EASE, Frame, useAutoCycle } from "../shared";
 import { SAMPLE_HOME } from "../sample";
 
 const ACCESS = [
@@ -128,7 +128,6 @@ export function ShareVisual() {
           </Button>
         </div>
       </Frame>
-      <SampleTag className="mt-3" />
     </div>
   );
 }

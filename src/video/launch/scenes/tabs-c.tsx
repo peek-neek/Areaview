@@ -125,13 +125,13 @@ export function NeighbourhoodScene() {
 // --- Upside ---------------------------------------------------------------------------
 
 const PROJECTS = [
-  { letter: "A", label: "Transit", name: "GO station expansion", color: "#2563eb", x: 360, y: 290, word: "transit", fb: 82 },
+  { letter: "A", label: "Transit", name: "GO station expansion", color: "#155dfc", x: 360, y: 290, word: "transit", fb: 82 },
   { letter: "B", label: "Schools", name: "New elementary school", color: "#7c3aed", x: 640, y: 250, word: "schools", fb: 119 },
   { letter: "C", label: "Health care", name: "Hospital wing", color: "#0891b2", x: 660, y: 470, word: "hospitals", fb: 141 },
   { letter: "D", label: "Recreation", name: "Waterfront park", color: "#16a34a", x: 350, y: 560, word: "parks", fb: 156 },
 ];
 const APPS = [
-  { n: "1", name: "6-storey condo", status: "In review", color: "#2563eb", word: "review", fb: 264, x: 560, y: 340 },
+  { n: "1", name: "6-storey condo", status: "In review", color: "#155dfc", word: "review", fb: 264, x: 560, y: 340 },
   { n: "2", name: "12 townhomes", status: "Approved", color: "#16a34a", word: "approved", fb: 296, x: 430, y: 470 },
   { n: "3", name: "Lot rezoning", status: "Under appeal", color: "#d97706", word: "appeal", fb: 318, x: 590, y: 600 },
 ];
@@ -369,7 +369,7 @@ export function LeadsScene() {
                     <div style={{ fontSize: 18, color: C.muted }}>{l.contact}</div>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, border: `1px solid ${C.border}`, borderRadius: 999, padding: "8px 14px", fontSize: 18, fontWeight: 650 }}>
-                    <div style={{ width: 10, height: 10, borderRadius: 9, background: l.color }} /> {l.status}
+                    <div data-round style={{ width: 10, height: 10, borderRadius: 9, background: l.color }} /> {l.status}
                   </div>
                 </div>
               );

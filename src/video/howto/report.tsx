@@ -239,7 +239,7 @@ export function TabContent({ tab, at = 0 }: { tab: TabId; at?: number }) {
 function MiniMap({ at, accent }: { at: number; accent: string }) {
   const { frame } = useLocal();
   const pins = [
-    [120, 70, "#2563eb"],
+    [120, 70, "#155dfc"],
     [260, 140, "#b45309"],
     [420, 60, "#16a34a"],
     [520, 170, "#db2777"],
@@ -375,7 +375,7 @@ function CopyCard({ open, hover, picked, rewriteAt, pulse }: { open: number; hov
                 width: 260,
                 background: T.card,
                 border: `1px solid ${T.border}`,
-                boxShadow: "0 30px 60px -20px rgba(28,28,26,0.3)",
+                boxShadow: "0 30px 60px -20px rgba(22,22,20,0.3)",
                 padding: 6,
                 opacity: menuP,
                 translate: `0 ${(1 - menuP) * -8}px`,
@@ -537,7 +537,7 @@ function ChatBody({ sendAt, answerAt, sources }: { sendAt: number; answerAt: num
         </div>
       )}
       <div style={{ position: "absolute", left: 300, right: 300, bottom: 40 }}>
-        <div style={{ height: 64, background: T.card, border: `1px solid ${T.border}`, display: "flex", alignItems: "center", padding: "0 20px", fontSize: 19, color: T.faint, boxShadow: "0 20px 40px -24px rgba(28,28,26,0.25)" }}>
+        <div style={{ height: 64, background: T.card, border: `1px solid ${T.border}`, display: "flex", alignItems: "center", padding: "0 20px", fontSize: 19, color: T.faint, boxShadow: "0 20px 40px -24px rgba(22,22,20,0.25)" }}>
           Ask anything about {ADDRESS}…
         </div>
         <div style={{ marginTop: 10, textAlign: "center", fontSize: 14, color: T.faint }}>Uses the analysis, Google Maps and the web · check before sharing</div>

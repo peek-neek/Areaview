@@ -1,6 +1,7 @@
 import { Audio } from "@remotion/media";
 import type { ComponentType } from "react";
 import { AbsoluteFill, Sequence, staticFile } from "remotion";
+import { SQUARE_CLASS, SquareCorners } from "../launch/kit";
 import { fontFamily, Sfx, T } from "../howto/ui";
 import { VO_LEAD, type TimelineScene } from "./timeline";
 
@@ -15,7 +16,8 @@ export function FeatureFilm<Id extends string>({ feature, scenes, components, is
     return 0.62 - (speaking / 9) * 0.3;
   };
   return (
-    <AbsoluteFill style={{ fontFamily, background: T.bg, color: T.ink }}>
+    <AbsoluteFill className={SQUARE_CLASS} style={{ fontFamily, background: T.bg, color: T.ink }}>
+      <SquareCorners />
       {scenes.map((s) => {
         const Scene: ComponentType = components[s.id];
         return (

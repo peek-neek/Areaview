@@ -7,6 +7,7 @@ import { CreateScene, CtaScene, HookScene } from "./intro";
 import { ChatScene, RewriteScene, TabsScene, TravelScene } from "./report";
 import type { SceneId } from "./script";
 import { isSpeaking, SCENES, VO_LEAD } from "./timeline";
+import { SQUARE_CLASS, SquareCorners } from "../launch/kit";
 import { fontFamily, Sfx, T } from "./ui";
 
 export const SCENE_COMPONENTS: Record<SceneId, ComponentType> = {
@@ -35,7 +36,8 @@ function musicVolume(frame: number) {
 /** Areaview's how-to film: from an address to a shared, branded report. */
 export function HowtoVideo() {
   return (
-    <AbsoluteFill style={{ fontFamily, background: T.bg, color: T.ink }}>
+    <AbsoluteFill className={SQUARE_CLASS} style={{ fontFamily, background: T.bg, color: T.ink }}>
+      <SquareCorners />
       {SCENES.map((s) => {
         const Scene = SCENE_COMPONENTS[s.id];
         return (

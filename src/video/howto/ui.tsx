@@ -11,14 +11,14 @@ export { alpha, C, fontFamily, io, pop, Sfx, useLocal };
 
 /** The app's light theme, as globals.css has it. */
 export const T = {
-  bg: "#f5f4f2",
+  bg: "#f6f5f4",
   card: "#ffffff",
-  ink: "#1c1c1a",
-  sub: "rgba(28,28,26,0.62)",
-  faint: "rgba(28,28,26,0.42)",
+  ink: "#161614",
+  sub: "rgba(22,22,20,0.62)",
+  faint: "rgba(22,22,20,0.42)",
   border: "#e9e5e0",
-  muted: "#f2f0ed",
-  red: "#cf1a10",
+  muted: "#f4f1ef",
+  red: "#d10001",
 } as const;
 
 /** The app window on the stage: the camera never shows past it. */
@@ -109,7 +109,7 @@ export type Stop = { at: number; x: number; y: number; dur?: number };
  * A pointer that glides between stops on a slight arc and dips when it
  * clicks (a ring spreads from the tip, with a click sound).
  */
-export function Cursor({ stops, clicks = [], appear = 0, hideAt }: { stops: Stop[]; clicks?: number[]; appear?: number; hideAt?: number }) {
+export function Cursor({ stops, clicks = [], appear = 0, hideAt, volume = 0.32 }: { stops: Stop[]; clicks?: number[]; appear?: number; hideAt?: number; volume?: number }) {
   const { frame } = useLocal();
   const d = (i: number) => stops[i].dur ?? 18;
   let x = through(frame, stops, "x", d);
@@ -136,7 +136,7 @@ export function Cursor({ stops, clicks = [], appear = 0, hideAt }: { stops: Stop
         if (frame < c || frame > c + 18) return null;
         const at = { x: through(c, stops, "x", d), y: through(c, stops, "y", d) };
         return (
-          <div
+          <div data-round
             key={c}
             style={{
               position: "absolute",
@@ -170,7 +170,7 @@ export function Cursor({ stops, clicks = [], appear = 0, hideAt }: { stops: Stop
         <path d="M5.5 3.2 L19 13.6 L12.6 14.4 L16 21 L13 22.4 L9.7 15.8 L5.5 20 Z" fill={T.ink} stroke="#fff" strokeWidth={1.5} strokeLinejoin="round" />
       </svg>
       {clicks.map((c) => (
-        <Sfx key={`s${c}`} at={c} name="mouse-click" volume={0.32} />
+        <Sfx key={`s${c}`} at={c} name="mouse-click" volume={volume} />
       ))}
     </>
   );
@@ -235,7 +235,7 @@ export function Chapter({ n, title }: { n: number; title: string }) {
         background: "rgba(255,255,255,0.94)",
         border: `1px solid ${T.border}`,
         padding: "6px 22px 6px 6px",
-        boxShadow: "0 12px 30px -16px rgba(28,28,26,0.25)",
+        boxShadow: "0 12px 30px -16px rgba(22,22,20,0.25)",
       }}
     >
       <div style={{ height: 40, minWidth: 40, padding: "0 10px", background: T.red, color: "#fff", fontSize: 20, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", letterSpacing: "0.02em" }}>
@@ -295,7 +295,7 @@ export function Btn({
         fontWeight: 550,
         whiteSpace: "nowrap",
         scale: String(1 - pressed * 0.05),
-        boxShadow: variant === "outline" ? "0 1px 2px rgba(28,28,26,0.05)" : undefined,
+        boxShadow: variant === "outline" ? "0 1px 2px rgba(22,22,20,0.05)" : undefined,
         ...look[variant],
         ...style,
       }}
@@ -398,7 +398,7 @@ export function Dialog({ at, out, width, title, description, children, x = 960, 
           opacity: p,
           background: T.card,
           border: `1px solid ${T.border}`,
-          boxShadow: "0 50px 100px -30px rgba(28,28,26,0.35)",
+          boxShadow: "0 50px 100px -30px rgba(22,22,20,0.35)",
           padding: 34,
           fontFamily,
         }}
@@ -427,7 +427,7 @@ export function Toast({ at, title, description, out }: { at: number; title: stri
         padding: "16px 18px",
         background: T.card,
         border: `1px solid ${T.border}`,
-        boxShadow: "0 24px 50px -20px rgba(28,28,26,0.3)",
+        boxShadow: "0 24px 50px -20px rgba(22,22,20,0.3)",
         display: "flex",
         gap: 12,
         opacity: Math.min(1, s * 1.5) * o,

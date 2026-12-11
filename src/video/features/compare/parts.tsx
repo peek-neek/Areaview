@@ -8,7 +8,7 @@ import { alpha, io, pop, SubmitButton, T, useLocal } from "../../howto/ui";
 // and the gold win crown, as in src/components/globals/compare.
 
 /** Property B's blue (globals.css --compare-b, light theme). */
-export const BLUE = "#2563eb";
+export const BLUE = "#155dfc";
 export const SIDE_COLOR = { a: T.ink, b: BLUE } as const;
 export type Side = "a" | "b";
 
@@ -105,7 +105,7 @@ export function CompareSearch({ mode, a, b, popup, pressed = 0 }: { mode: number
           );
         })}
       </div>
-      <div style={{ position: "absolute", left, top, width: CARD.w, height: h, background: T.card, boxShadow: "0 30px 60px -30px rgba(28,28,26,0.25)", padding: PAD, overflow: "hidden" }}>
+      <div style={{ position: "absolute", left, top, width: CARD.w, height: h, background: T.card, boxShadow: "0 30px 60px -30px rgba(22,22,20,0.25)", padding: PAD, overflow: "hidden" }}>
         <div style={{ opacity: swap, translate: `0 ${(1 - swap) * 6}px` }}>
           {showCompare ? (
             <div style={{ display: "flex", alignItems: "stretch" }}>
@@ -156,11 +156,11 @@ function Field({ side, value, badge, placeholder }: FieldState & { side: Side })
 function Popup({ open, source, highlight, items, query, top, left }: PopupState & { top: number; left: number }) {
   const existing = source > 0.5;
   return (
-    <div style={{ position: "absolute", left, top, width: CARD.w, background: T.card, boxShadow: "0 40px 70px -30px rgba(28,28,26,0.35)", borderTop: `1px solid ${T.border}`, opacity: open, translate: `0 ${(1 - open) * -8}px`, paddingBottom: 8 }}>
+    <div style={{ position: "absolute", left, top, width: CARD.w, background: T.card, boxShadow: "0 40px 70px -30px rgba(22,22,20,0.35)", borderTop: `1px solid ${T.border}`, opacity: open, translate: `0 ${(1 - open) * -8}px`, paddingBottom: 8 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 12px 0" }}>
         <div style={{ display: "flex", background: T.muted, padding: 2, position: "relative" }}>
           {/* The pressed item's white face slides with the choice. */}
-          <div style={{ position: "absolute", top: 2, bottom: 2, left: 2 + SRC_W[0] * source, width: SRC_W[0] + (SRC_W[1] - SRC_W[0]) * source, background: T.card, boxShadow: "0 1px 3px rgba(28,28,26,0.12)" }} />
+          <div style={{ position: "absolute", top: 2, bottom: 2, left: 2 + SRC_W[0] * source, width: SRC_W[0] + (SRC_W[1] - SRC_W[0]) * source, background: T.card, boxShadow: "0 1px 3px rgba(22,22,20,0.12)" }} />
           {(
             [
               ["New address", MapPinIcon],

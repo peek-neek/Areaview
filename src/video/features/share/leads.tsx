@@ -115,7 +115,7 @@ export function LockedPanel({ id, glowScore = 0, glowLock = 0, pressed = 0 }: { 
           ))}
         </div>
       </div>
-      <div style={{ position: "absolute", inset: 0, background: `linear-gradient(to bottom, transparent, ${alpha("#f2f0ed", 0.3)} 40%, ${alpha("#f2f0ed", 0.85)})` }} />
+      <div style={{ position: "absolute", inset: 0, background: `linear-gradient(to bottom, transparent, ${alpha("#f4f1ef", 0.3)} 40%, ${alpha("#f4f1ef", 0.85)})` }} />
       <div style={{ position: "absolute", left: 800 - LOCKED_CARD.w / 2, top: 10, width: LOCKED_CARD.w, height: LOCKED_CARD.h, background: T.card, border: `1px solid ${T.border}`, boxShadow: "0 24px 64px -20px rgba(0,0,0,0.35)", overflow: "hidden", textAlign: "center" }}>
         <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 4, background: c }} />
         <div data-round style={{ position: "absolute", left: "50%", top: -70, width: 170, height: 170, translate: "-50% 0", borderRadius: 999, background: alpha(c, 0.25), filter: "blur(40px)" }} />
@@ -188,7 +188,7 @@ function Input({ label, value, filled, style, placeholder }: { label: string; va
 }
 
 function Media({ icon: Icon, tone }: { icon: typeof MailIcon; tone: "default" | "info" | "success" }) {
-  const c = tone === "success" ? "#16a34a" : tone === "info" ? "#2563eb" : T.ink;
+  const c = tone === "success" ? "#16a34a" : tone === "info" ? "#155dfc" : T.ink;
   return (
     <div style={{ width: 48, height: 48, background: alpha(c, tone === "default" ? 0.07 : 0.12), color: c, display: "flex", alignItems: "center", justifyContent: "center" }}>
       <Icon size={24} />
@@ -226,7 +226,7 @@ export function LeadDialog({ at, out, fillAt, consentAt, sendAt, codeAt, digitsA
   return (
     <>
       <div style={{ position: "absolute", left: 160, top: 130, width: 1600, height: 880, background: alpha(T.ink, 0.28 * p) }} />
-      <div style={{ position: "absolute", left: DX, top: dTop(h), width: DW, height: h, background: T.card, border: `1px solid ${T.border}`, boxShadow: "0 50px 100px -30px rgba(28,28,26,0.35)", fontFamily, color: T.ink, opacity: p, scale: String(0.96 + p * 0.04), overflow: "hidden" }}>
+      <div style={{ position: "absolute", left: DX, top: dTop(h), width: DW, height: h, background: T.card, border: `1px solid ${T.border}`, boxShadow: "0 50px 100px -30px rgba(22,22,20,0.35)", fontFamily, color: T.ink, opacity: p, scale: String(0.96 + p * 0.04), overflow: "hidden" }}>
         {/* Three steps, as three bars */}
         <div style={{ position: "absolute", left: DP, right: DP + 36, top: DP, display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
           {[0, 1, 2].map((i) => (
@@ -245,11 +245,11 @@ export function LeadDialog({ at, out, fillAt, consentAt, sendAt, codeAt, digitsA
             <div style={{ position: "absolute", left: DP, top: 162, fontSize: 17, color: T.sub }}>From {AGENT.name}. We&apos;ll send a one-time code to confirm it&apos;s you.</div>
             <div style={{ position: "absolute", left: DP, right: DP, top: 200, display: "flex", flexWrap: "wrap", gap: 7 }}>
               {UNLOCKS.map((id) => (
-                <div key={id} style={{ height: 32, display: "flex", alignItems: "center", gap: 7, padding: "0 11px 0 4px", background: alpha("#f2f0ed", 0.9), fontSize: 14, fontWeight: 550 }}>
+                <div key={id} style={{ height: 32, display: "flex", alignItems: "center", gap: 7, padding: "0 11px 0 4px", background: alpha("#f4f1ef", 0.9), fontSize: 14, fontWeight: 550 }}>
                   <Square icon={tabInfo(id).icon} color={tabColor(id)} size={24} /> {tabInfo(id).label}
                 </div>
               ))}
-              <div style={{ height: 32, display: "flex", alignItems: "center", gap: 7, padding: "0 11px 0 4px", background: alpha("#f2f0ed", 0.9), fontSize: 14, fontWeight: 550 }}>
+              <div style={{ height: 32, display: "flex", alignItems: "center", gap: 7, padding: "0 11px 0 4px", background: alpha("#f4f1ef", 0.9), fontSize: 14, fontWeight: 550 }}>
                 <Square icon={FileDownIcon} color={T.red} size={24} /> PDF
               </div>
             </div>
@@ -336,8 +336,8 @@ export function SmsBanner({ at, out }: { at: number; out?: number }) {
   const o = out == null ? 1 : 1 - io(frame, out, out + 10);
   if (frame < at) return null;
   return (
-    <div style={{ position: "absolute", right: 60, top: 30 + (1 - s) * -140, width: 470, padding: "16px 18px", borderRadius: 24, background: alpha("#ffffff", 0.96), boxShadow: "0 24px 50px -16px rgba(0,0,0,0.35)", display: "flex", gap: 14, fontFamily, color: T.ink, opacity: o, zIndex: 50 }}>
-      <div style={{ width: 46, height: 46, borderRadius: 12, background: "linear-gradient(#5df27a,#1fc140)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+    <div data-round style={{ position: "absolute", right: 60, top: 30 + (1 - s) * -140, width: 470, padding: "16px 18px", borderRadius: 24, background: alpha("#ffffff", 0.96), boxShadow: "0 24px 50px -16px rgba(0,0,0,0.35)", display: "flex", gap: 14, fontFamily, color: T.ink, opacity: o, zIndex: 50 }}>
+      <div data-round style={{ width: 46, height: 46, borderRadius: 12, background: "linear-gradient(#5df27a,#1fc140)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
         <MessageSquareIcon size={24} color="#fff" fill="#fff" />
       </div>
       <div style={{ flex: 1 }}>
@@ -365,7 +365,7 @@ export function LeadEmail({ at, glowVerified = 0 }: { at: number; glowVerified?:
     ["Property", FULL_ADDRESS, false],
   ];
   return (
-    <div style={{ width: 800, background: "#fff", borderRadius: 16, overflow: "hidden", boxShadow: "0 60px 120px -30px rgba(0,0,0,0.7)", fontFamily, color: T.ink }}>
+    <div data-round style={{ width: 800, background: "#fff", borderRadius: 16, overflow: "hidden", boxShadow: "0 60px 120px -30px rgba(0,0,0,0.7)", fontFamily, color: T.ink }}>
       <div style={{ padding: "26px 32px 20px", borderBottom: "1px solid #ececef" }}>
         <div style={{ fontSize: 27, fontWeight: 650, letterSpacing: "-0.02em", lineHeight: 1.25 }}>New lead for {ADDRESS}: {BUYER.name}</div>
         <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 12 }}>
@@ -400,7 +400,7 @@ export function LeadEmail({ at, glowVerified = 0 }: { at: number; glowVerified?:
             ];
           })}
         </div>
-        <div style={{ marginTop: 20, color: "#2563eb", textDecoration: "underline", opacity: io(frame, at + 30, at + 40) }}>See all leads for this property</div>
+        <div style={{ marginTop: 20, color: "#155dfc", textDecoration: "underline", opacity: io(frame, at + 30, at + 40) }}>See all leads for this property</div>
       </div>
     </div>
   );
@@ -413,8 +413,8 @@ export function MailNotification({ at, out }: { at: number; out?: number }) {
   const o = out == null ? 1 : 1 - io(frame, out, out + 10);
   if (frame < at || o <= 0) return null;
   return (
-    <div style={{ position: "absolute", right: 40, top: 40, width: 520, padding: "16px 18px", borderRadius: 18, background: alpha("#fbfbfa", 0.97), border: `1px solid ${T.border}`, boxShadow: "0 30px 60px -20px rgba(0,0,0,0.35)", display: "flex", gap: 14, fontFamily, color: T.ink, opacity: o, translate: `${(1 - s) * 560}px 0`, zIndex: 50 }}>
-      <div style={{ width: 48, height: 48, borderRadius: 12, background: "linear-gradient(#5fb2ff,#1f6fe5)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+    <div data-round style={{ position: "absolute", right: 40, top: 40, width: 520, padding: "16px 18px", borderRadius: 18, background: alpha("#fbfbfa", 0.97), border: `1px solid ${T.border}`, boxShadow: "0 30px 60px -20px rgba(0,0,0,0.35)", display: "flex", gap: 14, fontFamily, color: T.ink, opacity: o, translate: `${(1 - s) * 560}px 0`, zIndex: 50 }}>
+      <div data-round style={{ width: 48, height: 48, borderRadius: 12, background: "linear-gradient(#5fb2ff,#1f6fe5)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
         <MailIcon size={26} color="#fff" />
       </div>
       <div style={{ minWidth: 0, flex: 1 }}>

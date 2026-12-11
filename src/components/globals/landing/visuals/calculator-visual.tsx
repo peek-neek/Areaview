@@ -7,7 +7,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { landTransferTax } from "@/lib/finance/land-transfer-tax";
 import { mortgageInsurance, payment } from "@/lib/finance/mortgage";
 import { SAMPLE_HOME } from "../sample";
-import { EASE, Frame, Rolling, SampleTag, useAutoCycle } from "../shared";
+import { EASE, Frame, Rolling, useAutoCycle } from "../shared";
 
 const RATE = 0.0449;
 const YEARS = 25;
@@ -95,83 +95,85 @@ export function CalculatorVisual() {
           </span>
         }
       >
-        <div className="grid gap-6 p-5 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-          <div>
-            <p className="text-xs font-medium tracking-wide text-foreground/50 uppercase">
-              Down payment
-            </p>
-            <ToggleGroup
-              aria-label="Down payment"
-              value={[String(s.share)]}
-              onValueChange={(v) => {
-                const i = SHARES.indexOf(Number(v[0]));
-                if (i >= 0) select(i);
-              }}
-              spacing={0}
-              className="mt-2 border p-0.5"
-            >
-              {SCENARIOS.map((sc) => {
-                const active = sc.share === s.share;
-                return (
-                  <ToggleGroupItem
-                    key={sc.share}
-                    value={String(sc.share)}
-                    className={cn(
-                      "relative rounded-none px-4 text-sm font-medium hover:bg-transparent data-pressed:bg-transparent",
-                      active
-                        ? "text-background hover:text-background"
-                        : "text-foreground/60 hover:text-foreground",
-                    )}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId={`down-${id}`}
-                        transition={{
-                          type: "spring",
-                          bounce: 0.15,
-                          duration: 0.45,
-                        }}
-                        className="absolute inset-0 bg-foreground"
-                      />
-                    )}
-                    <span className="relative">{sc.share * 100}%</span>
-                  </ToggleGroupItem>
-                );
-              })}
-            </ToggleGroup>
-            <p className="mt-2 text-sm text-foreground/60">
-              <Rolling value={money(s.down)} /> down
-            </p>
-
-            <p className="mt-6 text-xs font-medium tracking-wide text-foreground/50 uppercase">
-              Monthly payment
-            </p>
-            <p className="mt-1 text-4xl font-semibold tracking-tight">
-              <Payment value={s.monthly} />
-            </p>
-            <p className="mt-1 text-xs text-foreground/50">
-              Canadian semi-annual compounding
-            </p>
-          </div>
-          <ul className="divide-y border-t md:border-t-0">
-            {rows.map((r) => (
-              <li
-                key={r.label}
-                className="flex items-baseline justify-between gap-4 py-3"
+        {/* Side by side only when the card is wide enough for both. */}
+        <div className="@container">
+          <div className="grid gap-6 p-5 @xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+            <div>
+              <p className="text-xs font-medium tracking-wide text-foreground/50 uppercase">
+                Down payment
+              </p>
+              <ToggleGroup
+                aria-label="Down payment"
+                value={[String(s.share)]}
+                onValueChange={(v) => {
+                  const i = SHARES.indexOf(Number(v[0]));
+                  if (i >= 0) select(i);
+                }}
+                spacing={0}
+                className="mt-2 border p-0.5"
               >
-                <span>
-                  <span className="block text-sm">{r.label}</span>
-                  <span className="block text-xs text-foreground/50">
-                    {r.note}
+                {SCENARIOS.map((sc) => {
+                  const active = sc.share === s.share;
+                  return (
+                    <ToggleGroupItem
+                      key={sc.share}
+                      value={String(sc.share)}
+                      className={cn(
+                        "relative rounded-none px-4 text-sm font-medium hover:bg-transparent data-pressed:bg-transparent",
+                        active
+                          ? "text-background hover:text-background"
+                          : "text-foreground/60 hover:text-foreground",
+                      )}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId={`down-${id}`}
+                          transition={{
+                            type: "spring",
+                            bounce: 0.15,
+                            duration: 0.45,
+                          }}
+                          className="absolute inset-0 bg-foreground"
+                        />
+                      )}
+                      <span className="relative">{sc.share * 100}%</span>
+                    </ToggleGroupItem>
+                  );
+                })}
+              </ToggleGroup>
+              <p className="mt-2 text-sm text-foreground/60">
+                <Rolling value={money(s.down)} /> down
+              </p>
+
+              <p className="mt-6 text-xs font-medium tracking-wide text-foreground/50 uppercase">
+                Monthly payment
+              </p>
+              <p className="mt-1 text-4xl font-semibold tracking-tight">
+                <Payment value={s.monthly} />
+              </p>
+              <p className="mt-1 text-xs text-foreground/50">
+                Canadian semi-annual compounding
+              </p>
+            </div>
+            <ul className="divide-y border-t @xl:border-t-0">
+              {rows.map((r) => (
+                <li
+                  key={r.label}
+                  className="flex items-baseline justify-between gap-4 py-3"
+                >
+                  <span>
+                    <span className="block text-sm">{r.label}</span>
+                    <span className="block text-xs text-foreground/50">
+                      {r.note}
+                    </span>
                   </span>
-                </span>
-                <Rolling value={r.value} className="text-sm font-semibold" />
-              </li>
-            ))}
-          </ul>
+                  <Rolling value={r.value} className="text-sm font-semibold" />
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </Frame>
-      <SampleTag className="mt-3" />
     </div>
   );
 }

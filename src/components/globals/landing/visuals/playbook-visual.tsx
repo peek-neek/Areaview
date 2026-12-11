@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { SAMPLE_CHECKLIST, SAMPLE_QUESTIONS } from "../sample";
-import { EASE, Frame, SampleTag, useAutoCycle } from "../shared";
+import { EASE, Frame, useAutoCycle } from "../shared";
 
 export function PlaybookVisual() {
   const reduce = useReducedMotion();
@@ -14,10 +14,11 @@ export function PlaybookVisual() {
     3800,
   );
   return (
-    <div ref={ref}>
-      <Frame bodyClassName="grid md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
+    // Side by side only when the card is wide enough for both columns.
+    <div ref={ref} className="@container">
+      <Frame bodyClassName="grid @xl:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
         {/* Buyer questions, with the answer ready */}
-        <div className="border-b md:border-r md:border-b-0">
+        <div className="border-b @xl:border-r @xl:border-b-0">
           <p className="border-b px-4 py-3 text-sm font-medium">
             What buyers will ask
           </p>
@@ -95,7 +96,6 @@ export function PlaybookVisual() {
           </ul>
         </div>
       </Frame>
-      <SampleTag className="mt-3" />
     </div>
   );
 }

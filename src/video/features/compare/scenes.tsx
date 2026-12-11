@@ -45,7 +45,7 @@ function HomeCard({ side, glow, heartAt }: { side: Side; glow: number; heartAt: 
         <Img src={staticFile("images/report-cover-home.jpg")} style={{ width: "100%", height: "100%", objectFit: "cover", ...h.img }} />
         <SideChip side={side} size={44} style={{ position: "absolute", left: 18, top: 18, fontSize: 22 }} />
         {frame >= heartAt && (
-          <div style={{ position: "absolute", right: 18, top: 18, width: 52, height: 52, borderRadius: 99, background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", scale: String(heart * (1 + 0.08 * Math.sin((frame - heartAt) / 4))), boxShadow: "0 8px 20px rgba(0,0,0,0.25)" }}>
+          <div data-round style={{ position: "absolute", right: 18, top: 18, width: 52, height: 52, borderRadius: 99, background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", scale: String(heart * (1 + 0.08 * Math.sin((frame - heartAt) / 4))), boxShadow: "0 8px 20px rgba(0,0,0,0.25)" }}>
             <HeartIcon size={26} fill={T.red} color={T.red} />
           </div>
         )}
@@ -494,7 +494,7 @@ export function TallyScene() {
     <SceneShell exit={8}>
       <Backdrop glowAt="50% 40%" />
       <div style={{ position: "absolute", left: 960 - 640, top: 150 - lift * 70, width: 1280, display: "flex", gap: 28, scale: String(1 - lift * 0.1), fontFamily }}>
-        <div style={{ flex: 1, background: T.card, border: `1px solid ${T.border}`, boxShadow: "0 40px 80px -40px rgba(28,28,26,0.3)" }}>
+        <div style={{ flex: 1, background: T.card, border: `1px solid ${T.border}`, boxShadow: "0 40px 80px -40px rgba(22,22,20,0.3)" }}>
           <div style={{ padding: "20px 26px", fontSize: 22, fontWeight: 650, borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 10 }}>
             <SparklesIcon size={20} color={T.red} /> Head to head
           </div>
@@ -512,7 +512,7 @@ export function TallyScene() {
             );
           })}
         </div>
-        <div style={{ width: 500, background: T.card, border: `1px solid ${T.border}`, boxShadow: "0 40px 80px -40px rgba(28,28,26,0.3)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, opacity: io(frame, leads, leads + 12) }}>
+        <div style={{ width: 500, background: T.card, border: `1px solid ${T.border}`, boxShadow: "0 40px 80px -40px rgba(22,22,20,0.3)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, opacity: io(frame, leads, leads + 12) }}>
           <CrownedChip side="a" size={64} at={five + 2} />
           <div style={{ display: "flex", alignItems: "baseline", gap: 14, marginTop: 16 }}>
             <div style={{ fontSize: 190, fontWeight: 800, letterSpacing: "-0.06em", lineHeight: 1 }}>

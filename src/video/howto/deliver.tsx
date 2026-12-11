@@ -280,7 +280,7 @@ function PdfDialog({
 
 /** A thumbnail page of the PDF preview. */
 function MiniPage({ dark, i }: { dark: number; i: number }) {
-  const bg = dark > 0.5 ? "#1c1c1a" : "#fff";
+  const bg = dark > 0.5 ? "#161614" : "#fff";
   const line = dark > 0.5 ? "rgba(255,255,255,0.18)" : alpha(T.ink, 0.1);
   return (
     <div style={{ flex: 1, background: bg, border: `1px solid ${T.border}`, padding: 8, display: "flex", flexDirection: "column", gap: 5 }}>
@@ -417,7 +417,7 @@ function PdfPages({ at, branded, polished }: { at: number; branded: number; poli
               position: "absolute",
               width: 420,
               height: 594,
-              background: "#1c1c1a",
+              background: "#161614",
               color: "#fff",
               boxShadow: "0 50px 100px -30px rgba(0,0,0,0.5)",
               opacity: Math.min(1, s * 1.4),
@@ -472,7 +472,7 @@ function PageBody({ i }: { i: number }) {
         <div key={k} style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <div style={{ width: 90, height: 8, background: line }} />
           <div style={{ flex: 1, height: 10, background: "rgba(255,255,255,0.08)" }}>
-            <div style={{ height: "100%", width: `${v * 100}%`, background: ["#2563eb", "#0f766e", "#7c3aed", "#16a34a", "#ea580c"][k] }} />
+            <div style={{ height: "100%", width: `${v * 100}%`, background: ["#155dfc", "#0f766e", "#7c3aed", "#16a34a", "#ea580c"][k] }} />
           </div>
         </div>
       ))}

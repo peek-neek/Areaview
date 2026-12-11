@@ -233,7 +233,7 @@ export function MarketingScene() {
               <div style={{ display: "flex", alignItems: "center", gap: 10, ...label }}><MailIcon size={22} color={accent} /> Emails</div>
               {["Open house invite", "Just listed: neighbours", "Buyer list blurb"].map((t, i) => (
                 <div key={t} style={{ marginTop: 11, display: "flex", alignItems: "center", gap: 10, fontSize: 20, fontWeight: 600, opacity: io(frame, w.emails + i * 4, w.emails + i * 4 + 8) }}>
-                  <div style={{ width: 10, height: 10, borderRadius: 9, background: accent }} /> {t}
+                  <div data-round style={{ width: 10, height: 10, borderRadius: 9, background: accent }} /> {t}
                 </div>
               ))}
             </Card>
@@ -385,41 +385,41 @@ export function VideoScene() {
       }
       visual={
         <AbsoluteFill style={{ alignItems: "center", justifyContent: "center" }}>
-          <div style={{ width: 420, height: 800, borderRadius: 60, background: C.ink, padding: 14, boxShadow: "0 60px 120px -40px rgba(22,22,20,0.55)", scale: String(0.85 + 0.15 * play), opacity: Math.min(1, play * 1.5) }}>
-            <div style={{ position: "relative", width: "100%", height: "100%", borderRadius: 48, overflow: "hidden" }}>
+          <div data-round style={{ width: 420, height: 800, borderRadius: 60, background: C.ink, padding: 14, boxShadow: "0 60px 120px -40px rgba(22,22,20,0.55)", scale: String(0.85 + 0.15 * play), opacity: Math.min(1, play * 1.5) }}>
+            <div data-round style={{ position: "relative", width: "100%", height: "100%", borderRadius: 48, overflow: "hidden" }}>
               <StylizedMap
                 homeAt={tour - 10}
                 zoom={[1.5, 1.9]}
                 pins={[
                   { x: 610, y: 330, color: "#16a34a", at: tour + 10 },
                   { x: 420, y: 250, color: "#7c3aed", at: tour + 26 },
-                  { x: 380, y: 520, color: "#2563eb", at: tour + 42 },
+                  { x: 380, y: 520, color: "#155dfc", at: tour + 42 },
                 ]}
                 routes={[
                   { d: `M ${HOME.x} ${HOME.y} L 560 ${HOME.y} L 560 330 L 610 330`, color: "#16a34a", at: tour, dur: 18, width: 7 },
                   { d: `M ${HOME.x} ${HOME.y} L ${HOME.x} 250 L 420 250`, color: "#7c3aed", at: tour + 16, dur: 18, width: 7 },
-                  { d: `M ${HOME.x} ${HOME.y} L ${HOME.x} 520 L 380 520`, color: "#2563eb", at: tour + 32, dur: 18, width: 7 },
+                  { d: `M ${HOME.x} ${HOME.y} L ${HOME.x} 520 L 380 520`, color: "#155dfc", at: tour + 32, dur: 18, width: 7 },
                 ]}
               />
               <div style={{ position: "absolute", left: 22, right: 22, top: 30, display: "flex", gap: 6 }}>
                 {[0, 1, 2, 3, 4].map((i) => (
-                  <div key={i} style={{ flex: 1, height: 5, borderRadius: 3, background: "rgba(22,22,20,0.15)", overflow: "hidden" }}>
+                  <div data-round key={i} style={{ flex: 1, height: 5, borderRadius: 3, background: "rgba(22,22,20,0.15)", overflow: "hidden" }}>
                     <div style={{ height: "100%", background: C.ink, width: `${io(frame, tour + i * 30, tour + i * 30 + 30) * 100}%` }} />
                   </div>
                 ))}
               </div>
               <div style={{ position: "absolute", left: 24, right: 24, bottom: 120, textAlign: "center", opacity: io(frame, captions - 4, captions + 8) }}>
-                <span style={{ background: C.ink, color: "#fff", fontSize: 30, fontWeight: 800, padding: "8px 14px", borderRadius: 12, lineHeight: 1.6, boxDecorationBreak: "clone" }}>
+                <span data-round style={{ background: C.ink, color: "#fff", fontSize: 30, fontWeight: 800, padding: "8px 14px", borderRadius: 12, lineHeight: 1.6, boxDecorationBreak: "clone" }}>
                   Groceries, a 4-min walk
                 </span>
               </div>
               <div style={{ position: "absolute", left: 0, right: 0, bottom: 40, display: "flex", justifyContent: "center", gap: 5, opacity: io(frame, voice - 4, voice + 8) }}>
                 {Array.from({ length: 22 }, (_, i) => (
-                  <div key={i} style={{ width: 6, borderRadius: 3, background: accent, height: 10 + Math.abs(Math.sin(frame / 3 + i * 0.9)) * 34 }} />
+                  <div data-round key={i} style={{ width: 6, borderRadius: 3, background: accent, height: 10 + Math.abs(Math.sin(frame / 3 + i * 0.9)) * 34 }} />
                 ))}
               </div>
               <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", opacity: 1 - io(frame, tour - 14, tour - 4) }}>
-                <div style={{ width: 120, height: 120, borderRadius: 999, background: accent, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <div data-round style={{ width: 120, height: 120, borderRadius: 999, background: accent, display: "flex", alignItems: "center", justifyContent: "center" }}>
                   <PlayIcon size={56} color="#fff" fill="#fff" />
                 </div>
               </div>

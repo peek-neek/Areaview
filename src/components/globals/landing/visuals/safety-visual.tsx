@@ -7,7 +7,7 @@ import {
   WindIcon,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { CountUp, EASE, Frame, SampleTag, useReveal } from "../shared";
+import { CountUp, EASE, Frame, useReveal } from "../shared";
 
 const NEVER = ["safe", "unsafe", "low-crime", "rough area"];
 
@@ -111,7 +111,6 @@ export function SafetyVisual() {
           ))}
         </div>
       </Frame>
-      <SampleTag className="mt-3" />
     </div>
   );
 }

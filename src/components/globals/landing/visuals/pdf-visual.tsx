@@ -12,7 +12,6 @@ import { useRef } from "react";
 import { AMENITY_ICONS } from "@/components/globals/report/amenity-icons";
 import { AMENITY_CATEGORIES } from "@/lib/report-sections";
 import { SAMPLE_FACTORS, SAMPLE_HOME, SAMPLE_PLACES } from "../sample";
-import { SampleTag } from "../shared";
 
 const COLOR = Object.fromEntries(
   AMENITY_CATEGORIES.map((c) => [c.id, c.color]),
@@ -164,7 +163,6 @@ export function PdfVisual() {
           </div>
         </Sheet>
       </div>
-      <SampleTag className="mt-3" />
     </div>
   );
 }

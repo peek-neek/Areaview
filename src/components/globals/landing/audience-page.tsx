@@ -10,6 +10,7 @@ import { Chapter } from "./chapter";
 import { Faq } from "./faq";
 import { FinalCta } from "./final-cta";
 import { JsonLd } from "./json-ld";
+import { SampleTag } from "./shared";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -149,7 +150,11 @@ export function AudiencePage({ audience: a }: { audience: Audience }) {
               Your first address is free · No card needed · From C$109.95 a month
             </p>
           </div>
-          <div className="lg:col-span-6">{a.heroVisual}</div>
+          <div className="lg:col-span-6">
+            {a.heroVisual}
+            {/* Said once here, for every visual on the page. */}
+            <SampleTag className="mt-3" />
+          </div>
         </section>
 
         <section aria-labelledby="questions-title" className="border-t py-20 sm:py-28">

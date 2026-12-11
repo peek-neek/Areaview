@@ -84,7 +84,7 @@ export function ProblemScene() {
         const at = 6 + (b.d / 100) * (hundred + 6);
         const s = pop(frame, at, 12);
         return (
-          <div
+          <div data-round
             key={i}
             style={{
               position: "absolute",
@@ -119,7 +119,7 @@ export function ProblemScene() {
         <div style={{ opacity: swap, scale: String(0.9 + swap * 0.1), position: "absolute", display: "flex", alignItems: "center", gap: 44 }}>
           <div style={{ position: "relative", width: 190, height: 190 }}>
             <ClockIcon size={190} color={C.red} strokeWidth={1.6} />
-            <div style={{ position: "absolute", left: 93, top: 40, width: 5, height: 58, borderRadius: 3, background: C.red, transformOrigin: "50% 100%", rotate: `${spin}deg` }} />
+            <div data-round style={{ position: "absolute", left: 93, top: 40, width: 5, height: 58, borderRadius: 3, background: C.red, transformOrigin: "50% 100%", rotate: `${spin}deg` }} />
           </div>
           <Words text="Hours of digging." at={answering} color="#fff" accentWords={["Hours"]} style={{ fontSize: 130, fontWeight: 800, letterSpacing: "-0.05em" }} />
         </div>

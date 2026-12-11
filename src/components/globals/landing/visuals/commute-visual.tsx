@@ -5,7 +5,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { TRAVEL_ICONS } from "@/components/globals/travel-mode";
 import { SampleMap } from "../sample-map";
 import { SAMPLE_TRIPS } from "../sample";
-import { EASE, Frame, SampleTag, useReveal } from "../shared";
+import { EASE, Frame, useReveal } from "../shared";
 
 const ICON = { ...TRAVEL_ICONS, transit: TrainFrontIcon };
 const MAX = 75;
@@ -64,7 +64,6 @@ export function CommuteVisual() {
           ))}
         </ol>
       </Frame>
-      <SampleTag className="mt-3" />
     </div>
   );
 }

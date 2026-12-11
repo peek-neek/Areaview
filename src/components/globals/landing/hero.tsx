@@ -10,20 +10,22 @@ export function Hero() {
   return (
     <section
       aria-labelledby="hero-title"
-      className="mx-auto grid max-w-7xl items-center gap-12 px-5 pt-6 pb-12 sm:px-8 lg:grid-cols-12 lg:gap-8 lg:pt-10 lg:pb-16"
+      className="mx-auto max-w-8xl px-4 pt-12 pb-12 sm:px-8 sm:pt-16 lg:pt-20 lg:pb-16"
     >
-      <div className="lg:col-span-5">
+      {/* One column on every screen: the headline, the composer, then the
+          film full width beneath them. */}
+      <div className="mx-auto max-w-3xl text-center">
         {/* The keywords lead the h1 (what people search for); the hook is
             what they remember. */}
         <h1
           id="hero-title"
-          className="text-[clamp(2.5rem,5.2vw,4.4rem)] leading-[0.98] font-semibold tracking-tighter text-balance"
+          className="text-[clamp(2.75rem,6vw,4.5rem)] leading-[1.02] font-semibold tracking-tight text-balance"
         >
-          <span className="mb-6 flex items-center gap-2 text-[13px] leading-none font-semibold tracking-normal text-primary"
+          {/* <span className="mb-6 flex items-center justify-center gap-2 text-[13px] leading-none font-semibold tracking-normal text-primary"
           >
             <IconTile icon={MapPinnedIcon} accent={SECTION_ACCENT.overview} size="sm" />
             Neighbourhood analysis for Canadian realtors
-          </span>
+          </span> */}
           <span className="sr-only">: </span>
           <span className="block">
             Is this property
@@ -32,25 +34,23 @@ export function Hero() {
             worth your time?
           </span>
         </h1>
-        <p className="mt-6 max-w-md text-lg leading-relaxed text-foreground/70 text-pretty"
+        <p className="mx-auto mt-6 max-w-3xl text-xl leading-snug text-foreground/55 text-pretty sm:text-[1.375rem]"
         >
-          Type any Canadian address and see how easy or hard it will be to
-          sell, rent or buy there, and exactly why. Schools, commute,
-          amenities and safety research, compliant MLS copy, showing prep, a
-          branded PDF and a map video come with it, every figure sourced.
+          Type any Canadian address and see how easy it will be to sell, rent
+          or buy there.
         </p>
         {/* The real composer: signed-out visitors sign in, then land on
             the report for the address they typed. */}
-        <div className="relative z-20 mt-8">
+        <div className="relative z-20 mx-auto mt-7 max-w-3xl text-left">
           <AddressSearch />
         </div>
-        <p className="mt-5 text-sm text-foreground/50">
+        <p className="mt-4 text-sm text-foreground/55">
           Your first address is free · No card needed · From C$109.95 a month
         </p>
       </div>
 
       {/* The brand film. */}
-      <div className="lg:col-span-7">
+      <div className="mx-auto mt-10 max-w-8xl lg:mt-12">
         <HeroVideo />
       </div>
     </section>

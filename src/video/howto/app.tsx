@@ -71,7 +71,7 @@ export function AppWindow({ url, children, view, viewPick = 0, style }: { url: s
         border: `1px solid ${T.border}`,
         borderRadius: 14,
         overflow: "hidden",
-        boxShadow: "0 60px 120px -40px rgba(28,28,26,0.32), 0 2px 10px rgba(28,28,26,0.05)",
+        boxShadow: "0 60px 120px -40px rgba(22,22,20,0.32), 0 2px 10px rgba(22,22,20,0.05)",
         fontFamily,
         color: T.ink,
         ...style,
@@ -91,7 +91,7 @@ export function AppWindow({ url, children, view, viewPick = 0, style }: { url: s
         <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: "-0.03em" }}>Areaview</div>
         <div style={{ flex: 1 }} />
         {view && <ViewSwitch pick={viewPick} />}
-        <div data-round style={{ width: 36, height: 36, borderRadius: 99, background: "linear-gradient(135deg,#f3c9a8,#c98b6b)", marginLeft: 16, border: "2px solid #fff", boxShadow: `0 0 0 1px ${T.border}` }} />
+        <div style={{ width: 36, height: 36, background: "linear-gradient(135deg,#f3c9a8,#c98b6b)", marginLeft: 16, border: "2px solid #fff", boxShadow: `0 0 0 1px ${T.border}` }} />
       </div>
       <div style={{ position: "relative", height: WIN.h - BAR - HEADER, overflow: "hidden" }}>{children}</div>
     </div>
@@ -187,7 +187,7 @@ export function DashboardSearch({ modePick = 0, children, compareFields }: { mod
         })}
         <div style={{ position: "absolute", bottom: 6, height: 2.5, background: T.red, left: modePick * MODE_W[0] + 16, width: MODE_W[0] + (MODE_W[1] - MODE_W[0]) * modePick - 32 }} />
       </div>
-      <div style={{ position: "absolute", left, top: top - 12, width: SEARCH.w, background: T.card, boxShadow: "0 30px 60px -30px rgba(28,28,26,0.25)", padding: 12 }}>
+      <div style={{ position: "absolute", left, top: top - 12, width: SEARCH.w, background: T.card, boxShadow: "0 30px 60px -30px rgba(22,22,20,0.25)", padding: 12 }}>
         {compareFields ?? children}
       </div>
     </>
@@ -283,7 +283,7 @@ function ScoreCard() {
 
 // Places within reach: walking minutes, then driving, and which only a car reaches.
 export const SHORTCUTS: { icon: LucideIcon; color: string; walk: number; car: number; carOnly?: boolean; transit?: boolean }[] = [
-  { icon: ShoppingCartIcon, color: "#2563eb", walk: 6, car: 2 },
+  { icon: ShoppingCartIcon, color: "#155dfc", walk: 6, car: 2 },
   { icon: CoffeeIcon, color: "#b45309", walk: 3, car: 1 },
   { icon: TreesIcon, color: "#16a34a", walk: 2, car: 1 },
   { icon: PillIcon, color: "#db2777", walk: 8, car: 3 },

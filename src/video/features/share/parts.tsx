@@ -124,6 +124,7 @@ export const SHARE_DIALOG = {
   anyone: { x: RX + RW / 4, y: BY + 61 },
   listing: { x: RX + RW / 2, y: BY + 196 },
   link: { x: RX + RW / 2, y: BY + 328 },
+  copy: { x: RX + RW - 52, y: BY + 330 },
   create: { x: D.x + D.w - D.p - 118, y: BY + 434 },
   center: { x: 960, y: D.top + 342 },
 };
@@ -131,7 +132,8 @@ export const SHARE_DIALOG = {
 /**
  * "Share analysis": the tabs as tiles on the left, who can view and the
  * listing link on the right, and the link once it's made. `off` turns tiles
- * off at given frames; `createdAt` is when the link exists (and is copied).
+ * off at given frames; `createdAt` is when the link exists (and is copied);
+ * `copyAt` is a later press on Copy.
  */
 export function ShareDialog({
   at,
@@ -143,6 +145,7 @@ export function ShareDialog({
   listing = "",
   pressAt,
   createdAt,
+  copyAt,
 }: {
   at: number;
   off?: Partial<Record<ShareTab, number>>;
@@ -153,6 +156,7 @@ export function ShareDialog({
   listing?: string;
   pressAt?: number;
   createdAt?: number;
+  copyAt?: number;
 }) {
   const { frame } = useLocal();
   const p = io(frame, at, at + 14);
@@ -161,15 +165,17 @@ export function ShareDialog({
   const count = SHARE_TABS.filter((id) => on(id) > 0.5).length;
   const created = createdAt != null ? io(frame, createdAt, createdAt + 12) : 0;
   const saving = pressAt != null && frame >= pressAt && (createdAt == null || frame < createdAt);
-  const copied = createdAt != null && frame >= createdAt && frame < createdAt + 45;
+  const within = (t: number | undefined) => t != null && frame >= t && frame < t + 45;
+  const copied = within(createdAt) || within(copyAt);
+  const copyPressed = copyAt != null && frame >= copyAt - 2 && frame <= copyAt + 6 ? 1 - Math.abs(frame - copyAt - 1) / 5 : 0;
   const listingFocus = listingAt != null && frame >= listingAt - 6 && frame < listingAt + listing.length * 0.8 + 14 ? 1 : 0;
   const pressed = pressAt != null && frame >= pressAt - 2 && frame <= pressAt + 6 ? 1 - Math.abs(frame - pressAt - 1) / 5 : 0;
   return (
     <>
       <div style={{ position: "absolute", left: 160, top: 130, width: 1600, height: 880, background: alpha(T.ink, 0.25 * p) }} />
-      <div style={{ position: "absolute", left: D.x, top: D.top, width: D.w, height: 684, background: T.card, border: `1px solid ${T.border}`, boxShadow: "0 50px 100px -30px rgba(28,28,26,0.35)", fontFamily, color: T.ink, opacity: p, scale: String(0.96 + p * 0.04) }}>
+      <div style={{ position: "absolute", left: D.x, top: D.top, width: D.w, height: 684, background: T.card, border: `1px solid ${T.border}`, boxShadow: "0 50px 100px -30px rgba(22,22,20,0.35)", fontFamily, color: T.ink, opacity: p, scale: String(0.96 + p * 0.04) }}>
         <div style={{ position: "absolute", left: D.p, top: D.p }}>
-          <Square icon={Share2Icon} color="#2563eb" size={48} />
+          <Square icon={Share2Icon} color="#155dfc" size={48} />
         </div>
         <div style={{ position: "absolute", left: D.p, top: 100, fontSize: 27, fontWeight: 650, letterSpacing: "-0.02em" }}>Share analysis</div>
         <div style={{ position: "absolute", left: D.p - 10, top: 136, padding: "2px 10px", fontSize: 18, lineHeight: "26px", color: T.sub }}>
@@ -236,8 +242,8 @@ export function ShareDialog({
           <div style={{ position: "absolute", top: 272, left: 0, right: 0, opacity: created, translate: `0 ${(1 - created) * 10}px` }}>
             <div style={{ fontSize: 17, fontWeight: 600 }}>Link</div>
             <div style={{ marginTop: 10, display: "flex", gap: 10 }}>
-              <div style={{ flex: 1, height: 48, border: `1px solid ${T.border}`, display: "flex", alignItems: "center", padding: "0 14px", fontFamily: "ui-monospace, Menlo, monospace", fontSize: 15, background: copied ? alpha("#2563eb", 0.08) : undefined }}>{SHARE_URL}</div>
-              <div style={{ height: 48, padding: "0 16px", border: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 8, fontSize: 16, fontWeight: 550 }}>
+              <div style={{ flex: 1, height: 48, border: `1px solid ${T.border}`, display: "flex", alignItems: "center", padding: "0 14px", fontFamily: "ui-monospace, Menlo, monospace", fontSize: 15, background: copied ? alpha("#155dfc", 0.08) : undefined }}>{SHARE_URL}</div>
+              <div style={{ height: 48, padding: "0 16px", border: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 8, fontSize: 16, fontWeight: 550, scale: String(1 - copyPressed * 0.05) }}>
                 {copied ? <CheckIcon size={17} /> : <CopyIcon size={17} />} {copied ? "Copied" : "Copy"}
               </div>
             </div>
@@ -288,7 +294,7 @@ function ShareHeader() {
 /** The browser window holding a shared page. */
 export function ShareWindow({ children, url = SHARE_URL }: { children: ReactNode; url?: string }) {
   return (
-    <div style={{ position: "absolute", left: 160, top: 130, width: 1600, height: 880, background: T.bg, border: `1px solid ${T.border}`, borderRadius: 14, overflow: "hidden", boxShadow: "0 60px 120px -40px rgba(28,28,26,0.32), 0 2px 10px rgba(28,28,26,0.05)", fontFamily, color: T.ink }}>
+    <div style={{ position: "absolute", left: 160, top: 130, width: 1600, height: 880, background: T.bg, border: `1px solid ${T.border}`, borderRadius: 14, overflow: "hidden", boxShadow: "0 60px 120px -40px rgba(22,22,20,0.32), 0 2px 10px rgba(22,22,20,0.05)", fontFamily, color: T.ink }}>
       <div style={{ height: 44, background: "#efedea", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", padding: "0 18px", gap: 8 }}>
         {["#ec6a5e", "#f4bf4f", "#61c554"].map((c) => (
           <div data-round key={c} style={{ width: 13, height: 13, borderRadius: 99, background: c }} />
@@ -334,7 +340,7 @@ export function AgentHero({ unlocked = 0, ctaPressed = 0, glowName = 0 }: { unlo
         {(
           [
             [PhoneIcon, "#16a34a", "Call", AGENT.phone],
-            [MailIcon, "#2563eb", "Email", AGENT.email],
+            [MailIcon, "#155dfc", "Email", AGENT.email],
             [GlobeIcon, "#7c3aed", "Website", AGENT.website],
           ] as const
         ).map(([I, c, label, detail]) => (

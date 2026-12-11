@@ -26,10 +26,10 @@ export const SECTIONS = {
   /** The groove again, harder: Share and Leads, then the montage. */
   drop2: 20,
   /** Everything stops: one line typed in silence. */
-  stop: 28,
+  stop: 29,
   /** The hit, the logo, the resolve. */
-  outro: 29,
-  end: 32,
+  outro: 30,
+  end: 33,
 } as const;
 
 export const TOTAL_FRAMES = bar(SECTIONS.end);
@@ -44,14 +44,18 @@ export const SHOTS = [
   { id: "wheel", from: 14, to: 16 },
   { id: "compare", from: 16, to: 18 },
   { id: "ask", from: 18, to: 20 },
-  { id: "share", from: 20, to: 22 },
-  { id: "unlock", from: 22, to: 24 },
-  { id: "leads", from: 24, to: 26 },
-  { id: "montage", from: 26, to: 28 },
-  { id: "stop", from: 28, to: 29 },
-  { id: "logo", from: 29, to: 32 },
+  /** Three bars: the clicks on Create & copy link and Copy are seen, not implied. */
+  { id: "share", from: 20, to: 23 },
+  { id: "unlock", from: 23, to: 25 },
+  { id: "leads", from: 25, to: 27 },
+  { id: "montage", from: 27, to: 29 },
+  { id: "stop", from: 29, to: 30 },
+  { id: "logo", from: 30, to: 33 },
 ] as const;
 
 export type ShotId = (typeof SHOTS)[number]["id"];
+
+/** The frame a shot starts on. */
+export const shotAt = (id: ShotId) => bar(SHOTS.find((s) => s.id === id)!.from);
 
 export const SCENES = SHOTS.map((s) => ({ id: s.id, from: bar(s.from), durationInFrames: bar(s.to) - bar(s.from), voFrames: 0, words: [] }));

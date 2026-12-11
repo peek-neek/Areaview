@@ -138,7 +138,7 @@ export function CommuteScene() {
               zoom={[1.05, 0.95]}
               routes={[
                 { d: `M ${HOME.x} ${HOME.y} C 560 330, 700 300, 760 180 S 900 60, 1020 30`, color: accent, at: downtown - 10, dur: 34, width: 10 },
-                { d: `M ${HOME.x} ${HOME.y} C 420 320, 300 300, 200 200 S 60 80, -20 40`, color: "#2563eb", at: airport - 10, dur: 34, width: 10 },
+                { d: `M ${HOME.x} ${HOME.y} C 420 320, 300 300, 200 200 S 60 80, -20 40`, color: "#155dfc", at: airport - 10, dur: 34, width: 10 },
               ]}
               pins={[
                 { x: 330, y: 300, color: TRANSIT_KINDS.train.color, at: subway + 10, size: 13 },

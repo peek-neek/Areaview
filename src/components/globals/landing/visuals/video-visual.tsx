@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { BrandMark } from "@/components/globals/brand-mark";
-import { SampleTag, EASE, useAutoCycle } from "../shared";
+import { EASE, useAutoCycle } from "../shared";
 import { SAMPLE_HOME } from "../sample";
 
 /** One scene: a line from the home to a place, its time and the caption. */
@@ -118,7 +118,6 @@ export function VideoVisual() {
         <BrandMark className="size-4" />
         Ends on your branding, on Pro
       </p>
-      <SampleTag className="mt-3" />
     </div>
   );
 }

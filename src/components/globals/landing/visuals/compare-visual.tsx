@@ -2,7 +2,7 @@
 
 import { ArrowLeftRightIcon } from "lucide-react";
 import { cn } from "cn";
-import { Frame, MODES, ModeSwitch, Rolling, SampleTag, useAutoCycle } from "../shared";
+import { Frame, MODES, ModeSwitch, Rolling, useAutoCycle } from "../shared";
 import { SAMPLE_COMPARE } from "../sample";
 
 const price = (n: number) =>
@@ -67,7 +67,6 @@ export function CompareVisual() {
           Plus selling points side by side, and a chat that knows both homes.
         </p>
       </Frame>
-      <SampleTag className="mt-3" />
     </div>
   );
 }

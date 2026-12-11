@@ -48,7 +48,7 @@ export function HookScene() {
             height: 92,
             background: T.card,
             border: `1px solid ${T.border}`,
-            boxShadow: "0 40px 80px -36px rgba(28,28,26,0.35)",
+            boxShadow: "0 40px 80px -36px rgba(22,22,20,0.35)",
             display: "flex",
             alignItems: "center",
             gap: 18,
@@ -144,7 +144,7 @@ export function CreateScene() {
                 </AddressRow>
               </DashboardSearch>
               {suggO > 0 && (
-                <div style={{ position: "absolute", left: SEARCH.x - WIN.x, top: SEARCH.y - TOP + 76, width: SEARCH.w, background: T.card, border: `1px solid ${T.border}`, boxShadow: "0 30px 60px -24px rgba(28,28,26,0.3)", padding: 8, opacity: suggO, translate: `0 ${(1 - suggO) * -8}px` }}>
+                <div style={{ position: "absolute", left: SEARCH.x - WIN.x, top: SEARCH.y - TOP + 76, width: SEARCH.w, background: T.card, border: `1px solid ${T.border}`, boxShadow: "0 30px 60px -24px rgba(22,22,20,0.3)", padding: 8, opacity: suggO, translate: `0 ${(1 - suggO) * -8}px` }}>
                   {SUGGEST.map((s, i) => (
                     <div key={s} style={{ height: 52, display: "flex", alignItems: "center", gap: 12, padding: "0 14px", fontSize: 19, background: i === 0 && frame > list - 12 ? alpha(T.ink, 0.06) : undefined }}>
                       <MapPinIcon size={18} color={T.sub} />
@@ -186,7 +186,7 @@ function BuildCard({ at }: { at: number }) {
   const progress = io(frame, at, done[done.length - 1], 0.08, 1);
   return (
     <div style={{ position: "absolute", left: 280, right: 0, top: 0, bottom: 0, display: "flex", alignItems: "center", justifyContent: "center", opacity: io(frame, at - 4, at + 10) }}>
-      <div style={{ width: 700, background: T.card, border: `1px solid ${T.border}`, padding: 34, boxShadow: "0 40px 80px -40px rgba(28,28,26,0.3)" }}>
+      <div style={{ width: 700, background: T.card, border: `1px solid ${T.border}`, padding: 34, boxShadow: "0 40px 80px -40px rgba(22,22,20,0.3)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 15, fontWeight: 600, color: T.red, letterSpacing: "0.06em" }}>
           <SearchIcon size={16} /> BUILDING YOUR ANALYSIS
         </div>

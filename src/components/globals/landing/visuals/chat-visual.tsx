@@ -2,7 +2,7 @@
 
 import { CheckIcon, MapIcon, RouteIcon, SparklesIcon } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { EASE, Frame, SampleTag, useReveal } from "../shared";
+import { EASE, Frame, useReveal } from "../shared";
 
 const STEPS = [
   {
@@ -79,7 +79,6 @@ export function ChatVisual() {
           <p className="mt-2 text-xs text-foreground/50">From Google Maps</p>
         </motion.div>
       </Frame>
-      <SampleTag className="mt-3" />
     </div>
   );
 }

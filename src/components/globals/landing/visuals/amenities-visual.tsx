@@ -10,7 +10,6 @@ import {
   MODES,
   ModeSwitch,
   Rolling,
-  SampleTag,
   useAutoCycle,
 } from "../shared";
 
@@ -71,7 +70,6 @@ export function AmenitiesVisual() {
           })}
         </ul>
       </Frame>
-      <SampleTag className="mt-3" />
     </div>
   );
 }

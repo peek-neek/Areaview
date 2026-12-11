@@ -10,7 +10,6 @@ import {
   Frame,
   MODES,
   MODE_LABELS,
-  SampleTag,
   useReveal,
 } from "../shared";
 
@@ -98,7 +97,6 @@ export function SchoolsVisual() {
           boundaries: confirm attendance areas with each board.
         </p>
       </Frame>
-      <SampleTag className="mt-3" />
     </div>
   );
 }

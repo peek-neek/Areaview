@@ -1,7 +1,7 @@
 import { Audio } from "@remotion/media";
 import type { ComponentType } from "react";
 import { AbsoluteFill, Sequence, staticFile } from "remotion";
-import { C, fontFamily, Sfx } from "./kit";
+import { C, fontFamily, Sfx, SQUARE_CLASS, SquareCorners } from "./kit";
 import { HookScene, ProblemScene, RevealScene, TabsScene } from "./scenes/intro";
 import { MarketingScene, OverviewScene, PlaybookScene, VideoScene } from "./scenes/tabs-a";
 import { AmenitiesScene, CommuteScene, SafetyScene, SchoolsScene } from "./scenes/tabs-b";
@@ -49,7 +49,8 @@ const NO_WHOOSH = new Set<SceneId>(["hook", "reveal", "leads", "cta"]);
 /** Areaview's launch film: every report tab, sharing, leads and more. */
 export function LaunchVideo() {
   return (
-    <AbsoluteFill style={{ fontFamily, background: C.paper, color: C.ink }}>
+    <AbsoluteFill className={SQUARE_CLASS} style={{ fontFamily, background: C.paper, color: C.ink }}>
+      <SquareCorners />
       {SCENES.map((s) => {
         const Scene = SCENE_COMPONENTS[s.id];
         return (

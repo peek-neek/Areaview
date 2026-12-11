@@ -12,7 +12,7 @@ import {
   LinkedinIcon,
 } from "@/components/globals/brand-icons";
 import { SAMPLE_STAGES, SAMPLE_TONES } from "../sample";
-import { EASE, Frame, Rolling, SampleTag, useAutoCycle } from "../shared";
+import { EASE, Frame, Rolling, useAutoCycle } from "../shared";
 
 const MLS_LIMIT = 450;
 
@@ -170,7 +170,6 @@ export function MarketingVisual() {
           </ol>
         </div>
       </Frame>
-      <SampleTag className="mt-3" />
     </div>
   );
 }

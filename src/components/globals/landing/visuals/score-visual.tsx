@@ -3,7 +3,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { MARKET_LEVELS } from "@/lib/market-score";
 import { SAMPLE_FACTORS } from "../sample";
-import { EASE, Frame, SampleTag, useReveal } from "../shared";
+import { EASE, Frame, useReveal } from "../shared";
 
 const LEVEL = 4 as const;
 const LEVELS = [1, 2, 3, 4, 5] as const;
@@ -117,7 +117,6 @@ export function ScoreVisual() {
           ))}
         </ul>
       </Frame>
-      <SampleTag className="mt-3" />
     </div>
   );
 }

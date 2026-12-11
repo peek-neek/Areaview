@@ -6,6 +6,7 @@ import { RelatedPages } from "@/components/globals/landing/audience-page";
 import { Faq } from "@/components/globals/landing/faq";
 import { FinalCta } from "@/components/globals/landing/final-cta";
 import { JsonLd } from "@/components/globals/landing/json-ld";
+import { SampleTag } from "@/components/globals/landing/shared";
 import { ScoreVisual } from "@/components/globals/landing/visuals/score-visual";
 import {
   Table,
@@ -199,6 +200,7 @@ export default function Page() {
           </div>
           <div className="lg:col-span-6">
             <ScoreVisual />
+            <SampleTag className="mt-3" />
           </div>
         </section>
 

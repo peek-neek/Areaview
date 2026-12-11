@@ -56,7 +56,7 @@ function ViewsCard({ countFrom, countTo, nameAt }: { countFrom: number; countTo:
   const unknown = io(frame, nameAt - 2, nameAt + 6);
   const faces = 9;
   return (
-    <div style={{ width: 660, background: "#fff", borderRadius: 18, overflow: "hidden", boxShadow: "0 60px 120px -30px rgba(0,0,0,0.7)", fontFamily, color: T.ink }}>
+    <div data-round style={{ width: 660, background: "#fff", borderRadius: 18, overflow: "hidden", boxShadow: "0 60px 120px -30px rgba(0,0,0,0.7)", fontFamily, color: T.ink }}>
       <div style={{ position: "relative", height: 300 }}>
         <Img src={staticFile(PHOTO)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         <div style={{ position: "absolute", left: 18, top: 18, padding: "6px 12px", background: "#fff", fontSize: 15, fontWeight: 700, letterSpacing: "0.06em" }}>YOUR LISTING</div>
@@ -83,7 +83,7 @@ function ViewsCard({ countFrom, countTo, nameAt }: { countFrom: number; countTo:
             const on = io(frame, countFrom + i * 5, countFrom + i * 5 + 8);
             const q = io(frame, nameAt + i * 2 - 2, nameAt + i * 2 + 6);
             return (
-              <div key={i} style={{ width: 48, height: 48, borderRadius: 99, background: q > 0.5 ? alpha("#dc2626", 0.1) : T.muted, border: `1.5px solid ${q > 0.5 ? alpha("#dc2626", 0.45) : T.border}`, display: "flex", alignItems: "center", justifyContent: "center", opacity: on, scale: String(0.6 + 0.4 * on), color: q > 0.5 ? "#dc2626" : T.faint, fontSize: 24, fontWeight: 800 }}>
+              <div data-round key={i} style={{ width: 48, height: 48, borderRadius: 99, background: q > 0.5 ? alpha("#dc2626", 0.1) : T.muted, border: `1.5px solid ${q > 0.5 ? alpha("#dc2626", 0.45) : T.border}`, display: "flex", alignItems: "center", justifyContent: "center", opacity: on, scale: String(0.6 + 0.4 * on), color: q > 0.5 ? "#dc2626" : T.faint, fontSize: 24, fontWeight: 800 }}>
                 {q > 0.5 ? "?" : <UserIcon size={22} />}
               </div>
             );
@@ -222,10 +222,10 @@ const SITE_BUTTON = { x: SITE.left + SITE.col + SITE.colW / 2, y: SITE.top + SIT
 
 function AgentSite({ glow, pressed }: { glow: number; pressed: number }) {
   return (
-    <div style={{ position: "absolute", left: SITE.left, top: SITE.top, width: SITE.w, height: SITE.h, background: "#fff", border: `1px solid ${T.border}`, borderRadius: 14, overflow: "hidden", boxShadow: "0 60px 120px -40px rgba(28,28,26,0.32), 0 2px 10px rgba(28,28,26,0.05)", fontFamily, color: "#13212e" }}>
+    <div style={{ position: "absolute", left: SITE.left, top: SITE.top, width: SITE.w, height: SITE.h, background: "#fff", border: `1px solid ${T.border}`, borderRadius: 14, overflow: "hidden", boxShadow: "0 60px 120px -40px rgba(22,22,20,0.32), 0 2px 10px rgba(22,22,20,0.05)", fontFamily, color: "#13212e" }}>
       <div style={{ height: 44, background: "#efedea", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", padding: "0 18px", gap: 8 }}>
         {["#ec6a5e", "#f4bf4f", "#61c554"].map((c) => (
-          <div key={c} style={{ width: 13, height: 13, borderRadius: 99, background: c }} />
+          <div data-round key={c} style={{ width: 13, height: 13, borderRadius: 99, background: c }} />
         ))}
         <div style={{ marginLeft: 380, width: 600, height: 28, borderRadius: 8, background: "#fff", border: `1px solid ${T.border}`, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: 14, color: T.sub }}>
           <span style={{ fontSize: 12 }}>🔒</span>

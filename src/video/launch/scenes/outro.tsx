@@ -68,7 +68,7 @@ const SHARE_ON = new Set(["overview", "amenities", "commute", "schools", "safety
 
 export function ShareScene() {
   const { frame } = useLocal();
-  const accent = "#2563eb";
+  const accent = "#155dfc";
   const send = wordFrame("share", "Send", 53);
   const choose = wordFrame("share", "choose", 98);
   const tabs = AGENT_TABS.filter((t) => t.id !== "leads");
@@ -154,7 +154,7 @@ export function PdfScene() {
                   ) : (
                     <div style={{ padding: 20, flex: 1 }}>
                       <div style={{ fontSize: 20, fontWeight: 800 }}>{p.title}</div>
-                      <div style={{ marginTop: 14, height: 120, borderRadius: 10, background: alpha(i === 2 ? "#2563eb" : i === 3 ? "#16a34a" : C.red, 0.12) }} />
+                      <div style={{ marginTop: 14, height: 120, borderRadius: 10, background: alpha(i === 2 ? "#155dfc" : i === 3 ? "#16a34a" : C.red, 0.12) }} />
                       {[1, 0.8, 0.9, 0.6, 0.85].map((x, j) => (
                         <div key={j} style={{ marginTop: 12, height: 9, width: `${x * 100}%`, borderRadius: 5, background: alpha(C.ink, 0.1) }} />
                       ))}

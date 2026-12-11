@@ -14,7 +14,7 @@ export const RED = C.red;
 export const LINE = C.border;
 export const PAPER = C.paper;
 /** A faint fill: the muted/accent token. */
-export const WASH = "#f2f0ed";
+export const WASH = "#f4f1ef";
 
 /**
  * The frame this film is rendered into: 1920×1080, or 1080×1920 for phones.
@@ -79,6 +79,11 @@ function camAt(keys: CamKey[], f: number) {
  * Frames the stage (the frame's own size; desktop app mock-ups stay 1920×1080
  * inside it and are framed by the keys). Each key is reached at its `at`, easing from the
  * one before. The faster the camera moves, the more the frame blurs.
+ *
+ * Kept crisp when zoomed in: the motion blur sits on an outer layer, so it
+ * blurs the finished frame rather than making Chrome draw the stage at 1×
+ * and stretch it; and the 3D perspective is only switched on while the
+ * camera is actually tilted, for the same reason.
  */
 export function Cam({ keys, children, blur = 1 }: { keys: CamKey[]; children: ReactNode; blur?: number }) {
   const frame = useCurrentFrame();
@@ -86,9 +91,11 @@ export function Cam({ keys, children, blur = 1 }: { keys: CamKey[]; children: Re
   const c = camAt(keys, frame);
   const p = camAt(keys, frame - 1);
   const speed = Math.hypot((c.x - p.x) * c.s, (c.y - p.y) * c.s) + Math.abs(Math.log(c.s / p.s)) * 1400;
-  const mb = Math.min(10, Math.max(0, speed - 10) * 0.06) * blur;
+  // Only real moves blur: a slow drift (following the typing) stays sharp.
+  const mb = Math.min(10, Math.max(0, speed - 18) * 0.06) * blur;
+  const tilt = Math.abs(c.rx) > 0.01;
   return (
-    <AbsoluteFill style={{ perspective: 2400, perspectiveOrigin: "50% 60%" }}>
+    <AbsoluteFill style={{ perspective: tilt ? 2400 : undefined, perspectiveOrigin: "50% 60%", filter: mb > 0.3 ? `blur(${mb.toFixed(2)}px)` : undefined }}>
       <div
         style={{
           position: "absolute",
@@ -97,8 +104,7 @@ export function Cam({ keys, children, blur = 1 }: { keys: CamKey[]; children: Re
           width: W,
           height: H,
           transformOrigin: `${c.x}px ${c.y}px`,
-          transform: `translate(${CX - c.x}px, ${CY - c.y}px) scale(${c.s}) rotateX(${c.rx}deg)`,
-          filter: mb > 0.3 ? `blur(${mb.toFixed(2)}px)` : undefined,
+          transform: `translate(${CX - c.x}px, ${CY - c.y}px) scale(${c.s})${tilt ? ` rotateX(${c.rx}deg)` : ""}`,
         }}
       >
         {children}

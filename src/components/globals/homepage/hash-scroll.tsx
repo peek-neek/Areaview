@@ -98,7 +98,7 @@ export function HashScroll() {
       // Keep the address shareable; pushState fires no hashchange, so the
       // landing logic below doesn't also jump.
       if (url.hash !== here.hash) window.history.pushState(null, "", url.hash);
-      // Let a listener (the feature explorer) reveal its tab first.
+      // Let a listener on the page reveal its target first.
       window.dispatchEvent(new CustomEvent("site:hash", { detail: id }));
       // From the phone menu: glide once it has closed and let go of the page.
       whenUnlocked(() => requestAnimationFrame(() => glide(id)));
@@ -116,7 +116,7 @@ export function HashScroll() {
       stop();
       const id = decodeURIComponent(window.location.hash.slice(1));
       if (!id) return;
-      // Let a listener (the feature explorer) reveal its tab first.
+      // Let a listener on the page reveal its target first.
       window.dispatchEvent(new CustomEvent("site:hash", { detail: id }));
       const target = () => document.getElementById(id);
       const jump = () => target()?.scrollIntoView({ block: "start" });

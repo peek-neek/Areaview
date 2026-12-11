@@ -5,7 +5,7 @@ import { IconTile } from "@/components/globals/report/icon-tile";
 import { SECTION_ACCENT } from "@/components/globals/report/section-theme";
 import { WIDGET } from "@/components/globals/report/widget-styles";
 import { BAND, SectionHead } from "./section-head";
-import { BuildVisual } from "./visuals/build-visual";
+import { FilmPlayer } from "./film-player";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -70,7 +70,13 @@ export function HowItWorks() {
           </ol>
         </div>
         <div className="lg:col-span-7 lg:pt-4">
-          <BuildVisual />
+          <FilmPlayer
+            src="/videos/homepage/areaview-howto.mp4"
+            poster="/videos/homepage/areaview-howto-poster.jpg"
+            label="How Areaview works: from an address to a shared analysis, step by step"
+            posterAt={40}
+            sizes="(min-width: 1024px) 700px, 100vw"
+          />
         </div>
       </div>
     </section>

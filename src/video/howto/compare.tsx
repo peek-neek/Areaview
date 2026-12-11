@@ -57,7 +57,7 @@ function Comparison({ at, tabSteps }: { at: number; tabSteps: number[] }) {
         <div />
         {[
           ["A", ADDRESS, T.red],
-          ["B", OTHER, "#2563eb"],
+          ["B", OTHER, "#155dfc"],
         ].map(([k, n, c], i) => (
           <In key={k} at={at + 6 + i * 4}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 18px", background: T.card, border: `1px solid ${T.border}`, borderTop: `3px solid ${c}` }}>

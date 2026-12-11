@@ -16,7 +16,7 @@ const STATES = [
   { down: 350_000, loan: 999_000, payment: 5523.64, termInterest: 209_359, balance: 876_941, totalInterest: 658_093, totalPaid: 1_657_093 },
 ];
 const MIN_DOWN = 109_900;
-const BLUE = "#2563eb";
+const BLUE = "#155dfc";
 
 const cad = (v: number, cents = false) => `$${v.toLocaleString("en-CA", { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 })}`;
 

@@ -3,7 +3,7 @@ import type { ComponentType } from "react";
 import { AbsoluteFill, Sequence, staticFile } from "remotion";
 import { Sfx } from "../../launch/kit";
 import { AddressShot, AskShot, CompareShot, IntroShot, LeadsShot, LogoShot, MontageShot, RevealShot, SectionsShot, ShareShot, StopShot, TabsShot, UnlockShot, VerbsShot } from "./shots";
-import { bar, SCENES, type ShotId } from "./timeline";
+import { bar, SCENES, shotAt, type ShotId } from "./timeline";
 import { PAPER } from "./ui";
 
 export const SCENE_COMPONENTS: Record<ShotId, ComponentType> = {
@@ -40,9 +40,9 @@ export function BrandFilm() {
       })}
       <Sfx at={bar(6, 7)} name="mouse-click" volume={0.22} />
       <Sfx at={bar(18, 3.4)} name="mouse-click" volume={0.18} />
-      <Sfx at={bar(20) + 1} name="mouse-click" volume={0.2} />
-      <Sfx at={bar(24) + 2} name="snapchat-notification" volume={0.16} />
-      <Sfx at={bar(22, 4)} name="ding" volume={0.12} />
+      {/* The share shot's clicks come with its cursor. */}
+      <Sfx at={shotAt("leads") + 2} name="snapchat-notification" volume={0.16} />
+      <Sfx at={shotAt("unlock") + 60} name="ding" volume={0.12} />
       <Audio src={staticFile("features/brand/music.mp3")} volume={0.92} />
     </AbsoluteFill>
   );

@@ -2,6 +2,7 @@ import { ArrowLeftRightIcon, ArrowUpIcon, CheckIcon, GlobeIcon, HouseIcon, LinkI
 import type { CSSProperties, ReactNode } from "react";
 import { Img, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { REPORT } from "../../howto/app";
+import { Cursor, Toast } from "../../howto/ui";
 import { ReportPage, TabContent } from "../../howto/report";
 import { ACCENT, alpha, BrandMark, C, fontFamily } from "../../launch/kit";
 import { AGENT_TABS as LAUNCH_TABS } from "../../launch/tabs";
@@ -308,7 +309,7 @@ const DUELS = [
   { label: "Upside", a: 4.3, b: 3.9 },
 ];
 /** The site's compare B colour (--compare-b); A is the ink. */
-const BLUE = "#2563eb";
+const BLUE = "#155dfc";
 
 function HomeCard({ photo, address, price, color, side, width = 560, photoH = 320, size = 30 }: { photo: string; address: string; price: string; color: string; side: string; width?: number; photoH?: number; size?: number }) {
   return (
@@ -485,30 +486,54 @@ const PLACES: { icon: LucideIcon; label: string }[] = [
   { icon: HouseIcon, label: "realtor.ca" },
 ];
 
+/**
+ * Three bars. The cursor presses Create & copy link; the link appears,
+ * already copied, with the app's toast; the cursor presses Copy and the
+ * button turns to Copied. Then the link on its own, and where it goes.
+ */
 export function ShareShot() {
   const f = useCurrentFrame();
   const { CX, CY, portrait } = useStage();
   const D = SHARE_DIALOG;
-  const cut = b(3.5);
+  const press = 28;
+  const created = 40;
+  const copyAt = 92;
+  const cut = b(7.5);
   return (
     <Void>
       <Focus inAt={PAST} outAt={cut - 6} dur={10}>
         <Cam
           keys={[
-            { at: 0, x: D.create.x - 40, y: D.create.y, s: 2.6 },
-            { at: 10, x: D.create.x - 40, y: D.create.y, s: 2.6 },
-            { at: cut - 8, x: D.link.x, y: D.link.y + 30, s: 2.0, ease: OUT },
+            { at: 0, x: D.create.x - 60, y: D.create.y - 20, s: 2.3 },
+            { at: created - 4, x: D.create.x - 60, y: D.create.y - 20, s: 2.3 },
+            { at: 72, x: D.link.x + 20, y: D.link.y + 95, s: 2.0 },
+            { at: cut, x: D.link.x + 20, y: D.link.y + 95, s: 2.06 },
           ]}
         >
           <ReportPage />
-          <ShareDialog at={PAST} pressAt={1} createdAt={7} />
+          <ShareDialog at={PAST} pressAt={press} createdAt={created} copyAt={copyAt} />
+          {/* Toasts sit in the app window's corner (1920×1080), not the frame's;
+              on phones, nudged in so the camera's narrow column holds them. */}
+          <div style={{ position: "absolute", left: portrait ? -230 : 0, top: 0, width: 1920, height: 1080 }}>
+            <Toast at={created + 2} out={copyAt - 8} title="Share link created" description="Copied to your clipboard." />
+            <Toast at={copyAt + 2} title="Link copied" />
+          </div>
+          <Cursor
+            stops={[
+              { at: 0, x: D.create.x + 150, y: D.create.y + 130 },
+              { at: press - 2, x: D.create.x + 70, y: D.create.y + 10, dur: 24 },
+              { at: copyAt - 2, x: D.copy.x + 34, y: D.copy.y + 14, dur: 30 },
+            ]}
+            clicks={[press, copyAt]}
+            volume={0.2}
+          />
         </Cam>
       </Focus>
       <Focus inAt={cut - 4} dur={14}>
         <Cam
           keys={[
-            { at: 0, x: CX, y: CY, s: 1.1 },
-            { at: b(8), x: CX, y: CY, s: 1.0, ease: OUT },
+            { at: cut - 4, x: CX, y: CY, s: 1.1 },
+            { at: b(12), x: CX, y: CY, s: 1.0, ease: OUT },
           ]}
         >
           <div style={{ position: "absolute", left: 0, right: 0, top: portrait ? CY - 300 : 380, display: "flex", justifyContent: "center" }}>
@@ -522,7 +547,7 @@ export function ShareShot() {
           {/* Phones: the three places stack. */}
           <div style={{ position: "absolute", left: 0, right: 0, top: portrait ? CY - 110 : 560, display: "flex", flexDirection: portrait ? "column" : "row", alignItems: "center", justifyContent: "center", gap: 18 }}>
             {PLACES.map((p, i) => {
-              const k = land(f, b(4.5 + i));
+              const k = land(f, b(8.5 + i));
               return (
                 <Pill key={p.label} style={{ height: portrait ? 92 : 82, padding: "0 30px 0 18px", gap: 14, fontSize: portrait ? 36 : 32, fontWeight: 550, opacity: clamp01(k * 1.5), scale: String(0.8 + 0.2 * k), filter: k < 0.95 ? `blur(${((1 - k) * 8).toFixed(1)}px)` : undefined }}>
                   <Tile icon={p.icon} color={INK} size={50} />
