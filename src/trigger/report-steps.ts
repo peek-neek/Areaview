@@ -67,7 +67,7 @@ export const demographicsTask = schemaTask({
   id: JOB_KINDS.demographics,
   description: "Census profile of the neighbourhood compared with the city",
   schema: payload,
-  maxDuration: 180,
+  maxDuration: 300,
   retry: { maxAttempts: 3 },
   run: async ({ reportId }) => {
     const result = await runReportJob(reportId, JOB_KINDS.demographics, () =>

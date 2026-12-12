@@ -160,9 +160,8 @@ export function FilmPlayer({
       </div>
       <div className="absolute right-4 bottom-4 flex gap-2 sm:right-6 sm:bottom-6">
         <Button
-          variant="outline"
           size="icon"
-          className="bg-background/85 backdrop-blur"
+          className="shadow-md"
           onClick={toggle}
           aria-label={playing ? "Pause video" : "Play video"}
         >
@@ -170,9 +169,8 @@ export function FilmPlayer({
         </Button>
         {sound && (
           <Button
-            variant="outline"
             size="icon"
-            className="bg-background/85 backdrop-blur"
+            className="shadow-md"
             onClick={toggleSound}
             aria-label={muted ? "Turn sound on" : "Turn sound off"}
           >

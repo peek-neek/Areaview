@@ -2,13 +2,14 @@
 // Statistics Canada 2021 Census: finds the census tract (or, outside cities,
 // the dissemination area) and the city around the property, then reads both
 // census profiles for comparison.
+import { logger } from "@trigger.dev/sdk";
 import {
   CENSUS_FIELDS,
   type CensusFieldId,
   type DemographicsData,
   SECTION_KEYS,
 } from "../../lib/report-sections";
-import { atPoint, queryLayer } from "../arcgis";
+import { ArcgisError, atPoint, queryLayer } from "../arcgis";
 import { parseCsv } from "../csv";
 import type { LatLng } from "../geo";
 import { reportStore } from "../report-store";
@@ -20,6 +21,35 @@ const LAYERS = { csd: 9, ct: 11, da: 12 } as const;
 const PROFILE_API =
   "https://api.statcan.gc.ca/census-recensement/profile/sdmx/rest/data/STC_CP";
 
+/** A 5xx from the census API: worth another try. */
+class CensusServerError extends Error {}
+
+/**
+ * Timeouts, dropped connections and 5xx responses: Statistics Canada's
+ * services have slow spells, so these get another try.
+ */
+function isTransient(error: unknown) {
+  if (!(error instanceof Error)) return false;
+  return (
+    error.name === "TimeoutError" || // AbortSignal.timeout
+    error instanceof TypeError || // fetch: network failure
+    error instanceof CensusServerError ||
+    (error instanceof ArcgisError && /HTTP 5\d\d/.test(error.message))
+  );
+}
+
+/** Runs `work` up to `attempts` times, backing off between transient failures. */
+async function withRetries<T>(work: () => Promise<T>, attempts = 3) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await work();
+    } catch (error) {
+      if (attempt >= attempts || !isTransient(error)) throw error;
+      await new Promise((r) => setTimeout(r, attempt * 2000));
+    }
+  }
+}
+
 type Boundary = {
   DGUID: string;
   CTNAME?: string;
@@ -28,11 +58,13 @@ type Boundary = {
 };
 
 async function boundaryAt(layer: number, point: LatLng) {
-  const [feature] = await queryLayer<Boundary>(`${BOUNDARIES}/${layer}`, {
-    ...atPoint(point),
-    outFields: "*",
-    returnGeometry: false,
-  });
+  const [feature] = await withRetries(() =>
+    queryLayer<Boundary>(
+      `${BOUNDARIES}/${layer}`,
+      { ...atPoint(point), outFields: "*", returnGeometry: false },
+      { timeoutMs: 15_000 },
+    ),
+  );
   return feature?.attributes ?? null;
 }
 
@@ -48,21 +80,24 @@ async function censusProfile(
     ...new Set(CENSUS_FIELDS.map((f) => f.characteristic)),
   ];
   const url = `${PROFILE_API},${dataflow}/A5.${ref}.1.${characteristics.join("+")}.`;
-  // The census API returns occasional 5xx; retry quickly before failing.
-  let res: Response | undefined;
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    res = await fetch(url, {
+  // A normal answer takes 1–4 s; 20 s per try leaves room for three tries
+  // (and the city's) inside the task's time limit.
+  const res = await withRetries(async () => {
+    const r = await fetch(url, {
       // Node's default "Accept-Language: *" makes this API return HTTP 500.
       headers: {
         Accept: "application/vnd.sdmx.data+csv; labels=both",
         "Accept-Language": "en",
       },
-      signal: AbortSignal.timeout(45_000),
+      signal: AbortSignal.timeout(20_000),
     });
-    if (res.status < 500) break;
-    await new Promise((r) => setTimeout(r, attempt * 1500));
-  }
-  if (!res) throw new Error("Census profile request failed");
+    if (r.status >= 500) {
+      throw new CensusServerError(
+        `Census profile request failed (HTTP ${r.status})`,
+      );
+    }
+    return r;
+  });
   if (res.status === 404) return null;
   if (!res.ok)
     throw new Error(`Census profile request failed (HTTP ${res.status})`);
@@ -95,6 +130,21 @@ async function censusProfile(
 }
 
 export async function extractDemographics(reportId: string) {
+  try {
+    return await extractDemographicsOnce(reportId);
+  } catch (error) {
+    // Shown on the report: say what happened instead of "aborted due to timeout".
+    if (isTransient(error)) {
+      throw new Error(
+        "Statistics Canada's census service didn't respond in time. Try again in a few minutes.",
+        { cause: error },
+      );
+    }
+    throw error;
+  }
+}
+
+async function extractDemographicsOnce(reportId: string) {
   const report = await reportStore.findWithDetails(reportId);
   const { latitude: lat, longitude: lng } = report?.property ?? {};
   if (lat == null || lng == null) {
@@ -128,7 +178,19 @@ export async function extractDemographics(reportId: string) {
   }
   if (!area) throw new Error("Census figures aren't published for this area.");
 
-  const cityValues = csd ? await censusProfile("DF_CSD", csd.DGUID) : null;
+  // The city is only a comparison: without it the section still shows.
+  let cityValues: Awaited<ReturnType<typeof censusProfile>> = null;
+  if (csd) {
+    try {
+      cityValues = await censusProfile("DF_CSD", csd.DGUID);
+    } catch (error) {
+      if (!isTransient(error)) throw error;
+      logger.warn("City census profile unavailable; saving without it", {
+        city: csd.CSDNAME,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
   const data: DemographicsData = {
     area,
     city:
