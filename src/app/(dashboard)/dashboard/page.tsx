@@ -6,6 +6,7 @@ import {
 } from "@/components/globals/dashboard/billing-panel";
 import { AddressSearch } from "@/components/globals/homepage/address-search";
 import { FlashToast } from "@/components/globals/flash-toast";
+import { BillingRefusalDialog } from "@/components/globals/dashboard/billing-refusal-dialog";
 import { RotatingGreeting } from "@/components/globals/dashboard/rotating-greeting";
 import { legal } from "@/components/globals/homepage/content";
 
@@ -44,6 +45,10 @@ export default function DashboardPage({
       {/* Back from Stripe Checkout (?checkout=…): a toast, once. */}
       <Suspense fallback={null}>
         <CheckoutToast searchParams={searchParams} />
+      </Suspense>
+      {/* An analysis was refused (?billing=…): why, in a popup. */}
+      <Suspense fallback={null}>
+        <BillingRefusalDialog />
       </Suspense>
     </div>
   );

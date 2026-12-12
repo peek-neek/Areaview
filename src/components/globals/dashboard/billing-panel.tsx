@@ -15,7 +15,8 @@ import {
 } from "@/components/ui/item";
 import { Progress, ProgressLabel } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BILLING_ERRORS } from "@/lib/billing";
+import { BILLING_ERRORS, isBillingError } from "@/lib/billing";
+import { BILLING_REFUSALS } from "./billing-refusals";
 import { FAIR_USE, NEIGHBOURHOOD_METERS } from "@/lib/plan-limits";
 import { SeePlansButton } from "./see-plans-prompt";
 import { getEntitlement, reportsLeft } from "@/server/billing";
@@ -53,25 +54,9 @@ function FairUseAlert() {
   );
 }
 
-/** Why a free analysis was refused for the account's email, if it was. */
-const FREE_ACCOUNT_REFUSALS: Record<string, { title: string; body: string }> = {
-  [BILLING_ERRORS.verifyEmail]: {
-    title: "Verify your email to use your free analyses",
-    body: "Open your account menu (bottom left), choose Manage account and verify your email address, then try again. Nothing was used.",
-  },
-  [BILLING_ERRORS.disposableEmail]: {
-    title: "Free analyses need a permanent email address",
-    body: "Temporary inboxes can't use the free analyses. Add your regular email in Manage account (your account menu, bottom left) and make it your primary address, or choose a plan. Nothing was used.",
-  },
-  [BILLING_ERRORS.inboxUsed]: {
-    title: "This email has already used its free analyses",
-    body: "The free analyses come once per email inbox, and another account with this inbox has used them. Choose a plan for unlimited analyses. Nothing was used.",
-  },
-};
-
 function FreeAccountAlert({ billing }: { billing: string | string[] | undefined }) {
-  const refusal = typeof billing === "string" ? FREE_ACCOUNT_REFUSALS[billing] : undefined;
-  if (!refusal) return null;
+  const refusal = isBillingError(billing) ? BILLING_REFUSALS[billing] : undefined;
+  if (!refusal || billing === BILLING_ERRORS.fairUse) return null;
   return (
     <Alert variant="destructive">
       <AlertCircleIcon />

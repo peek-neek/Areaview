@@ -1,6 +1,5 @@
 "use client";
 
-import { InfinityIcon } from "lucide-react";
 import { cn } from "cn";
 import { createContext, use, useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -14,7 +13,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { PlansDialog, useBillingStatus } from "./plans-dialog";
 import { ReportGateDialog } from "./report-gate-dialog";
-import { UpgradeToProButton } from "./see-plans-prompt";
 import { useReveal } from "@/hooks/use-presence-open";
 
 /*
@@ -156,8 +154,9 @@ export function UsageDialogsProvider({ children }: { children: React.ReactNode }
 }
 
 /**
- * Above the account menu: reports left this month (a bar, or a ring when the
- * sidebar is collapsed), or a prompt to pick a plan. Both open a popup.
+ * Above the account menu, for Basic only: the free analyses left (a bar, or a
+ * ring when the sidebar is collapsed) and "Choose a plan". Paid plans see
+ * nothing here.
  */
 export function SidebarUsage() {
   const { data: status, isPending } = useBillingStatus();
@@ -188,62 +187,8 @@ export function SidebarUsage() {
     );
   }
 
-  // Starter and Pro: unlimited homes; the count to watch is new
-  // neighbourhoods (homes near a recent analysis don't use one).
-  if (status.reportsLeft === null || status.reportsLimit === null) {
-    const areas = status.newAreas;
-    const summary =
-      `${status.planName} · unlimited analyses` +
-      (areas.left != null ? ` · ${areas.left} of ${areas.limit} new neighbourhoods left` : "");
-    return (
-      <>
-        <SidebarMenu className={cn(COLLAPSED, reveal)}>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              tooltip={summary}
-              onClick={() => setOpen(true)}
-              className="justify-center group-data-[collapsible=icon]:p-0!"
-            >
-              <InfinityIcon aria-hidden className="text-emerald-600 dark:text-emerald-500" />
-              <span className="sr-only">{summary}</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-        <div className={cn("grid gap-2 border bg-background p-3", EXPANDED, reveal)}>
-          <p className="flex items-center justify-between text-xs font-medium text-foreground/70">
-            Analyses
-            <span className="flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-500">
-              <InfinityIcon aria-hidden className="size-3.5" />
-              Unlimited
-            </span>
-          </p>
-          {areas.left != null && areas.limit != null && (
-            <Progress
-              value={areas.limit > 0 ? (areas.left / areas.limit) * 100 : 0}
-              className={cn("gap-2", usageTone(areas.left).bar)}
-            >
-              <ProgressLabel className="text-xs font-medium text-foreground/70">
-                New neighbourhoods
-              </ProgressLabel>
-              <span
-                className={cn(
-                  "ml-auto text-xs font-semibold tabular-nums",
-                  usageTone(areas.left).text,
-                )}
-              >
-                {areas.left} of {areas.limit}
-              </span>
-            </Progress>
-          )}
-          <p className="text-xs text-foreground/55">
-            {status.planName}
-            {status.sellerTools ? "" : " · for buyers"}
-          </p>
-          {!status.sellerTools && <UpgradeToProButton label="Get Pro for selling" variant="outline" />}
-        </div>
-      </>
-    );
-  }
+  // Starter and Pro: no usage panel; it's only for Basic's free analyses.
+  if (status.reportsLeft === null || status.reportsLimit === null) return null;
 
   // Basic: the free analyses left.
   const { reportsLeft: left, reportsLimit: limit } = status;

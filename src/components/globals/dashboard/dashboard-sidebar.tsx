@@ -791,8 +791,9 @@ export function DashboardSidebar({ history }: { history: React.ReactNode }) {
         {/* The signed-in agent: name, email, account and sign out. mt-auto
           keeps it at the bottom when collapsed (the history list is hidden
           then, so nothing else fills the space). */}
-        {/* Reports left this month (or a plan prompt), above the account menu. */}
-        <div className="mt-auto p-2 group-data-[collapsible=icon]:px-2">
+        {/* Basic's free analyses left, above the account menu. Empty (no
+          padding) on paid plans. */}
+        <div className="mt-auto p-2 empty:p-0 group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:empty:p-0">
           <SidebarUsage />
         </div>
         <SidebarFooter className="border-t p-2">
