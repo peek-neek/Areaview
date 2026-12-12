@@ -92,7 +92,7 @@ const CHAPTERS = [
     bleed: true,
     name: "Share links",
     title: "Send it, get verified leads back.",
-    body: "A view-only link for clients. On Pro, visitors confirm by code and land in your leads.",
+    body: "On Pro: a view-only link for clients. Visitors confirm by code and land in your leads.",
     visual: (
       <FilmPlayer
         src="/videos/homepage/areaview-share-leads.mp4"

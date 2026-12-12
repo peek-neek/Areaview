@@ -17,14 +17,20 @@ type Provider = {
   create: (modelId: string) => LanguageModel;
 };
 
-/** Tried in this order. Model IDs can be overridden with the *_MODEL env vars. */
+/**
+ * Tried in this order. Model IDs can be overridden with the *_MODEL env vars.
+ * Defaults favour cost: the copy is written from a ready fact sheet, so it
+ * needs a capable writer, not the deepest reasoning. gpt-6-sol (measured
+ * faster than gpt-6-astra with the same tone, see chatModel) at low
+ * reasoning effort; Claude Sonnet rather than Opus as the fallback.
+ */
 const PROVIDERS: Provider[] = [
   {
     id: "openai",
     label: "OpenAI",
     apiKeyEnv: "OPENAI_API_KEY",
     modelEnv: "OPENAI_MODEL",
-    defaultModel: "gpt-6-astra",
+    defaultModel: "gpt-6-sol",
     create: (id) => openai(id),
   },
   {
@@ -32,7 +38,7 @@ const PROVIDERS: Provider[] = [
     label: "Claude",
     apiKeyEnv: "ANTHROPIC_API_KEY",
     modelEnv: "ANTHROPIC_MODEL",
-    defaultModel: "claude-opus-5-5",
+    defaultModel: "claude-sonnet-5-5",
     create: (id) => anthropic(id),
   },
   {
@@ -46,6 +52,21 @@ const PROVIDERS: Provider[] = [
 ];
 
 export type GeneratedBy = { provider: AiProviderId; model: string };
+
+/**
+ * OpenAI: low reasoning effort (cheaper and faster; override with
+ * OPENAI_COPY_REASONING_EFFORT), and one prompt cache key for every report,
+ * since the long instructions come first and are the same each time.
+ */
+function providerOptions(provider: AiProviderId) {
+  if (provider !== "openai") return undefined;
+  return {
+    openai: {
+      reasoningEffort: process.env.OPENAI_COPY_REASONING_EFFORT || "low",
+      promptCacheKey: "report-copy",
+    },
+  };
+}
 
 export class AiUnavailableError extends Error {
   constructor(readonly attempts: string[]) {
@@ -89,6 +110,7 @@ export async function generateStructured<S extends z.ZodType>({
         instructions,
         prompt,
         output: Output.object({ schema }),
+        providerOptions: providerOptions(provider.id),
         maxRetries: 1,
         abortSignal: AbortSignal.timeout(timeoutMs),
       });

@@ -19,6 +19,12 @@ import {
 } from "../../lib/travel";
 import { distanceMeters, nextWeekdayMorning } from "../geo";
 import { searchTextNearby } from "../google-places";
+import {
+  chatMapLookupsLimit,
+  recordUsage,
+  USAGE_KINDS,
+  usageWait,
+} from "../entitlements";
 import { RoutesUnavailableError, routeToAddress } from "../google-routes";
 import type { ReportWithDetails } from "../report-store";
 import { type AgentProfile, agentProfileInstructions } from "./agent-profile";
@@ -41,7 +47,7 @@ export function chatModel(): {
   }
   if (process.env.ANTHROPIC_API_KEY) {
     return {
-      model: anthropic(process.env.ANTHROPIC_MODEL || "claude-opus-5-5"),
+      model: anthropic(process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5"),
       provider: "anthropic",
     };
   }
@@ -200,17 +206,40 @@ ${reportContext(report, mode)}
 </report_data>${agentProfileInstructions(agent)}`;
 }
 
-/** Server-side tools: places near the home and travel to any address. */
-export function chatTools(origin: { lat: number; lng: number }) {
+/** What a map tool returns once the month's lookups are used up. */
+const MAP_LOOKUPS_USED_UP = {
+  error:
+    "This month's live map lookups for the chat are used up. Answer from the analysis (its amenities, commute and schools sections) and suggest checking Google Maps for anything it doesn't cover.",
+};
+
+/**
+ * Each find_places or travel_time call is a paid Google lookup: counted per
+ * user against a 30-day ceiling (see FAIR_USE.chatMapLookupsPer30Days).
+ * Records the use and returns true when there's room.
+ */
+async function takeMapLookup(userId: string) {
+  const limit = await chatMapLookupsLimit(userId);
+  if ((await usageWait(userId, USAGE_KINDS.chatMaps, limit)) != null) return false;
+  await recordUsage(userId, USAGE_KINDS.chatMaps);
+  return true;
+}
+
+/**
+ * Server-side tools: places near the home and travel to any address, for
+ * `userId`'s chat (their map lookups are capped).
+ */
+export function chatTools(origin: { lat: number; lng: number }, userId: string) {
   return {
     find_places: tool({
       ...findPlacesSchema,
       execute: async ({ query, radiusKm }) => {
+        if (!(await takeMapLookup(userId))) return MAP_LOOKUPS_USED_UP;
         const places = await searchTextNearby({
           ...origin,
           query,
           radius: Math.round(radiusKm * 1000),
           maxResults: 8,
+          fields: "rated",
         });
         return {
           source: "Google Maps",
@@ -233,6 +262,7 @@ export function chatTools(origin: { lat: number; lng: number }) {
     travel_time: tool({
       ...travelTimeSchema,
       execute: async ({ destination, mode, weekdayMorning }) => {
+        if (!(await takeMapLookup(userId))) return MAP_LOOKUPS_USED_UP;
         const routesMode = (
           {
             walk: "WALK",

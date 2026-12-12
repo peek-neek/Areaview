@@ -32,6 +32,7 @@ import {
   formatMinutesShort,
   googleMapsUrl,
 } from "./report-format";
+import { SharedFromNotice } from "./shared-from-notice";
 import { ModeSwap, useTravelMode } from "@/components/globals/travel-mode";
 import { destinationTime, TRAVEL_MODES } from "@/lib/travel";
 import { TRANSIT_ICONS } from "./transit-icons";
@@ -278,6 +279,10 @@ export function CommuteTab({
 
   return (
     <div className="space-y-4">
+      <SharedFromNotice
+        sharedFrom={commute.sharedFrom}
+        what="Stops and commute times"
+      />
       {destKinds.length > 1 && (
         <FilterChips
           label="Destination type"

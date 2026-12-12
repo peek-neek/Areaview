@@ -9,12 +9,11 @@ import {
   hasAgentIdentity,
 } from "../lib/branding";
 import { db } from "./db";
-import { hasActiveSubscription } from "./entitlements";
+import { hasSellerTools } from "./entitlements";
 
-/** Own branding is a Pro feature (an active Pro subscription). */
-export async function isProAgent(userId: string) {
-  const account = await db.billingAccount.findUnique({ where: { userId } });
-  return hasActiveSubscription(account) && account.plan === "pro";
+/** Own branding is a Pro feature, with the rest of the seller's tools. */
+export function isProAgent(userId: string) {
+  return hasSellerTools(userId);
 }
 
 export function getAgentBranding(userId: string) {

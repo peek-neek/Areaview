@@ -1,3 +1,5 @@
+import { NEIGHBOURHOOD_METERS } from "./plan-limits";
+
 export const BILLING_INTERVALS = ["monthly", "annual"] as const;
 export type BillingInterval = (typeof BILLING_INTERVALS)[number];
 
@@ -11,6 +13,14 @@ export const BILLING_ERRORS = {
   limit: "report_limit_reached",
   /** A comparison needs more new reports than are left (it makes none). */
   compareLimit: "compare_needs_more_reports",
+  /** Over the fair-use ceiling on unlimited analyses (see FAIR_USE). */
+  fairUse: "fair_use_limit",
+  /** Free analyses need a verified email address. */
+  verifyEmail: "free_needs_verified_email",
+  /** Free analyses need a real inbox, not a throwaway one. */
+  disposableEmail: "free_needs_real_email",
+  /** This inbox used its free analyses on another account. */
+  inboxUsed: "free_used_by_inbox",
 } as const;
 
 export type BillingError = (typeof BILLING_ERRORS)[keyof typeof BILLING_ERRORS];
@@ -60,11 +70,41 @@ export function chatFeature(perWindow: number | null): string {
     : `${perWindow} AI chat messages every 4 hours`;
 }
 
-/** A plan's rewrite allowance in words (null: unlimited). */
-export function rewriteFeature(perReport: number | null): string {
-  return perReport === null
-    ? "Unlimited rewrites and translations"
-    : `${perReport} rewrites or translations per analysis`;
+/** A plan's analysis allowance in words (null: unlimited). */
+export function reportsFeature(reports: number | null, free = false): string {
+  if (reports === null) return "Unlimited property analyses";
+  return `${reports} ${free ? "free " : ""}${reports === 1 ? "analysis" : "analyses"}`;
+}
+
+/** A plan's new-neighbourhood allowance in words. */
+export function newAreasFeature(perMonth: number): string {
+  return `${perMonth} new neighbourhoods every 30 days`;
+}
+
+/** Why homes near a recent analysis don't use up a new neighbourhood. */
+export const NEIGHBOURHOOD_NOTE = `Homes within ${NEIGHBOURHOOD_METERS} m of any analysis from the last 30 days share its map data and don't count.`;
+
+/** What the seller's tools (Pro) add, in words. */
+export const SELLER_TOOLS_FEATURE =
+  "Marketing kit, showing playbook, map video, share links and leads";
+
+/** A plan's headline features, for the plan pickers. */
+export function planFeatures(plan: {
+  reports: number | null;
+  chat: number | null;
+  sellerTools: boolean;
+  /** New neighbourhoods per 30 days; absent or null: no separate cap. */
+  newAreas?: number | null;
+  newAreasPer30Days?: number | null;
+}): string[] {
+  const newAreas = plan.newAreas ?? plan.newAreasPer30Days ?? null;
+  return [
+    reportsFeature(plan.reports),
+    ...(newAreas != null ? [newAreasFeature(newAreas)] : []),
+    chatFeature(plan.chat),
+    "Every analysis tab, Compare and PDF",
+    ...(plan.sellerTools ? [SELLER_TOOLS_FEATURE] : []),
+  ];
 }
 
 /**

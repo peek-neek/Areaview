@@ -108,6 +108,10 @@ export function ReportView({ report }: { report: ReportData }) {
   const jobs = Object.values(JOB_KINDS).map((kind) => getJob(report, kind));
   const done = jobs.filter((j) => j?.status === "completed").length;
   const working = jobs.some((j) => isJobActive(j));
+  const lat = report.property?.latitude;
+  const lng = report.property?.longitude;
+  /** The property, for the section maps. */
+  const home = lat != null && lng != null ? { lat, lng } : null;
   const identityJob = getJob(report, JOB_KINDS.identity);
   const aiJob = getJob(report, JOB_KINDS.ai);
 
@@ -316,7 +320,7 @@ export function ReportView({ report }: { report: ReportData }) {
                 "Nearby amenities will appear once the address is resolved.",
             },
             (data) => (
-              <AmenitiesSection reportId={report.id} amenities={data} />
+              <AmenitiesSection amenities={data} home={home} />
             ),
           )}
         </ReportSection>
@@ -336,7 +340,7 @@ export function ReportView({ report }: { report: ReportData }) {
               empty: "Commute times will appear once the address is resolved.",
             },
             (data) => (
-              <CommuteSection reportId={report.id} commute={data} />
+              <CommuteSection commute={data} home={home} />
             ),
           )}
         </ReportSection>
@@ -357,7 +361,7 @@ export function ReportView({ report }: { report: ReportData }) {
               missing: "school results",
             },
             (data) => (
-              <SchoolsSection reportId={report.id} schools={data} />
+              <SchoolsSection schools={data} home={home} />
             ),
           )}
         </ReportSection>

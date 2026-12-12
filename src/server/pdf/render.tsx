@@ -18,7 +18,6 @@ import {
 import { cloneElement, type ReactElement } from "react";
 import type { PdfSectionId } from "@/lib/pdf-sections";
 import type { TravelMode } from "@/lib/travel";
-import { streetViewImage } from "../street-view";
 import { type PdfMapName, pdfMapLayout } from "./map-layout";
 import {
   type PdfData,
@@ -61,48 +60,10 @@ async function toImage(res: Response | null): Promise<PdfImage | undefined> {
   };
 }
 
-/** Runs `fn` over `items`, at most `limit` at a time. */
-async function pool<T, R>(
-  items: T[],
-  limit: number,
-  fn: (item: T) => Promise<R>,
-): Promise<R[]> {
-  const out: R[] = new Array(items.length);
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, async () => {
-      while (next < items.length) {
-        const i = next++;
-        out[i] = await fn(items[i]);
-      }
-    }),
-  );
-  return out;
-}
-
-/** Thumbnails are shown at ~20 pt: 240 px stays sharp in print. */
-const PHOTO_PX = 240;
-/** Places with a Google photo (each one is a billed request). */
-const PDF_PHOTOS_PER_CATEGORY = 1;
-const PDF_STATION_PHOTOS = 3;
-
-function placePhoto(name: string) {
-  const key = process.env.GOOGLE_MAPS_API_KEY;
-  if (!key) return Promise.resolve(undefined);
-  const url = new URL(`https://places.googleapis.com/v1/${name}/media`);
-  url.searchParams.set("maxWidthPx", String(PHOTO_PX));
-  url.searchParams.set("maxHeightPx", String(PHOTO_PX));
-  url.searchParams.set("key", key);
-  return fetch(url, { cache: "no-store" })
-    .then(toImage)
-    .catch(() => undefined);
-}
-
 /**
- * The cover and section maps (drawn pins on a plain base map), a photo for
- * the nearest amenity in each category and the nearest transit stops
- * (Google Places), and a Street View photo per school. Fetched in parallel
- * with a cap; anything missing falls back to an icon tile.
+ * The cover and section maps (drawn pins on a plain base map), fetched in
+ * parallel. Place and school photos aren't fetched (Google bills each one):
+ * cards show their category icon tile.
  */
 async function loadImages(
   d: PdfData,
@@ -124,70 +85,23 @@ async function loadImages(
       m === "cover" ||
       include(m === "overview" ? "amenities" : m === "transit" ? "commute" : m),
   );
-  // Google bills every place photo, so only the nearest place in each
-  // amenity category and the nearest few transit stops get one; the rest
-  // show their category icon.
-  const nearest = <T extends { distanceMeters: number; photo?: unknown }>(
-    list: T[],
-    count: number,
-  ) =>
-    list
-      .filter((p) => p.photo)
-      .sort((x, y) => x.distanceMeters - y.distanceMeters)
-      .slice(0, count);
-  // Billed photos only for the sections in this PDF.
-  const places = [
-    ...(include("amenities")
-      ? Object.values(d.amenities?.categories ?? {}).flatMap((list) =>
-          nearest(list, PDF_PHOTOS_PER_CATEGORY),
-        )
-      : []),
-    ...(include("commute")
-      ? nearest(d.commute?.stations ?? [], PDF_STATION_PHOTOS)
-      : []),
-  ].filter((p, i, all) => all.findIndex((x) => x.id === p.id) === i);
-  console.log("[pdf] place photos", { reportId: report.id, count: places.length });
-  const schools = Array.from(
-    new Map(
-      (include("schools") ? (d.schools?.systems ?? []) : [])
-        .flatMap((x) => [...x.elementary, ...x.secondary])
-        .map((x) => [x.id, x]),
-    ).values(),
-  );
-
-  const [mapImages, placeImages, schoolImages] = await Promise.all([
-    Promise.all(
-      maps.map(async (m) => {
-        // Same shape as the PDF frame; the pins are drawn in the PDF.
-        const layout = pdfMapLayout(report, m, theme === "dark");
-        if (!layout) return undefined;
-        const { url, ...rest } = layout;
-        const image = await fetch(url, { cache: "no-store" })
-          .then(toImage)
-          .catch(() => undefined);
-        return image ? { ...rest, image } : undefined;
-      }),
-    ),
-    pool(places, 16, (p) => placePhoto(p.photo!.name)),
-    pool(schools, 8, (x) =>
-      streetViewImage({ lat: x.lat, lng: x.lng }, "front", "240x240")
+  const mapImages = await Promise.all(
+    maps.map(async (m) => {
+      // Same shape as the PDF frame; the pins are drawn in the PDF.
+      const layout = pdfMapLayout(report, m, theme === "dark");
+      if (!layout) return undefined;
+      const { url, ...rest } = layout;
+      const image = await fetch(url, { cache: "no-store" })
         .then(toImage)
-        .catch(() => undefined),
-    ),
-  ]);
-
-  const byId = <T extends { id: string }>(
-    list: T[],
-    imgs: (PdfImage | undefined)[],
-  ) =>
-    Object.fromEntries(
-      list.flatMap((x, i) => (imgs[i] ? [[x.id, imgs[i]]] : [])),
-    ) as Record<string, PdfImage>;
+        .catch(() => undefined);
+      return image ? { ...rest, image } : undefined;
+    }),
+  );
 
   return {
     maps: Object.fromEntries(maps.map((m, i) => [m, mapImages[i]])),
-    places: byId(places, placeImages),
-    schools: byId(schools, schoolImages),
+    places: {},
+    schools: {},
   };
 }
 
@@ -232,7 +146,7 @@ function sectionsFor(
       id: "amenities",
       title: "Amenities",
       description:
-        "Every nearby place by category, with photos, ratings and times",
+        "Every nearby place by category, with ratings and times",
       icon: StoreIcon,
       show: Boolean(d.amenities),
       page: (n, imgs) => <AmenitiesPage d={d} images={imgs} n={n} />,

@@ -49,7 +49,7 @@ export const propertyChat = chat
       const lat = report.property?.latitude;
       const lng = report.property?.longitude;
       return {
-        ...(lat != null && lng != null ? chatTools({ lat, lng }) : {}),
+        ...(lat != null && lng != null ? chatTools({ lat, lng }, report.userId) : {}),
         ...calculatorTools(financeContext(report)),
         ...(chatModel()?.provider === "openai"
           ? { web_search: webSearchTool(report.property?.city, report.property?.province) }

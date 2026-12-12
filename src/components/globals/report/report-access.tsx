@@ -44,11 +44,11 @@ export function useTabVisible() {
 
 /**
  * Whether to show Google photos (places, transit stops, Street View of
- * schools). Only on the owner's page: Google bills every photo, again for
- * each new viewer, so a shared link shows the category icon instead. The
- * photo routes refuse share viewers too (see findOwnReport).
+ * schools). Never: Google bills every photo, again for each viewer, so
+ * every place shows its category icon instead. Kept as a hook so the
+ * photo layouts stay in place should photos come back.
  */
-export const useGooglePhotos = () => !useReportAccess().readOnly;
+export const useGooglePhotos = () => false;
 
 /** A locked tab's score in the current travel mode, if it has one. */
 export function useLockedScore() {

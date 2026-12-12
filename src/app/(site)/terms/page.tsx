@@ -75,12 +75,19 @@ const sections: LegalSection[] = [
             at the end of each billing period until you cancel.
           </li>
           <li>
-            <strong>Allowances:</strong> reports reset every month on both monthly and
-            yearly plans. Where a plan caps AI chat, the cap applies to a 4-hour window that
-            starts with your first message and resets when it ends. Where a plan caps
-            rewrites and translations, the cap is per report. Unused allowance doesn’t carry
-            over, and deleting a report doesn’t give it back. Plans with unlimited AI chat or
-            rewrites are for your own normal use of the service.
+            <strong>Allowances:</strong> Basic includes two analyses in total, and its AI
+            chat is capped per 4-hour window that starts with your first message and resets
+            when it ends. Starter and Pro include unlimited analyses and AI chat for your own
+            normal use. An analysis of a home in a new neighbourhood (more than 400 m from
+            any analysis made in the last 30 days, by anyone) uses one of your plan’s new
+            neighbourhoods: 5 every 30 days on Starter, 12 on Pro. A home within 400 m of a
+            recent analysis uses that analysis’s amenities, transit, commute and schools,
+            measured again from its own location, and doesn’t count. Fair-use ceilings apply
+            to stop automated or shared use: 20 new analyses a day and 150 every 30 days;
+            50 AI chat messages a day and 300 every 30 days; and a monthly number of live map
+            searches in the chat, map videos, video exports and rewrites. Deleting an
+            analysis doesn’t give back an allowance. The marketing kit, playbook, map video, rewrites, share links
+            and lead capture are included with Pro only.
           </li>
           <li>
             <strong>Cancelling:</strong> you can cancel any time from the billing page. Your
@@ -209,7 +216,7 @@ const sections: LegalSection[] = [
       <>
         <p>
           The Service relies on others, including Google Maps Platform, Stripe, Clerk and AI
-          providers. Maps, places and Street View are provided by Google; by using those
+          providers. Maps, places and routes are provided by Google; by using those
           features you also agree to the{" "}
           <a href="https://maps.google.com/help/terms_maps/" target="_blank" rel="noopener noreferrer">
             Google Maps/Google Earth Additional Terms of Service

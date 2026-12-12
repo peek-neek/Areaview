@@ -13,11 +13,10 @@ import {
 } from "../google-places";
 import {
   routeDuration,
-  routeMatrix,
   RoutesUnavailableError,
 } from "../google-routes";
 import { reportStore } from "../report-store";
-import { withTravelTimes } from "./amenities";
+import { ESTIMATE_ALL, withTravelTimes } from "./amenities";
 
 type Hub = LatLng & { id: string; label: string; kind: DestinationKind };
 
@@ -237,8 +236,11 @@ async function goBusStops(origin: LatLng) {
     .sort((a, b) => distanceMeters(origin, a) - distanceMeters(origin, b));
 }
 
-/** Nearby stops of every kind, each tagged with its kind. */
-async function findStops(origin: LatLng) {
+/**
+ * Nearby stops of every kind, each tagged with its kind. GO buses run only
+ * in Ontario: elsewhere those two searches are skipped.
+ */
+async function findStops(origin: LatLng, province: string | null) {
   const [rapid, goTrain, goBus, bus] = await Promise.all([
     searchNearby({
       ...origin,
@@ -254,7 +256,7 @@ async function findStops(origin: LatLng) {
       type: "train_station",
       radius: 10_000,
     }),
-    goBusStops(origin),
+    province === "ON" ? goBusStops(origin) : Promise.resolve([]),
     searchNearby({
       ...origin,
       types: ["bus_stop"],
@@ -289,10 +291,12 @@ export async function extractCommute(reportId: string) {
   const origin = { lat, lng };
   const departure = nextWeekdayMorning();
 
-  const found = await findStops(origin);
+  const found = await findStops(origin, report?.property?.province ?? null);
+  // Walking to a stop is what people check; driving to one is estimated.
   const timed = await withTravelTimes(
     origin,
     found.map((f) => f.place),
+    { driveFor: ESTIMATE_ALL },
   );
   const stations = timed.map((place, i) => ({ ...place, kind: found[i].kind }));
 
@@ -339,21 +343,9 @@ export async function extractCommute(reportId: string) {
     }
   }
 
-  // Walking to each destination: one matrix call. A failure only means
-  // those times are estimated in the UI.
-  if (routesAvailable && destinations.length) {
-    const kept = new Set(destinations.map((d) => d.id));
-    const hubs = pickDestinations(origin).filter((h) => kept.has(h.id));
-    const walk = await routeMatrix(origin, hubs, "WALK").catch((error) => {
-      console.error("[commute] WALK to destinations", error);
-      return null;
-    });
-    destinations.forEach((d, i) => {
-      const w = walk?.[i];
-      d.walkMinutes = w ? Math.round(w.seconds / 60) : null;
-      d.walkKm = w ? Math.round(w.meters / 100) / 10 : null;
-    });
-  }
+  // Walking to downtown or an airport is rarely realistic, so those times
+  // aren't routed (a matrix call per destination); destinationTime()
+  // estimates them from distance where they're shown.
 
   const data: CommuteData = {
     destinations,

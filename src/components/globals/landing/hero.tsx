@@ -2,6 +2,7 @@ import { MapPinnedIcon } from "lucide-react";
 import { IconTile } from "@/components/globals/report/icon-tile";
 import { SECTION_ACCENT } from "@/components/globals/report/section-theme";
 import { AddressSearch } from "@/components/globals/homepage/address-search";
+import { PRICING_TAGLINE } from "@/components/globals/homepage/content";
 import { HeroVideo } from "./hero-video";
 
 // No entrance animation: it starts hidden in the server HTML, so the
@@ -45,7 +46,7 @@ export function Hero() {
           <AddressSearch />
         </div>
         <p className="mt-4 text-sm text-foreground/55">
-          Your first address is free · No card needed · From C$109.95 a month
+          {PRICING_TAGLINE}
         </p>
       </div>
 

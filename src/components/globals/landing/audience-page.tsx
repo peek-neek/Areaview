@@ -3,7 +3,7 @@ import { ArrowRightIcon } from "lucide-react";
 import * as motion from "motion/react-client";
 import Link from "next/link";
 import { AddressSearch } from "@/components/globals/homepage/address-search";
-import { CANADA, canadaAlternates, site } from "@/components/globals/homepage/content";
+import { CANADA, canadaAlternates, PRICING_TAGLINE, site } from "@/components/globals/homepage/content";
 import { Button } from "@/components/ui/button";
 import { type Audience, audienceList } from "./audiences";
 import { Chapter } from "./chapter";
@@ -147,7 +147,7 @@ export function AudiencePage({ audience: a }: { audience: Audience }) {
               <AddressSearch />
             </div>
             <p className="mt-5 text-sm text-foreground/50">
-              Your first address is free · No card needed · From C$109.95 a month
+              {PRICING_TAGLINE}
             </p>
           </div>
           <div className="lg:col-span-6">

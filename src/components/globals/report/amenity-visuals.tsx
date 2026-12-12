@@ -7,7 +7,7 @@ import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { useTravelMode } from "@/components/globals/travel-mode";
 import {
-  AMENITY_CATEGORIES,
+  CORE_AMENITY_CATEGORIES,
   type AmenitiesData,
   type AmenityCategoryId,
 } from "@/lib/report-sections";
@@ -49,7 +49,8 @@ export function AmenitiesOverview({
   onPick: (id: AmenityCategoryId) => void;
 }) {
   const travel = useTravelMode();
-  const nearest = AMENITY_CATEGORIES.map((c) => {
+  // Core categories only: on-demand ones aren't there until opened.
+  const nearest = CORE_AMENITY_CATEGORIES.map((c) => {
     const place = amenities.categories[c.id]?.[0];
     return { category: c, place, minutes: place ? travel.time(place).minutes : null };
   });
@@ -70,7 +71,7 @@ export function AmenitiesOverview({
         <div className="flex items-baseline gap-2">
           <span className="text-3xl leading-none font-semibold tracking-tight tabular-nums" style={{ color: ACCENT }}>
             {close}
-            <span className="text-lg text-foreground/35">/{AMENITY_CATEGORIES.length}</span>
+            <span className="text-lg text-foreground/35">/{CORE_AMENITY_CATEGORIES.length}</span>
           </span>
           <span className="text-xs text-foreground/55">
             kinds of place within {CLOSE_MINUTES} min {travel.verb}

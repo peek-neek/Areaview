@@ -1,5 +1,6 @@
 "use client";
 
+import { InfinityIcon } from "lucide-react";
 import { cn } from "cn";
 import { createContext, use, useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -13,9 +14,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { PlansDialog, useBillingStatus } from "./plans-dialog";
 import { ReportGateDialog } from "./report-gate-dialog";
+import { UpgradeToProButton } from "./see-plans-prompt";
 import { useReveal } from "@/hooks/use-presence-open";
-
-const dateFormat = new Intl.DateTimeFormat("en-CA", { month: "short", day: "numeric" });
 
 /*
  * Expanded vs collapsed is chosen with CSS (the sidebar's
@@ -188,20 +188,75 @@ export function SidebarUsage() {
     );
   }
 
-  // Reports left: this month's plan reports, or Basic's free report.
+  // Starter and Pro: unlimited homes; the count to watch is new
+  // neighbourhoods (homes near a recent analysis don't use one).
+  if (status.reportsLeft === null || status.reportsLimit === null) {
+    const areas = status.newAreas;
+    const summary =
+      `${status.planName} · unlimited analyses` +
+      (areas.left != null ? ` · ${areas.left} of ${areas.limit} new neighbourhoods left` : "");
+    return (
+      <>
+        <SidebarMenu className={cn(COLLAPSED, reveal)}>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              tooltip={summary}
+              onClick={() => setOpen(true)}
+              className="justify-center group-data-[collapsible=icon]:p-0!"
+            >
+              <InfinityIcon aria-hidden className="text-emerald-600 dark:text-emerald-500" />
+              <span className="sr-only">{summary}</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+        <div className={cn("grid gap-2 border bg-background p-3", EXPANDED, reveal)}>
+          <p className="flex items-center justify-between text-xs font-medium text-foreground/70">
+            Analyses
+            <span className="flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-500">
+              <InfinityIcon aria-hidden className="size-3.5" />
+              Unlimited
+            </span>
+          </p>
+          {areas.left != null && areas.limit != null && (
+            <Progress
+              value={areas.limit > 0 ? (areas.left / areas.limit) * 100 : 0}
+              className={cn("gap-2", usageTone(areas.left).bar)}
+            >
+              <ProgressLabel className="text-xs font-medium text-foreground/70">
+                New neighbourhoods
+              </ProgressLabel>
+              <span
+                className={cn(
+                  "ml-auto text-xs font-semibold tabular-nums",
+                  usageTone(areas.left).text,
+                )}
+              >
+                {areas.left} of {areas.limit}
+              </span>
+            </Progress>
+          )}
+          <p className="text-xs text-foreground/55">
+            {status.planName}
+            {status.sellerTools ? "" : " · for buyers"}
+          </p>
+          {!status.sellerTools && <UpgradeToProButton label="Get Pro for selling" variant="outline" />}
+        </div>
+      </>
+    );
+  }
+
+  // Basic: the free analyses left.
   const { reportsLeft: left, reportsLimit: limit } = status;
-  const basic = !status.subscribed;
-  // Basic has a single free report: unused reads as fine, not "1 left" red.
-  const tone = usageTone(basic && left > 0 ? 4 : left);
-  const resets = status.reportsResetAt ? dateFormat.format(new Date(status.reportsResetAt)) : null;
-  const summary = `${left} of ${limit} analyses left`;
+  // Any free analysis left reads as fine, not "1 left" red.
+  const tone = usageTone(left > 0 ? 4 : left);
+  const summary = `${left} of ${limit} free analyses left`;
 
   return (
     <>
       <SidebarMenu className={cn(COLLAPSED, reveal)}>
         <SidebarMenuItem>
           <SidebarMenuButton
-            tooltip={`${summary}${resets ? ` · resets ${resets}` : ""}`}
+            tooltip={summary}
             onClick={() => (status.blocked ? openLimit() : setOpen(true))}
             // No padding when collapsed: the 28px ring sits centred in the
             // 32px button instead of overflowing its 16px content box.
@@ -219,32 +274,20 @@ export function SidebarUsage() {
           className={cn("gap-2", tone.bar)}
         >
           <ProgressLabel className="text-xs font-medium text-foreground/70">
-            {basic ? "Free analysis" : "Analyses left"}
+            Free analyses
           </ProgressLabel>
           <span className={cn("ml-auto text-xs font-semibold tabular-nums", tone.text)}>
             {left} of {limit}
           </span>
         </Progress>
-        <p className="text-xs text-foreground/55">
-          {status.planName}
-          {basic ? " · free" : ""}
-          {resets ? ` · resets ${resets}` : ""}
-        </p>
-        {basic ? (
-          <Button
-            size="sm"
-            variant={status.blocked ? "default" : "outline"}
-            onClick={() => openPlans()}
-          >
-            Choose a plan
-          </Button>
-        ) : (
-          status.blocked && (
-            <Button size="sm" variant="outline" onClick={() => openLimit()}>
-              Get more analyses
-            </Button>
-          )
-        )}
+        <p className="text-xs text-foreground/55">{status.planName} · free</p>
+        <Button
+          size="sm"
+          variant={status.blocked ? "default" : "outline"}
+          onClick={() => openPlans()}
+        >
+          Choose a plan
+        </Button>
       </div>
     </>
   );

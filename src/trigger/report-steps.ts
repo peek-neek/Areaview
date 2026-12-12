@@ -1,4 +1,4 @@
-import { logger, schemaTask } from "@trigger.dev/sdk";
+import { AbortTaskRunError, logger, schemaTask } from "@trigger.dev/sdk";
 import { z } from "zod";
 import { JOB_KINDS } from "../lib/report-sections";
 import { extractAiInsights } from "../server/extractors/ai-insights";
@@ -9,18 +9,47 @@ import { extractSafety } from "../server/extractors/safety";
 import { extractSchools } from "../server/extractors/schools";
 import { extractUpside } from "../server/extractors/upside";
 import { markReportJobFailed, runReportJob } from "../server/job-runner";
+import { markPaidLookups, newAreaRefusal } from "../server/entitlements";
+import { type ReusableKind, reuseNearbySection } from "../server/location-reuse";
 
 const payload = z.object({ reportId: z.string().uuid() });
+
+/**
+ * `reuse` is accepted for older queued runs and ignored: location sections
+ * always try a recent analysis at or near this home first (see
+ * location-reuse), including reruns.
+ */
+const locationPayload = payload.extend({ reuse: z.boolean().optional() });
+
+/**
+ * A section built from paid Google lookups: lent by a recent analysis of the
+ * same home or neighbourhood when there is one (free); otherwise it counts
+ * against the plan's new neighbourhoods, and is refused once they're used.
+ */
+async function locationSection<T>(
+  reportId: string,
+  kind: ReusableKind,
+  extract: (reportId: string) => Promise<T>,
+) {
+  const reused = await reuseNearbySection(reportId, kind);
+  if (reused) return { reusedFrom: reused.from, adapted: reused.adapted };
+  const refusal = await newAreaRefusal(reportId);
+  // Not a failure worth retrying: the message is shown in the section.
+  if (refusal) throw new AbortTaskRunError(refusal);
+  const result = await extract(reportId);
+  await markPaidLookups(reportId);
+  return result;
+}
 
 export const amenitiesTask = schemaTask({
   id: JOB_KINDS.amenities,
   description: "Find nearby amenities by category with walking times",
-  schema: payload,
+  schema: locationPayload,
   maxDuration: 120,
   retry: { maxAttempts: 3 },
   run: async ({ reportId }) => {
     const result = await runReportJob(reportId, JOB_KINDS.amenities, () =>
-      extractAmenities(reportId),
+      locationSection(reportId, JOB_KINDS.amenities, extractAmenities),
     );
     logger.info("Amenities extracted", result);
     return result;
@@ -32,12 +61,12 @@ export const amenitiesTask = schemaTask({
 export const commuteTask = schemaTask({
   id: JOB_KINDS.commute,
   description: "Commute times to key destinations and nearby transit",
-  schema: payload,
+  schema: locationPayload,
   maxDuration: 120,
   retry: { maxAttempts: 3 },
   run: async ({ reportId }) => {
     const result = await runReportJob(reportId, JOB_KINDS.commute, () =>
-      extractCommute(reportId),
+      locationSection(reportId, JOB_KINDS.commute, extractCommute),
     );
     logger.info("Commute extracted", result);
     return result;
@@ -49,12 +78,12 @@ export const commuteTask = schemaTask({
 export const schoolsTask = schemaTask({
   id: JOB_KINDS.schools,
   description: "Nearest schools in each system, with EQAO results",
-  schema: payload,
+  schema: locationPayload,
   maxDuration: 120,
   retry: { maxAttempts: 3 },
   run: async ({ reportId }) => {
     const result = await runReportJob(reportId, JOB_KINDS.schools, () =>
-      extractSchools(reportId),
+      locationSection(reportId, JOB_KINDS.schools, extractSchools),
     );
     logger.info("Schools extracted", result);
     return result;

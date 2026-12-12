@@ -43,6 +43,8 @@ export const reportGenerateTask = schemaTask({
     }
 
     const { runs } = await batch.triggerByTaskAndWait([
+      // A recent analysis of the same home lends its map lookups (Google
+      // Places and Routes are most of a report's cost).
       { task: amenitiesTask, payload: { reportId } },
       { task: commuteTask, payload: { reportId } },
       { task: schoolsTask, payload: { reportId } },

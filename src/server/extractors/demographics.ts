@@ -13,6 +13,7 @@ import { ArcgisError, atPoint, queryLayer } from "../arcgis";
 import { parseCsv } from "../csv";
 import type { LatLng } from "../geo";
 import { reportStore } from "../report-store";
+import { cached, DAY } from "../lookup-cache";
 
 const CENSUS_YEAR = 2021;
 const BOUNDARIES =
@@ -72,7 +73,20 @@ async function boundaryAt(layer: number, point: LatLng) {
  * Reads the census profile values we report for one geography.
  * `ref` is the SDMX area code: the DGUID, with "." replaced by "_" for tracts.
  */
-async function censusProfile(
+function censusProfile(dataflow: "DF_CT" | "DF_DA" | "DF_CSD", ref: string) {
+  // The 2021 census doesn't change: every home in the same area shares one
+  // answer, so later analyses skip Statistics Canada's slow API. Missing
+  // areas (null) aren't stored, so they're asked again next time.
+  return cached(
+    "census-profile",
+    { dataflow, ref, fields: CENSUS_FIELDS },
+    365 * DAY,
+    () => fetchCensusProfile(dataflow, ref),
+    { shouldStore: (values) => values != null },
+  );
+}
+
+async function fetchCensusProfile(
   dataflow: "DF_CT" | "DF_DA" | "DF_CSD",
   ref: string,
 ) {

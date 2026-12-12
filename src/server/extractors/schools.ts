@@ -14,7 +14,7 @@ import { db } from "../db";
 import { distanceMeters, type LatLng } from "../geo";
 import { type NearbyResult, searchNearby } from "../google-places";
 import { reportStore } from "../report-store";
-import { withTravelTimes } from "./amenities";
+import { ESTIMATE_ALL, withTravelTimes } from "./amenities";
 
 /** Outside Ontario: how many of the nearest schools to keep, per level. */
 const NEARBY = { Elementary: 5, Secondary: 3, radiusMeters: 8000 } as const;
@@ -42,7 +42,10 @@ export async function nearbySchools(origin: LatLng) {
   const taken = new Set(elementary.map((p) => p.id));
   const high = credible(secondary.filter((p) => !taken.has(p.id))).slice(0, NEARBY.Secondary);
   const timed = new Map(
-    (await withTravelTimes(origin, [...elementary, ...high])).map((t) => [t.id, t]),
+    // Walk times are routed (the school run); drive times are estimated.
+    (await withTravelTimes(origin, [...elementary, ...high], { driveFor: ESTIMATE_ALL })).map(
+      (t) => [t.id, t],
+    ),
   );
   const toSchool = (p: NearbyResult, level: "Elementary" | "Secondary") => {
     const t = timed.get(p.id)!;
@@ -143,6 +146,8 @@ export async function canadaSchools(origin: LatLng): Promise<SchoolsData | null>
       ratingCount: null,
       primaryType: null,
     })),
+    // Walk times are routed (the school run); drive times are estimated.
+    { driveFor: ESTIMATE_ALL },
   );
   const timeById = new Map(timed.map((t) => [t.id, t]));
 
@@ -277,6 +282,8 @@ export async function extractSchools(reportId: string) {
       ratingCount: null,
       primaryType: null,
     })),
+    // Walk times are routed (the school run); drive times are estimated.
+    { driveFor: ESTIMATE_ALL },
   );
   const timeById = new Map(timed.map((t) => [t.id, t]));
 

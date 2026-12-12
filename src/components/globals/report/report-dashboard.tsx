@@ -86,6 +86,7 @@ import { CalculatorsTab } from "./calculators/calculators-tab";
 import { StickyNote } from "./sticky-note";
 import { useReportAccess, useTabLocked, useTabVisible } from "./report-access";
 import { LockedTabPanel } from "./locked-tab-panel";
+import { ProFeaturePanel, useSellerTabLocked } from "./pro-feature-panel";
 import { savedCalculatorsSchema } from "@/lib/finance/scenario";
 import { SchoolsTab } from "./schools-tab";
 import { VideoTab } from "./video-tab";
@@ -173,6 +174,8 @@ export function ReportDashboard({
   const tabVisible = useTabVisible();
   // Pro links: shared tabs held back until the buyer confirms their contact.
   const tabLocked = useTabLocked();
+  // Basic and Starter: Marketing, Playbook, Video and Leads are Pro.
+  const sellerTabLocked = useSellerTabLocked();
   // Ordered for whoever's looking: the agent's page, or the buyer's link
   // (what they can open first, then the locked ones).
   const ordered = readOnly ? BUYER_TABS : AGENT_TABS;
@@ -219,32 +222,8 @@ export function ReportDashboard({
   const unlocated =
     identityJob?.status === "failed" && report.property?.latitude == null;
 
-  // Reports from before place photos existed: refresh amenities once in the
-  // background so the photo gallery fills in on its own. (New data always has
-  // a `photo` key, null when Google has none.)
-  const amenitiesJob = getJob(report, JOB_KINDS.amenities);
-  const backfilled = useRef(false);
-  const amenityPlaces = data.amenities
-    ? Object.values(data.amenities.categories).flat()
-    : [];
-  // Also refresh reports made before newer categories existed (every
-  // fetched category is stored, even when empty).
-  const needsPhotos =
-    (amenityPlaces.length > 0 &&
-      amenityPlaces.every((p) => p.photo === undefined)) ||
-    (data.amenities != null &&
-      AMENITY_CATEGORIES.some((c) => !(c.id in data.amenities!.categories)));
-  useEffect(() => {
-    if (
-      readOnly ||
-      !needsPhotos ||
-      backfilled.current ||
-      isJobActive(amenitiesJob)
-    )
-      return;
-    backfilled.current = true;
-    rerun.mutate({ id: report.id, kind: JOB_KINDS.amenities });
-  }, [readOnly, needsPhotos, amenitiesJob, rerun, report.id]);
+  // Older reports aren't re-fetched for photos or newer amenity categories:
+  // each refresh is a paid set of Google lookups.
 
   // Reports from before Ontario-wide crime and noise data: refresh safety once.
   const safetyJob = getJob(report, JOB_KINDS.safety);
@@ -653,7 +632,8 @@ export function ReportDashboard({
               <TabsList ref={tabsListRef} className="relative h-auto w-full scroll-fade-x no-scrollbar justify-start gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain bg-transparent p-0 group-data-horizontal/tabs:h-auto">
                 {tabs.map((t) => {
                   const locked = tabLocked(t.id);
-                  const state = locked ? null : tabState(t.kinds);
+                  const proOnly = sellerTabLocked(t.id);
+                  const state = locked || proOnly ? null : tabState(t.kinds);
                   return (
                     <TabsTrigger
                       key={t.id}
@@ -676,9 +656,9 @@ export function ReportDashboard({
                       </span>
                       <span className="hidden sm:inline">{t.label}</span>
                       <span className="sr-only sm:hidden">{t.label}</span>
-                      {locked && (
+                      {(locked || proOnly) && (
                         <LockIcon
-                          aria-label="Locked"
+                          aria-label={proOnly ? "Pro" : "Locked"}
                           className="-ml-0.5 size-3 text-foreground/45"
                         />
                       )}
@@ -717,6 +697,8 @@ export function ReportDashboard({
               <SectionAccentContext.Provider value={tabAccent(t.id)}>
               {tabLocked(t.id) ? (
                 <LockedTabPanel tab={t.id} label={t.label} />
+              ) : sellerTabLocked(t.id) && t.id !== "leads" ? (
+                <ProFeaturePanel tab={t.id} />
               ) : (
               <div>
                 {t.id === "overview" && (

@@ -350,8 +350,10 @@ export type NearbyResult = {
   rating: number | null;
   ratingCount: number | null;
   primaryType: string | null;
+  /** "osm": from OpenStreetMap (osm-places.ts) rather than Google. */
+  source?: "osm";
   photo?: PlacePhoto | null;
-  /** Up to PHOTOS_PER_PLACE photos (the first is `photo`). */
+  /** Older reports' photos (the first is `photo`); no longer fetched. */
   photos?: PlacePhoto[];
 };
 
@@ -360,9 +362,6 @@ export type PlacePhoto = {
   author: string | null;
   authorUri: string | null;
 };
-
-/** Photos kept per place: enough to browse, few enough to stay light. */
-const PHOTOS_PER_PLACE = 4;
 
 type NearbyPlace = {
   id: string;
@@ -378,27 +377,28 @@ type NearbyPlace = {
   }[];
 };
 
-const NEARBY_FIELDS = [
-  "id",
-  "displayName",
-  "location",
-  "shortFormattedAddress",
-  "rating",
-  "userRatingCount",
-  "primaryType",
-  // Same SKU tier as rating/userRatingCount, so no extra cost per search.
-  "photos",
-];
+/**
+ * Fields per search, which set its price (Google bills a search at the
+ * tier of its costliest field):
+ * - "basic": name, place, address and type (the Pro tier).
+ * - "rated": also star rating and review count (the Enterprise tier, about
+ *   10% more and a smaller free allowance), only where a category filters
+ *   on reviews or a search shows stars.
+ * No photos: they're never shown (each photo view is billed again).
+ */
+export type FieldTier = "basic" | "rated";
+
+const BASIC_FIELDS = ["id", "displayName", "location", "shortFormattedAddress", "primaryType"];
+const NEARBY_FIELDS: Record<FieldTier, string[]> = {
+  basic: BASIC_FIELDS,
+  rated: [...BASIC_FIELDS, "rating", "userRatingCount"],
+};
+const fieldMask = (tier: FieldTier) =>
+  NEARBY_FIELDS[tier].map((f) => `places.${f}`).join(",");
 
 function toNearbyResult(p: NearbyPlace): NearbyResult[] {
   if (!p.location || !p.displayName?.text) return [];
-  const photos: PlacePhoto[] = (p.photos ?? [])
-    .slice(0, PHOTOS_PER_PLACE)
-    .map((ph) => ({
-      name: ph.name,
-      author: ph.authorAttributions?.[0]?.displayName ?? null,
-      authorUri: ph.authorAttributions?.[0]?.uri ?? null,
-    }));
+  const photos: PlacePhoto[] = [];
   return [
     {
       id: p.id,
@@ -422,6 +422,7 @@ export async function searchNearby({
   radius,
   match = "any",
   maxResults = 10,
+  fields = "basic",
 }: {
   lat: number;
   lng: number;
@@ -430,6 +431,8 @@ export async function searchNearby({
   /** "primary": only places whose primary type is listed. */
   match?: "primary" | "any";
   maxResults?: number;
+  /** "rated" adds ratings at a higher price (see FieldTier). */
+  fields?: FieldTier;
 }): Promise<NearbyResult[]> {
   const data = await placesFetch<{ places?: NearbyPlace[] }>(
     "https://places.googleapis.com/v1/places:searchNearby",
@@ -438,7 +441,7 @@ export async function searchNearby({
       headers: {
         "Content-Type": "application/json",
         "X-Goog-Api-Key": requireKey(),
-        "X-Goog-FieldMask": NEARBY_FIELDS.map((f) => `places.${f}`).join(","),
+        "X-Goog-FieldMask": fieldMask(fields),
       },
       body: JSON.stringify({
         [match === "primary" ? "includedPrimaryTypes" : "includedTypes"]: types,
@@ -471,6 +474,7 @@ export async function searchTextNearby({
   type,
   radius,
   maxResults = 20,
+  fields = "basic",
 }: {
   lat: number;
   lng: number;
@@ -479,6 +483,8 @@ export async function searchTextNearby({
   type?: string;
   radius: number;
   maxResults?: number;
+  /** "rated" adds ratings at a higher price (see FieldTier). */
+  fields?: FieldTier;
 }): Promise<NearbyResult[]> {
   const data = await placesFetch<{ places?: NearbyPlace[] }>(
     "https://places.googleapis.com/v1/places:searchText",
@@ -487,7 +493,7 @@ export async function searchTextNearby({
       headers: {
         "Content-Type": "application/json",
         "X-Goog-Api-Key": requireKey(),
-        "X-Goog-FieldMask": NEARBY_FIELDS.map((f) => `places.${f}`).join(","),
+        "X-Goog-FieldMask": fieldMask(fields),
       },
       body: JSON.stringify({
         textQuery: query,

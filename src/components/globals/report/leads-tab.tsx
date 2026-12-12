@@ -10,7 +10,7 @@ import {
   LayoutGridIcon,
   LockIcon,
 } from "lucide-react";
-import { SeePlansButton } from "@/components/globals/dashboard/see-plans-prompt";
+import { UpgradeToProButton } from "@/components/globals/dashboard/see-plans-prompt";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -159,7 +159,7 @@ export function LeadsTab({ reportId }: { reportId: string }) {
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
-          <SeePlansButton label="Upgrade to Pro" variant="default" />
+          <UpgradeToProButton />
         </EmptyContent>
       </Empty>
     );

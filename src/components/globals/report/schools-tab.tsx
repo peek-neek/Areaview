@@ -25,6 +25,7 @@ import {
 import { MapsLink, Thumb } from "./amenities-tab";
 import { InteractiveMap, type MapPin } from "./interactive-map";
 import { formatDistance, googleMapsUrl } from "./report-format";
+import { SharedFromNotice } from "./shared-from-notice";
 import { allSchools, eqaoAverage, type NearbySchool } from "./report-insights";
 import { SchoolScoresChart } from "./charts";
 import { WIDGET, WIDGET_SELECTED } from "./widget-styles";
@@ -291,6 +292,7 @@ export function SchoolsTab({
 
   return (
     <div className="space-y-4">
+      <SharedFromNotice sharedFrom={schools.sharedFrom} what="Schools" />
       <ToggleGroup
         aria-label="School system"
         value={[filter]}

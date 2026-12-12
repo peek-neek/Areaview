@@ -14,6 +14,7 @@ import { atPoint, queryLayer } from "../arcgis";
 import { areaCrimeAt } from "../crime-severity";
 import { distanceMeters, distanceToPathsMeters, type LatLng } from "../geo";
 import { reportStore } from "../report-store";
+import { cached, HOUR } from "../lookup-cache";
 
 const SOURCES = {
   crime:
@@ -392,7 +393,19 @@ const toHex = (c?: { red?: number; green?: number; blue?: number }) =>
         .join("")}`
     : null;
 
-async function airQualityAt(point: LatLng) {
+/**
+ * Current air quality, shared for an hour by homes within about a kilometre
+ * (the reading is regional): one billed lookup instead of one per analysis.
+ * Readings that failed or are missing aren't stored.
+ */
+function airQualityAt(point: LatLng) {
+  const cell = { lat: Math.round(point.lat * 100) / 100, lng: Math.round(point.lng * 100) / 100 };
+  return cached("air-quality", cell, HOUR, () => fetchAirQuality(point), {
+    shouldStore: (r) => r.data != null,
+  });
+}
+
+async function fetchAirQuality(point: LatLng) {
   const key = process.env.GOOGLE_MAPS_API_KEY;
   if (!key)
     return { data: null, note: "Air quality needs a Google Maps API key." };

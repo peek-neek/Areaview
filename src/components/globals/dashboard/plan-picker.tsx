@@ -17,19 +17,21 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   type BillingInterval,
-  chatFeature,
   formatCad as money,
-  rewriteFeature,
+  planFeatures,
 } from "@/lib/billing";
 
 export type PickerPlan = {
   id: "starter" | "pro";
   name: string;
-  reports: number;
+  /** Null: unlimited. */
+  reports: number | null;
   /** Messages per 4 hours; null is unlimited. */
   chat: number | null;
-  /** Rewrites per report; null is unlimited. */
-  rewritesPerReport: number | null;
+  /** Marketing, Playbook, Video, share links and leads. */
+  sellerTools: boolean;
+  /** New neighbourhoods (fresh map lookups) per 30 days. */
+  newAreas: number;
   prices: Record<BillingInterval, number>;
 };
 
@@ -45,11 +47,21 @@ const slide = { type: "spring", bounce: 0.15, visualDuration: 0.3 } as const;
  * Pick a plan (Starter / Pro) and a billing period, then one button to Stripe
  * Checkout for that choice. The plans sit side by side on every screen.
  */
-export function PlanPicker({ plans }: { plans: PickerPlan[] }) {
+export function PlanPicker({
+  plans,
+  initialPlan,
+}: {
+  plans: PickerPlan[];
+  /** Preselected plan; Pro by default (the pricing page's highlight). */
+  initialPlan?: PickerPlan["id"];
+}) {
   const [interval, setInterval] = useState<BillingInterval>("monthly");
-  // Pro by default: the pricing page's "Most agents choose this".
   const [planId, setPlanId] = useState<PickerPlan["id"]>(
-    plans.some((p) => p.id === "pro") ? "pro" : (plans[0]?.id ?? "starter"),
+    initialPlan && plans.some((p) => p.id === initialPlan)
+      ? initialPlan
+      : plans.some((p) => p.id === "pro")
+        ? "pro"
+        : (plans[0]?.id ?? "starter"),
   );
   const selected = plans.find((p) => p.id === planId) ?? plans[0];
   const per = interval === "monthly" ? "month" : "year";
@@ -118,11 +130,12 @@ export function PlanPicker({ plans }: { plans: PickerPlan[] }) {
               className="relative cursor-pointer flex-col items-stretch gap-3 p-4 transition-colors has-data-checked:border-primary has-data-checked:bg-primary/5 sm:p-5"
             >
               {/* On the top edge, so both cards' rows line up. */}
-              {plan.id === "pro" && (
-                <Badge className="absolute -top-2.5 left-4 font-normal sm:left-5">
-                  Most popular
-                </Badge>
-              )}
+              <Badge
+                variant={plan.id === "pro" ? "default" : "secondary"}
+                className="absolute -top-2.5 left-4 font-normal sm:left-5"
+              >
+                {plan.id === "pro" ? "For sellers" : "For buyers"}
+              </Badge>
               <span className="flex items-start justify-between gap-2">
                 <ItemTitle className="text-base">{plan.name}</ItemTitle>
                 <RadioGroupItem value={plan.id} aria-label={plan.name} />
@@ -150,11 +163,7 @@ export function PlanPicker({ plans }: { plans: PickerPlan[] }) {
               </span>
 
               <ItemContent className="gap-1.5 border-t pt-3">
-                {[
-                  `${plan.reports} analyses a month`,
-                  chatFeature(plan.chat),
-                  rewriteFeature(plan.rewritesPerReport),
-                ].map((feature) => (
+                {planFeatures(plan).map((feature) => (
                   <ItemDescription
                     key={feature}
                     className="flex items-start gap-1.5 text-foreground/70"

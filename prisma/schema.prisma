@@ -106,6 +106,9 @@ model PropertyIdentity {
   sources Json @default("{}")
 
   updatedAt DateTime @updatedAt
+
+  /// Finding recent analyses near a home (location-reuse).
+  @@index([latitude, longitude])
 }
 
 /// One background extraction job (Trigger.dev run) for a report.
@@ -373,9 +376,26 @@ model ReportUsage {
   /// Paid with an extra-report credit (beyond the monthly allowance). Extra
   /// reports are no longer sold; kept for reports created before.
   usedCredit Boolean  @default(false)
+  /// The report paid for its own map lookups (a new neighbourhood): no
+  /// recent analysis of the same home or neighbourhood could lend them.
+  /// Counted against the plan's new-neighbourhood allowance.
+  paidLookups Boolean @default(false)
   createdAt  DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+/// One use of a capped paid feature (chat map lookups, video scripts and
+/// exports), for the plans' fair-use ceilings. Kept when the report is
+/// deleted, like ReportUsage.
+model UsageEvent {
+  id        String   @id @default(uuid())
+  userId    String
+  /// "chat-maps", "video" or "video-render" (see src/server/usage.ts).
+  kind      String
+  createdAt DateTime @default(now())
+
+  @@index([userId, kind, createdAt])
 }
 
 /// The agent's current AI chat window: it opens with the first message after
@@ -535,4 +555,17 @@ model LeadVerification {
   @@index([target, createdAt])
   @@index([ip, createdAt])
   @@index([leadId, createdAt])
+}
+
+/// Results of paid or slow lookups that don't depend on who asked, reused
+/// until they expire: AI copy for an identical fact sheet, census profiles,
+/// air quality readings. See server/lookup-cache.ts.
+model LookupCache {
+  /// "<namespace>:<sha256 of the inputs>".
+  key       String   @id
+  value     Json
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
 }

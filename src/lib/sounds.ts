@@ -2,9 +2,11 @@
 
 /**
  * Soft notification sounds, synthesized with the Web Audio API (no audio
- * files to load). Every sound is a few quiet, bell-like sine tones with a
- * gentle attack, a long fade and a touch of echo, so they sit in the
- * background instead of beeping.
+ * files to load). Each sound is one to three low, rounded notes, like a
+ * felt mallet on a wooden bar: almost pure sine tones in the middle of the
+ * range, eased in rather than struck, softened by a low-pass filter and
+ * given a little space by two quiet echoes. Nothing sits high enough, or
+ * starts sharply enough, to sting.
  *
  * Sounds only play when the agent has them on (the "Sounds" item in the
  * account menu, saved in this browser) and the browser allows audio, which
@@ -69,25 +71,31 @@ function getContext() {
   if (!Ctor) return null;
   context = new Ctor();
 
-  // Tones → soft low-pass → master volume, plus a quiet echo for space.
+  // Notes → low-pass (takes the edge off) → master volume, plus two quiet,
+  // darker reflections for a little space. Neither feeds back, so nothing
+  // rings on after the note.
   const tone = context.createBiquadFilter();
   tone.type = "lowpass";
-  tone.frequency.value = 2800;
+  tone.frequency.value = 1800;
+  tone.Q.value = 0.5;
   const master = context.createGain();
-  master.gain.value = 0.12;
-  const delay = context.createDelay(1);
-  delay.delayTime.value = 0.17;
-  const feedback = context.createGain();
-  feedback.gain.value = 0.2;
-  const wet = context.createGain();
-  wet.gain.value = 0.16;
-
+  master.gain.value = 0.1;
   tone.connect(master);
-  tone.connect(delay);
-  delay.connect(feedback);
-  feedback.connect(delay);
-  delay.connect(wet);
-  wet.connect(master);
+
+  const reflections: [seconds: number, level: number][] = [
+    [0.05, 0.2],
+    [0.12, 0.1],
+  ];
+  for (const [seconds, level] of reflections) {
+    const delay = context.createDelay(1);
+    delay.delayTime.value = seconds;
+    const dark = context.createBiquadFilter();
+    dark.type = "lowpass";
+    dark.frequency.value = 1100;
+    const gain = context.createGain();
+    gain.gain.value = level;
+    tone.connect(delay).connect(dark).connect(gain).connect(master);
+  }
   master.connect(context.destination);
   input = tone;
   return context;
@@ -117,21 +125,25 @@ type Note = {
   attack?: number;
 };
 
-/** One bell-like note: a sine with faint, faster-fading overtones. */
-function bell(ctx: AudioContext, out: AudioNode, note: Note) {
-  const { freq, at, gain = 1, decay = 0.9, attack = 0.015 } = note;
+/**
+ * One soft mallet note: a sine with a faint octave that fades almost at
+ * once (the "wood" of the tap), settling a hair into pitch so it sounds
+ * rounded rather than electronic.
+ */
+function mallet(ctx: AudioContext, out: AudioNode, note: Note) {
+  const { freq, at, gain = 1, decay = 0.6, attack = 0.02 } = note;
   const start = ctx.currentTime + 0.02 + at;
   const end = start + attack + decay;
 
   const partials: [multiple: number, level: number, fade: number][] = [
     [1, 1, 1],
-    [2, 0.16, 0.55],
-    [3, 0.04, 0.35],
+    [2, 0.07, 0.25],
   ];
   for (const [multiple, level, fade] of partials) {
     const osc = ctx.createOscillator();
     osc.type = "sine";
-    osc.frequency.value = freq * multiple;
+    osc.frequency.setValueAtTime(freq * multiple * 1.006, start);
+    osc.frequency.exponentialRampToValueAtTime(freq * multiple, start + 0.05);
     const env = ctx.createGain();
     env.gain.setValueAtTime(0.0001, start);
     env.gain.linearRampToValueAtTime(gain * level, start + attack);
@@ -143,40 +155,38 @@ function bell(ctx: AudioContext, out: AudioNode, note: Note) {
   }
 }
 
-// Notes (Hz).
-const C4 = 261.63;
+// Notes (Hz), kept in the warm middle of the range: nothing above E5.
+const D4 = 293.66;
 const E4 = 329.63;
+const F4 = 349.23;
+const G4 = 392;
 const A4 = 440;
 const C5 = 523.25;
-const D5 = 587.33;
 const E5 = 659.25;
-const G5 = 783.99;
-const C6 = 1046.5;
 
 const SOUNDS: Record<SoundKind, Note[]> = {
-  // A gentle rising fourth.
+  // Two notes rising a fourth, quick and light: "done".
   success: [
-    { freq: A4, at: 0, gain: 0.8, decay: 0.7 },
-    { freq: D5, at: 0.11, gain: 0.7, decay: 0.9 },
+    { freq: G4, at: 0, gain: 0.7, decay: 0.45 },
+    { freq: C5, at: 0.09, gain: 0.6, decay: 0.7 },
   ],
-  // Two low, slow notes stepping down: noticeable, never harsh.
+  // Two low notes falling a minor third, eased in: noticeable, not alarming.
   error: [
-    { freq: E4, at: 0, gain: 0.75, decay: 0.8, attack: 0.04 },
-    { freq: C4, at: 0.16, gain: 0.7, decay: 1.1, attack: 0.04 },
+    { freq: F4, at: 0, gain: 0.65, decay: 0.5, attack: 0.035 },
+    { freq: D4, at: 0.14, gain: 0.6, decay: 0.8, attack: 0.035 },
   ],
-  // A single soft bell.
-  info: [{ freq: D5, at: 0, gain: 0.6, decay: 0.9 }],
-  // The same note twice, softly.
+  // A single soft tap.
+  info: [{ freq: A4, at: 0, gain: 0.55, decay: 0.6 }],
+  // The same low note twice, gently.
   warning: [
-    { freq: A4, at: 0, gain: 0.6, decay: 0.45, attack: 0.025 },
-    { freq: A4, at: 0.2, gain: 0.55, decay: 0.8, attack: 0.025 },
+    { freq: E4, at: 0, gain: 0.55, decay: 0.35, attack: 0.03 },
+    { freq: E4, at: 0.17, gain: 0.5, decay: 0.6, attack: 0.03 },
   ],
-  // Report ready: a slow major arpeggio with a quiet shimmer on top.
+  // Report ready: a slow, open major chord rolled upward.
   complete: [
-    { freq: C5, at: 0, gain: 0.65, decay: 1.2 },
-    { freq: E5, at: 0.1, gain: 0.6, decay: 1.2 },
-    { freq: G5, at: 0.2, gain: 0.55, decay: 1.3 },
-    { freq: C6, at: 0.32, gain: 0.35, decay: 1.6 },
+    { freq: G4, at: 0, gain: 0.55, decay: 1 },
+    { freq: C5, at: 0.11, gain: 0.5, decay: 1.1 },
+    { freq: E5, at: 0.22, gain: 0.4, decay: 1.3 },
   ],
 };
 
@@ -186,7 +196,7 @@ export function playSound(kind: SoundKind) {
   const ctx = getContext();
   if (!ctx || !input) return;
   const out = input;
-  const play = () => SOUNDS[kind].forEach((note) => bell(ctx, out, note));
+  const play = () => SOUNDS[kind].forEach((note) => mallet(ctx, out, note));
   if (ctx.state === "running") return play();
   // Not allowed yet (no click on the page so far). If the browser lets it
   // resume right away, play; a sound that would arrive late is dropped.

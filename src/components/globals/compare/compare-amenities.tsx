@@ -8,13 +8,17 @@ import { useTravelMode } from "@/components/globals/travel-mode";
 import {
   AMENITY_CATEGORIES,
   type AmenityCategoryId,
+  CORE_AMENITY_CATEGORIES,
+  isAmenityLoaded,
   JOB_KINDS,
+  ON_DEMAND_AMENITY_IDS,
 } from "@/lib/report-sections";
 import {
   type AmenityFilter,
   chipClass,
 } from "@/components/globals/report/amenities-tab";
 import { AMENITY_ICONS } from "@/components/globals/report/amenity-icons";
+import { useLoadAmenityCategory } from "@/components/globals/report/report-hooks";
 import { WIDGET } from "@/components/globals/report/widget-styles";
 import { CompareMap } from "./compare-map";
 import { sidePins } from "./compare-places";
@@ -42,6 +46,24 @@ export function CompareAmenities({
   const travel = useTravelMode();
   // "All" (the nearest few of each kind) or one kind, like a single report.
   const [category, setCategory] = useState<AmenityFilter>("groceries");
+  // On-demand categories are looked up for a home the first time they're
+  // picked (see AmenitiesTab).
+  const loadA = useLoadAmenityCategory(a.report.id);
+  const loadB = useLoadAmenityCategory(b.report.id);
+  const loadedOn = (p: CompareProperty, id: AmenityCategoryId) =>
+    p.data.amenities != null && isAmenityLoaded(p.data.amenities, id);
+  const choose = (next: AmenityFilter) => {
+    setCategory(next);
+    if (next === "all") return;
+    for (const [p, load] of [
+      [a, loadA],
+      [b, loadB],
+    ] as const) {
+      if (p.data.amenities && !loadedOn(p, next) && !load.isPending) {
+        load.mutate({ id: p.report.id, category: next });
+      }
+    }
+  };
   const props = { a, b };
   const states = {
     a: sideState(a.report, JOB_KINDS.amenities, a.data.amenities != null),
@@ -56,9 +78,15 @@ export function CompareAmenities({
   const inReach = (p: CompareProperty, id: string) =>
     places(p, id).filter((x) => travel.time(x).minutes <= REACH).length;
 
-  const rows: CompareRow[] = AMENITY_CATEGORIES.map((c) => {
+  // Core categories, plus on-demand ones looked up for either home.
+  const shown = AMENITY_CATEGORIES.filter(
+    (c) => !ON_DEMAND_AMENITY_IDS.has(c.id) || loadedOn(a, c.id) || loadedOn(b, c.id),
+  );
+  const rows: CompareRow[] = shown.map((c) => {
     const nearest = { a: places(a, c.id)[0], b: places(b, c.id)[0] };
+    const both = loadedOn(a, c.id) && loadedOn(b, c.id);
     const cell = (p: CompareProperty) => {
+      if (p.data.amenities && !loadedOn(p, c.id)) return { value: "Not looked up" };
       const n = nearest[p.side];
       if (!n) return p.data.amenities ? { value: "None nearby" } : null;
       return {
@@ -73,7 +101,7 @@ export function CompareAmenities({
       iconColor: c.color,
       a: cell(a),
       b: cell(b),
-      winner: winner(
+      winner: !both ? null : winner(
         nearest.a
           ? travel.time(nearest.a).minutes
           : a.data.amenities
@@ -88,9 +116,10 @@ export function CompareAmenities({
       ),
     };
   });
+  // Over the core categories, which every analysis has.
   const totals = {
-    a: AMENITY_CATEGORIES.filter((c) => inReach(a, c.id) > 0).length,
-    b: AMENITY_CATEGORIES.filter((c) => inReach(b, c.id) > 0).length,
+    a: CORE_AMENITY_CATEGORIES.filter((c) => inReach(a, c.id) > 0).length,
+    b: CORE_AMENITY_CATEGORIES.filter((c) => inReach(b, c.id) > 0).length,
   };
   rows.unshift({
     id: "reach",
@@ -98,10 +127,10 @@ export function CompareAmenities({
     hint: "Of every kind of place we look for",
     icon: StoreIcon,
     a: a.data.amenities
-      ? { value: `${totals.a} of ${AMENITY_CATEGORIES.length}` }
+      ? { value: `${totals.a} of ${CORE_AMENITY_CATEGORIES.length}` }
       : null,
     b: b.data.amenities
-      ? { value: `${totals.b} of ${AMENITY_CATEGORIES.length}` }
+      ? { value: `${totals.b} of ${CORE_AMENITY_CATEGORIES.length}` }
       : null,
     winner: winner(
       a.data.amenities ? totals.a : null,
@@ -143,7 +172,6 @@ export function CompareAmenities({
           colorFor: (place) =>
             AMENITY_CATEGORIES.find((c) => c.id === place.kind)!.color,
           travel,
-          photoPath: "place-photo",
         }),
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuilt per category, data and mode
@@ -169,7 +197,7 @@ export function CompareAmenities({
           value={[category]}
           onValueChange={(value) => {
             const next = value[0] as AmenityFilter | undefined;
-            if (next) setCategory(next);
+            if (next) choose(next);
           }}
           spacing={1}
           className="flex w-full flex-wrap justify-start"

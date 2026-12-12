@@ -8,7 +8,7 @@ import {
   MailIcon,
   MessageSquareTextIcon,
 } from "lucide-react";
-import { SeePlansButton } from "@/components/globals/dashboard/see-plans-prompt";
+import { UpgradeToProButton } from "@/components/globals/dashboard/see-plans-prompt";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -127,7 +127,7 @@ export function OverviewLeadsCard({
                 </ItemDescription>
               </ItemContent>
               <ItemActions>
-                <SeePlansButton label="Upgrade to Pro" />
+                <UpgradeToProButton variant="outline" />
               </ItemActions>
             </Item>
           ) : data.leads.length === 0 ? (

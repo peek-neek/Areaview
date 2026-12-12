@@ -9,17 +9,18 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { type CommuteData, TRANSIT_KINDS } from "@/lib/report-sections";
-import { MapImage } from "./map-image";
+import { SnapshotMap } from "./snapshot-map";
 import { PlaceList } from "./place-list";
 import { formatMinutes } from "./report-format";
 import { ReportSubsection } from "./report-layout";
 
 export function CommuteSection({
-  reportId,
   commute,
+  home,
 }: {
-  reportId: string;
   commute: CommuteData;
+  /** The property, for the map; none until it's located. */
+  home: { lat: number; lng: number } | null;
 }) {
   const dash = <span className="text-foreground/40">—</span>;
   return (
@@ -82,10 +83,18 @@ export function CommuteSection({
       {commute.stations.length > 0 && (
         <ReportSubsection title="Nearest transit" icon={TrainFrontIcon}>
           <div className="grid gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] print:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-            <MapImage
-              src={`/api/reports/${reportId}/maps/transit?v=${encodeURIComponent(commute.fetchedAt)}`}
-              alt="Map of nearby transit stations and stops"
-            />
+            {home && (
+              <SnapshotMap
+                home={home}
+                pins={commute.stations.map((s, i) => ({
+                  lat: s.lat,
+                  lng: s.lng,
+                  color: TRANSIT_KINDS[s.kind].color,
+                  label: String(i + 1),
+                }))}
+                alt="Map of nearby transit stations and stops"
+              />
+            )}
             <PlaceList
               places={commute.stations}
               color={(i) => TRANSIT_KINDS[commute.stations[i].kind].color}

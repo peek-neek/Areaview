@@ -43,6 +43,8 @@ import {
 import { useTRPC } from "@/trpc/client";
 import { errorText, notify } from "@/lib/notify";
 import { SegmentedChoice, ToggleTiles } from "@/components/globals/option-tiles";
+import { UpgradeToProButton } from "@/components/globals/dashboard/see-plans-prompt";
+import { useSellerTools } from "./pro-feature-panel";
 import { REPORT_TABS, tabAccent } from "./report-tabs";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -107,6 +109,8 @@ function ShareFormSkeleton() {
  */
 export function ShareReportButton({ reportId }: { reportId: string }) {
   const [open, setOpen] = useState(false);
+  // Share links are Pro; Basic and Starter see what they'd get instead.
+  const seller = useSellerTools();
   return (
     <>
       <Button
@@ -122,9 +126,63 @@ export function ShareReportButton({ reportId }: { reportId: string }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="grid-cols-1 sm:max-w-xl md:max-w-4xl">
           {/* Content mounts on each opening, so it starts from what's saved. */}
-          <ShareForm reportId={reportId} />
+          {seller === false ? (
+            <ShareUpsell reportId={reportId} />
+          ) : (
+            <ShareForm reportId={reportId} />
+          )}
         </DialogContent>
       </Dialog>
+    </>
+  );
+}
+
+/**
+ * Share links on Basic and Starter: what Pro adds. A link made earlier (on
+ * Pro, or before links were Pro) keeps working, and can still be stopped.
+ */
+function ShareUpsell({ reportId }: { reportId: string }) {
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  const share = useQuery({ ...trpc.share.get.queryOptions({ reportId }), staleTime: 0 }).data;
+  const stop = useMutation(
+    trpc.share.stop.mutationOptions({
+      onSuccess: () => {
+        queryClient.invalidateQueries(trpc.share.get.queryFilter({ reportId }));
+        notify.success("Sharing stopped");
+      },
+      onError: (error) => notify.error("Couldn't stop sharing", { description: errorText(error) }),
+    }),
+  );
+  return (
+    <>
+      <DialogHeader>
+        <DialogMedia>
+          <Share2Icon />
+        </DialogMedia>
+        <DialogTitle>Share links are part of Pro</DialogTitle>
+        <DialogDescription>
+          Pro is for selling a home: share a view-only link to this analysis on
+          your listing page or an open-house QR code, and get verified leads
+          from the people who open it. It also adds the marketing kit, showing
+          playbook and map video. You can still download the PDF on any plan.
+        </DialogDescription>
+      </DialogHeader>
+      {share && (
+        <p className="text-sm text-foreground/65">
+          The link you made earlier still works for anyone who has it.
+        </p>
+      )}
+      <DialogFooter>
+        {share && (
+          <Button variant="outline" disabled={stop.isPending} onClick={() => stop.mutate({ reportId })}>
+            {stop.isPending && <Spinner data-icon="inline-start" />}
+            Stop sharing
+          </Button>
+        )}
+        <DialogClose render={<Button variant="outline" />}>Not now</DialogClose>
+        <UpgradeToProButton size="default" />
+      </DialogFooter>
     </>
   );
 }

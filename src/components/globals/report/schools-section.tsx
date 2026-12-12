@@ -17,7 +17,7 @@ import {
   type SchoolsData,
   schoolMapLabels,
 } from "@/lib/report-sections";
-import { MapImage } from "./map-image";
+import { SnapshotMap } from "./snapshot-map";
 import { formatDistance } from "./report-format";
 import { ReportSubsection } from "./report-layout";
 
@@ -137,11 +137,12 @@ function SchoolRow({
 }
 
 export function SchoolsSection({
-  reportId,
   schools,
+  home,
 }: {
-  reportId: string;
   schools: SchoolsData;
+  /** The property, for the map; none until it's located. */
+  home: { lat: number; lng: number } | null;
 }) {
   const labels = schoolMapLabels(schools);
   const systems = schools.systems
@@ -171,10 +172,20 @@ export function SchoolsSection({
     <>
       {labels.size > 0 && (
         <ReportSubsection title="Schools on the map" icon={MapIcon}>
-          <MapImage
-            src={`/api/reports/${reportId}/maps/schools?v=${encodeURIComponent(schools.fetchedAt)}`}
-            alt="Map of nearby schools, colour-coded by school system"
-          />
+          {home && (
+            <SnapshotMap
+              home={home}
+              pins={systems.flatMap((s) =>
+                [...s.elementary, ...s.secondary].flatMap((school) => {
+                  const label = labels.get(school.id);
+                  return label
+                    ? [{ lat: school.lat, lng: school.lng, color: s.meta.color, label }]
+                    : [];
+                }),
+              )}
+              alt="Map of nearby schools, colour-coded by school system"
+            />
+          )}
           <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-foreground/70">
             <li className="flex items-center gap-1.5">
               <span className="size-2.5 bg-[#111]" />

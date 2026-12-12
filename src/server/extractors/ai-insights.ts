@@ -1,7 +1,8 @@
 // Runs inside the Trigger.dev "ai-insights" task.
-import type { z } from "zod";
+import { z } from "zod";
 import {
   AMENITY_CATEGORIES,
+  isAmenityLoaded,
   amenitiesSchema,
   CENSUS_FIELDS,
   CRIME_TYPES,
@@ -31,6 +32,8 @@ import {
   travelTime,
 } from "../../lib/travel";
 import { generateStructured } from "../ai/generate-structured";
+import { cached, DAY } from "../lookup-cache";
+import { hasSellerTools } from "../entitlements";
 import { reportStore } from "../report-store";
 
 export const SYSTEM_PROMPT = `You are a marketing strategist for real estate agents in Canada. You turn location data about a property into copy and talking points that help the agent sell it.
@@ -96,8 +99,10 @@ function buildFactSheet(
   };
 
   if (amenities) {
+    // Only categories that were looked up: an on-demand one that wasn't
+    // opened isn't "none nearby".
     facts.nearby = Object.fromEntries(
-      AMENITY_CATEGORIES.map((c) => [
+      AMENITY_CATEGORIES.filter((c) => isAmenityLoaded(amenities, c.id)).map((c) => [
         c.label,
         (amenities.categories[c.id] ?? []).slice(0, 3).map((place) => ({
           name: place.name,
@@ -269,16 +274,50 @@ function buildFactSheet(
   return facts;
 }
 
+/** How long AI copy for an identical fact sheet is reused. */
+const COPY_CACHE_MS = 30 * DAY;
+
+/** The schema's shape, so a changed schema never reuses old copy. */
+function schemaShape(schema: z.ZodType): unknown {
+  try {
+    return z.toJSONSchema(schema);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Writes one AI section from the fact sheet. Reused from the lookup cache
+ * when the exact same fact sheet, task and schema were written in the last
+ * 30 days, such as two agents analysing the same home with the same
+ * details. `owner`: null for copy anyone may share (the neighbourhood
+ * story); the user's id for the seller's copy, so two agents marketing the
+ * same home never get identical listing copy. `refresh`: a deliberate
+ * rewrite (the report already has this section), so always write anew.
+ */
 async function generate<S extends z.ZodType>(
   schema: S,
   facts: Fact,
   task: string,
+  owner: string | null,
+  refresh: boolean,
 ) {
-  return generateStructured({
-    schema,
-    instructions: SYSTEM_PROMPT,
-    prompt: `<fact_sheet>\n${JSON.stringify(facts, null, 2)}\n</fact_sheet>\n\n${task}`,
-  });
+  const prompt = `<fact_sheet>\n${JSON.stringify(facts, null, 2)}\n</fact_sheet>\n\n${task}`;
+  type Result = Awaited<ReturnType<typeof generateStructured<S>>>;
+  return cached<Result>(
+    "ai-copy",
+    { instructions: SYSTEM_PROMPT, prompt, schema: schemaShape(schema), owner },
+    COPY_CACHE_MS,
+    () => generateStructured({ schema, instructions: SYSTEM_PROMPT, prompt }),
+    {
+      refresh,
+      accept: (value): value is Result =>
+        typeof value === "object" &&
+        value !== null &&
+        "generatedBy" in value &&
+        schema.safeParse((value as { output?: unknown }).output).success,
+    },
+  );
 }
 
 const TASKS = {
@@ -292,23 +331,39 @@ const TASKS = {
     "Write the agent's showing-day toolkit: 3 distinct needs-based buyer personas (what each needs, the 3 facts to lead with, and which nearby place to show first); 5 tough buyer questions answered with a specific number from the fact sheet as proof; an open house plan (before, day of, after); a same-evening follow-up text to visitors; and a next-day follow-up email.",
 } as const;
 
+/** Not written: the owner's plan doesn't include the seller's tools. */
+const SKIPPED = { status: "skipped" } as const;
+
 /**
- * All four AI sections for one travel mode, saved under mode keys
+ * The AI sections for one travel mode, saved under mode keys
  * ("insights:drive"…). The agent's own mode is also saved under the plain
- * keys, which older readers and older reports use. The core (story and
- * marketing kit) must succeed; the campaign and showing kits are extras.
+ * keys, which older readers and older reports use. The neighbourhood story
+ * is for everyone; the marketing kit, campaign and showing kits (Marketing
+ * and Playbook tabs) only with the seller's tools (`sellerCopy`), so
+ * Basic and Starter analyses don't pay for copy nobody can open. The core
+ * (story, and the marketing kit when written) must succeed; the campaign and
+ * showing kits are extras.
  */
 async function writeCopyForMode(
   report: NonNullable<Awaited<ReturnType<typeof reportStore.findWithDetails>>>,
   mode: TravelMode,
   primary: boolean,
+  sellerCopy: boolean,
 ) {
   const facts = buildFactSheet(report, mode);
+  // A section this report already has is being rewritten on purpose:
+  // write it anew rather than reuse cached copy.
+  const has = (key: string) =>
+    report.sections.some((s) => s.key === copySectionKey(key, mode));
+  const seller = <S extends z.ZodType>(schema: S, task: string, key: string) =>
+    sellerCopy
+      ? generate(schema, facts, task, report.userId, has(key))
+      : Promise.resolve(SKIPPED);
   const [insights, marketing, campaign, showing] = await Promise.allSettled([
-    generate(insightsSchema, facts, TASKS.insights),
-    generate(marketingSchema, facts, TASKS.marketing),
-    generate(campaignSchema, facts, TASKS.campaign),
-    generate(showingSchema, facts, TASKS.showing),
+    generate(insightsSchema, facts, TASKS.insights, null, has(SECTION_KEYS.insights)),
+    seller(marketingSchema, TASKS.marketing, SECTION_KEYS.marketing),
+    seller(campaignSchema, TASKS.campaign, SECTION_KEYS.campaign),
+    seller(showingSchema, TASKS.showing, SECTION_KEYS.showing),
   ]);
   const generatedAt = new Date().toISOString();
   const saved: string[] = [];
@@ -322,6 +377,7 @@ async function writeCopyForMode(
       console.error(`[ai] ${key} (${mode}) failed`, result.reason);
       continue;
     }
+    if ("status" in result.value) continue; // skipped: no seller's tools
     const data = {
       ...result.value.output,
       generatedAt,
@@ -353,18 +409,23 @@ export async function extractAiInsights(reportId: string) {
     ? settings.data.travelMode
     : "walk";
 
+  // Marketing and Playbook copy only for owners who can open them (Pro). A
+  // later upgrade writes it then (the tabs offer to, see copy-panels).
+  const sellerCopy = await hasSellerTools(report.userId);
+
   // The agent's mode first (saved as soon as it's written, so the tabs fill
   // in quickly), then the other mode, so switching modes is instant.
-  const primary = await writeCopyForMode(report, travelMode, true);
+  const primary = await writeCopyForMode(report, travelMode, true, sellerCopy);
   const others = await Promise.allSettled(
     travelModes
       .filter((m) => m !== travelMode)
       .map(async (mode) => ({
         mode,
-        saved: await writeCopyForMode(report, mode, false),
+        saved: await writeCopyForMode(report, mode, false, sellerCopy),
       })),
   );
   return {
+    sellerCopy,
     primary: { mode: travelMode, saved: primary },
     others: others.map((o) =>
       o.status === "fulfilled" ? o.value : { failed: String(o.reason) },

@@ -315,10 +315,11 @@ export async function syncCustomerSubscription(customerId: string) {
 export type EntitlementPlan = Plan | "basic";
 
 /**
- * Plan, status and report and chat usage, for gating and the UI. Agents
- * without a subscription are on Basic (`subscribed: false`): one free
- * report ever, and Starter's chat and rewrite caps. `chatLimit` and
- * `rewritesPerReport` are null when unlimited (Pro).
+ * Plan, status and usage, for gating and the UI. Users without a
+ * subscription are on Basic (`subscribed: false`): two free analyses ever and
+ * a chat cap. Starter and Pro have unlimited analyses (`reportsLimit` null,
+ * under the fair-use ceiling) and chat (`chatLimit` null); Pro adds the
+ * seller's tools (`sellerTools`).
  */
 export async function getEntitlement(userId: string) {
   const account = await getBillingAccount(userId);
@@ -338,21 +339,21 @@ export async function getEntitlement(userId: string) {
       currentPeriodEnd: null,
       cancelAtPeriodEnd: false,
       reportsUsed,
-      reportsLimit: BASIC_LIMITS.reports,
-      reportsResetAt: null,
+      reportsLimit: BASIC_LIMITS.reports as number | null,
       chatUsed: chat.used,
       chatLimit: BASIC_LIMITS.chat as number | null,
       chatResetsAt: chat.resetsAt,
-      rewritesPerReport: BASIC_LIMITS.rewritesPerReport as number | null,
+      sellerTools: BASIC_LIMITS.sellerTools as boolean,
     };
   }
   const limits = PLANS[account.plan];
+  // Analyses this billing month: shown for interest, never a limit.
   const window = account.currentPeriodStart ? quotaWindow(account.currentPeriodStart) : null;
-  const [reportsUsed, chat] = await Promise.all([
+  const [reportsUsed, chat, prices] = await Promise.all([
     window ? countPlanReports(userId, window) : 0,
     chatWindowUsage(userId),
+    getPlanPrices(),
   ]);
-  const prices = await getPlanPrices();
   const interval: BillingInterval =
     account.stripePriceId === prices[account.plan].annual.id ? "annual" : "monthly";
   return {
@@ -365,11 +366,15 @@ export async function getEntitlement(userId: string) {
     currentPeriodEnd: account.currentPeriodEnd,
     cancelAtPeriodEnd: account.cancelAtPeriodEnd,
     reportsUsed,
-    reportsLimit: limits.reports as number,
-    reportsResetAt: (window?.end ?? account.currentPeriodEnd) as Date | null,
+    reportsLimit: limits.reports as number | null,
     chatUsed: chat.used,
     chatLimit: limits.chat as number | null,
     chatResetsAt: chat.resetsAt,
-    rewritesPerReport: limits.rewritesPerReport as number | null,
+    sellerTools: limits.sellerTools as boolean,
   };
+}
+
+/** Analyses left: null when unlimited. */
+export function reportsLeft(e: { reportsUsed: number; reportsLimit: number | null }) {
+  return e.reportsLimit === null ? null : Math.max(0, e.reportsLimit - e.reportsUsed);
 }

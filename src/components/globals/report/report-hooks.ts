@@ -51,3 +51,20 @@ export function useRerunJob(reportId: string) {
       mutation.mutate({ ...vars, travelMode: mode }),
   };
 }
+
+/**
+ * Looks up an on-demand amenity category for the report (the first time
+ * it's opened), then refreshes the report so it shows.
+ */
+export function useLoadAmenityCategory(reportId: string) {
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  return useMutation(
+    trpc.report.loadAmenityCategory.mutationOptions({
+      onSuccess: () =>
+        queryClient.invalidateQueries({
+          queryKey: trpc.report.byId.queryKey({ id: reportId }),
+        }),
+    }),
+  );
+}
