@@ -262,7 +262,7 @@ function ExportHeader({
   return (
     <div
       id="calc-export-header"
-      className="flex items-center gap-4 bg-card px-5 py-4 shadow-[0_1px_2px_rgb(0_0_0/0.06)]"
+      className="flex items-center gap-4 bg-card px-5 py-4"
       style={{
         backgroundImage: `linear-gradient(100deg, color-mix(in oklch, ${color} 10%, transparent), transparent 60%)`,
       }}

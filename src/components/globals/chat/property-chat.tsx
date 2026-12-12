@@ -53,7 +53,7 @@ import {
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller";
 import { Trace, TraceIcon, TraceLine, TraceTitle } from "@/components/ui/trace";
-import { useTravelMode } from "@/components/globals/travel-mode";
+import { useHydrated, useTravelMode } from "@/components/globals/travel-mode";
 import { isChatRefusal } from "@/lib/billing";
 import type { comparisonChat } from "@/trigger/comparison-chat";
 import type { propertyChat } from "@/trigger/property-chat";
@@ -203,6 +203,7 @@ function ChatMessage({
               {textOf(message)}
             </BubbleContent>
           </Bubble>
+          <SentAt message={message} />
         </MessageContent>
       </Message>
     );
@@ -234,6 +235,51 @@ function ChatMessage({
         )}
       </MessageContent>
     </Message>
+  );
+}
+
+/** When a message was sent (metadata.sentAt, set by send()). */
+function sentAtOf(message: UIMessage): Date | null {
+  const meta = message.metadata as { sentAt?: unknown } | undefined;
+  if (typeof meta?.sentAt !== "string") return null;
+  const date = new Date(meta.sentAt);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+const sentFormat = new Intl.DateTimeFormat("en-CA", {
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+const sentFormatWithYear = new Intl.DateTimeFormat("en-CA", {
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+/**
+ * "Dec 11, 2:34 p.m." under a sent message (the year when it isn't this
+ * one). After hydration only: the time zone is the browser's. Messages
+ * sent before timestamps were saved show nothing.
+ */
+function SentAt({ message }: { message: UIMessage }) {
+  const hydrated = useHydrated();
+  const date = sentAtOf(message);
+  if (!hydrated || !date) return null;
+  const format =
+    date.getFullYear() === new Date().getFullYear()
+      ? sentFormat
+      : sentFormatWithYear;
+  return (
+    <time
+      dateTime={date.toISOString()}
+      className="self-end text-[11px] text-foreground/45 tabular-nums"
+    >
+      {format.format(date)}
+    </time>
   );
 }
 
@@ -502,7 +548,8 @@ export function ChatSession({
   const send = (text: string) => {
     const t = text.trim();
     if (!t || busy || chatBlocked) return;
-    sendMessage({ text: t });
+    // The send time travels with the message and is saved with it.
+    sendMessage({ text: t, metadata: { sentAt: new Date().toISOString() } });
     setInput("");
   };
   // Stop locally and tell the agent (works after a resume too).
@@ -516,6 +563,7 @@ export function ChatSession({
   };
 
   const last = messages.at(-1);
+  const lastUserId = messages.findLast((m) => m.role === "user")?.id;
 
   return (
     <div className="flex h-[calc(100svh-3.5rem)] flex-col">
@@ -536,7 +584,10 @@ export function ChatSession({
 
       <MessageScrollerProvider autoScroll defaultScrollPosition="end">
         <MessageScroller className="flex-1">
-          <MessageScrollerViewport aria-label="Conversation">
+          <MessageScrollerViewport
+            aria-label="Conversation"
+            className="scrollbar-none scrollbar-gutter-auto"
+          >
             <MessageScrollerContent className="mx-auto w-full max-w-3xl gap-6 px-4 py-6 sm:px-6">
               {messages.length === 0 ? (
                 <EmptyState intro={intro} onAsk={send} />
@@ -545,7 +596,12 @@ export function ChatSession({
                   <MessageScrollerItem
                     key={m.id}
                     messageId={m.id}
-                    scrollAnchor={m.role === "user"}
+                    // Only the latest question anchors: the scroller jumps
+                    // to any anchor it hasn't scrolled to yet whenever the
+                    // list changes without growing (the dots giving way to
+                    // the answer), so older questions loaded with the chat
+                    // pulled the view up to them mid-answer.
+                    scrollAnchor={m.id === lastUserId}
                   >
                     <ChatMessage
                       message={m}
