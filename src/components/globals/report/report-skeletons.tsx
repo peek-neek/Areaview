@@ -47,6 +47,7 @@ import { ALL_SHAREABLE_TABS } from "@/lib/report-share";
 import { AGENT_TABS, BUYER_TABS, tabAccent } from "./report-tabs";
 import { DashCard } from "./dash-card";
 import { SECTION_ACCENT, tint } from "./section-theme";
+import { HIDDEN_UNLESS_TILES } from "./shortcuts-pref-script";
 import { WIDGET } from "./widget-styles";
 
 /** A share link's tab bar while it loads: the tabs a link can show. */
@@ -781,8 +782,15 @@ export function ReportPageSkeleton({
               <div className="flex h-8 items-center sm:h-9">
                 <Skeleton className="h-6 w-64 max-w-full sm:h-7 sm:w-80" />
               </div>
+              {/* Place, the home's details, then date and build time. */}
               <div className="mt-0.5 flex h-5 items-center">
                 <Skeleton className="h-3.5 w-52 max-w-full" />
+              </div>
+              <div className="mt-0.5 flex h-5 items-center">
+                <Skeleton className="h-3.5 w-60 max-w-full" />
+              </div>
+              <div className="mt-0.5 flex h-5 items-center">
+                <Skeleton className="h-3.5 w-36 max-w-full" />
               </div>
             </div>
             {/* Share, then PDF (icon-only squares on phones). */}
@@ -793,21 +801,14 @@ export function ReportPageSkeleton({
               </div>
             )}
           </div>
-          {/* Home details (their edit pen sits by the address now). */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Skeleton className="h-9 w-24" />
-            <Skeleton className="h-9 w-28" />
-            <Skeleton className="h-9 w-14" />
-            <Skeleton className="h-9 w-14" />
-          </div>
         </div>
-        <div className="space-y-1">
+        {/* The "Within 15 min" tiles: hidden, like the loaded header, unless
+            the agent turned them on. */}
+        <div className={cn("space-y-1", HIDDEN_UNLESS_TILES)}>
           <div className="flex h-6 items-center">
             <Skeleton className="h-3 w-36" />
           </div>
-          {/* Hidden when the agent keeps the tiles folded: then only the
-              label line shows, like the loaded header. */}
-          <div className="flex min-h-9 flex-wrap items-center gap-1.5 [html[data-shortcuts-pref=closed]_&]:hidden">
+          <div className="flex min-h-9 flex-wrap items-center gap-1.5">
             {Array.from({ length: SHORTCUTS }, (_, i) => (
               <Skeleton key={i} className="size-9" />
             ))}

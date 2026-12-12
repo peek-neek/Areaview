@@ -19,12 +19,12 @@ import {
   RocketIcon,
   Share2Icon,
   ShieldCheckIcon,
-  SparklesIcon,
   SunIcon,
   TagIcon,
   TriangleAlertIcon,
   UsersIcon,
 } from "lucide-react";
+import { AiMark } from "@/components/globals/brand-mark";
 import { cn } from "cn";
 import type { ComponentType, SVGProps } from "react";
 import {
@@ -226,7 +226,7 @@ function CampaignMissing({
           {/* Owner only: a shared link can't generate on the agent's account. */}
           {!readOnly && (
             <Button onClick={onGenerate}>
-              <SparklesIcon data-icon="inline-start" />
+              <AiMark mono data-icon="inline-start" />
               Generate campaign
             </Button>
           )}

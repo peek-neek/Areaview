@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { incomeToQualify } from "./finance/affordability";
 import { payment } from "./finance/mortgage";
-import { marketScore } from "./market-score";
+import { levelFor, marketScore, ratingFor } from "./market-score";
 import type { AmenitiesData, SafetyData } from "./report-sections";
 
 // Minimal report data: enough factors for a score (errands + safety + env).
@@ -74,5 +74,32 @@ describe("price point", () => {
     expect(dear.factors.find((f) => f.id === "price")!.detail).toMatch(
       /^\$3M needs/,
     );
+  });
+});
+
+describe("ratingFor", () => {
+  it("runs from 1.0 to 5.0 in tenths", () => {
+    expect(ratingFor(0)).toBe(1);
+    expect(ratingFor(1)).toBe(5);
+    expect(ratingFor(0.555)).toBe(3);
+    expect(ratingFor(0.6)).toBe(3.3);
+  });
+
+  it("always rounds to the level beside it", () => {
+    for (let i = 0; i <= 1000; i++) {
+      const ease = i / 1000;
+      const rating = ratingFor(ease);
+      expect(Math.round(rating * 10) / 10).toBe(rating);
+      expect(Math.min(5, Math.max(1, Math.round(rating)))).toBe(levelFor(ease));
+    }
+  });
+
+  it("never goes down as the ease rises", () => {
+    let last = 1;
+    for (let i = 0; i <= 1000; i++) {
+      const rating = ratingFor(i / 1000);
+      expect(rating).toBeGreaterThanOrEqual(last);
+      last = rating;
+    }
   });
 });

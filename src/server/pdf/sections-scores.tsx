@@ -15,10 +15,12 @@ import {
 import { AMENITY_ICONS } from "@/components/globals/report/amenity-icons";
 import { TRANSIT_ICONS } from "@/components/globals/report/transit-icons";
 import {
+  formatRating,
   levelFor,
   MARKET_LEVELS,
   type MarketFactor,
   type MarketScore,
+  ratingFor,
 } from "@/lib/market-score";
 import {
   AMENITY_CATEGORIES,
@@ -160,7 +162,7 @@ function ModeScore({ mode, score }: { mode: TravelMode; score: MarketScore | nul
   return (
     <View style={[s.row, { flex: 1, gap: 12, alignItems: "center" }]}>
       <View style={{ alignItems: "center" }}>
-        <Gauge score={score?.level ?? null} band={level?.label ?? "Not enough data"} color={level?.color} size={92} />
+        <Gauge score={score?.rating ?? null} band={level?.label ?? "Not enough data"} color={level?.color} size={92} />
         <View style={[s.row, { alignItems: "center", gap: 3, marginTop: 4 }]}>
           <Icon icon={MODE_ICONS[mode]} size={8} color={C.muted} />
           <Text style={tiny}>{MODE_LABELS[mode]}</Text>
@@ -181,7 +183,7 @@ function ModeScore({ mode, score }: { mode: TravelMode; score: MarketScore | nul
                   alignItems: "center",
                 }}
               >
-                <Text style={{ fontSize: 6.5, fontWeight: 700, color: C.ink, lineHeight: 1.2 }}>{lv}</Text>
+                <Text style={{ fontSize: 6.5, fontWeight: 700, color: C.ink, lineHeight: 1.2 }}>{formatRating(ratingFor(f.score))}</Text>
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 7.6, fontWeight: 600, color: C.ink, lineHeight: 1.25 }}>{f.label}</Text>

@@ -24,6 +24,7 @@ import {
   UtensilsCrossedIcon,
   ZapIcon,
 } from "lucide-react";
+import { AiMark } from "@/components/globals/brand-mark";
 import { cn } from "cn";
 import { useSyncExternalStore } from "react";
 import {
@@ -179,7 +180,7 @@ function ShowingMissing({
           {/* Owner only: a shared link can't generate on the agent's account. */}
           {!readOnly && (
             <Button onClick={onGenerate}>
-              <SparklesIcon data-icon="inline-start" />
+              <AiMark mono data-icon="inline-start" />
               Generate showing kit
             </Button>
           )}

@@ -4,6 +4,7 @@ import { useClerk, useUser } from "@clerk/nextjs";
 import {
   ChevronsUpDownIcon,
   CreditCardIcon,
+  LayoutGridIcon,
   LogOutIcon,
   MoonIcon,
   SunIcon,
@@ -38,6 +39,10 @@ import { THEMES } from "@/components/globals/mode-toggle";
 import { useReveal } from "@/hooks/use-presence-open";
 import { useSoundsEnabled } from "@/hooks/use-sounds-enabled";
 import { setSoundsEnabled } from "@/lib/sounds";
+import {
+  setAmenityTiles,
+  useAmenityTiles,
+} from "@/components/globals/report/shortcuts-pref";
 
 const initials = (name: string) =>
   name
@@ -60,6 +65,7 @@ export function SidebarUser() {
   const { isMobile } = useSidebar();
   const reveal = useReveal(!isLoaded || !user);
   const sounds = useSoundsEnabled();
+  const amenityTiles = useAmenityTiles();
 
   if (!isLoaded || !user) {
     return (
@@ -144,6 +150,26 @@ export function SidebarUser() {
               <CreditCardIcon />
               Billing
             </DropdownMenuItem>
+            {/* The report header's "Within 15 min" amenity tiles: off until
+                turned on, saved in this browser (report/shortcuts-pref).
+                Like Sounds below, the row is the toggle and the switch
+                shows its state. */}
+            <DropdownMenuCheckboxItem
+              checked={amenityTiles}
+              onCheckedChange={(on) => setAmenityTiles(on)}
+              closeOnClick={false}
+              className="pr-2 [&>[data-slot=dropdown-menu-checkbox-item-indicator]]:hidden"
+            >
+              <LayoutGridIcon />
+              Amenity tiles
+              <Switch
+                checked={amenityTiles}
+                size="sm"
+                tabIndex={-1}
+                aria-hidden
+                className="pointer-events-none ml-auto"
+              />
+            </DropdownMenuCheckboxItem>
             {/* Notification sounds: saved in this browser (lib/sounds). The
                 row is the toggle; the switch shows its state instead of the
                 usual check. */}

@@ -981,11 +981,11 @@ function CompareAddressField({
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      {fromExisting && (
+      {/* {fromExisting && (
         <span className="hidden text-xs text-foreground/55 sm:block">
-          Free: no new analysis
+          Free
         </span>
-      )}
+      )} */}
     </div>
   );
 

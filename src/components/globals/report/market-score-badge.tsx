@@ -16,7 +16,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
-import { levelFor, MARKET_LEVELS, marketScore } from "@/lib/market-score";
+import { formatRating, levelFor, MARKET_LEVELS, marketScore, ratingFor } from "@/lib/market-score";
 import {
   amenitiesSchema,
   commuteSchema,
@@ -121,9 +121,9 @@ function useMarketScore(reportId: string) {
 type Score = NonNullable<ReturnType<typeof marketScore>>;
 
 /**
- * The market badge: the score (1–5) in a small square, inside a white square
- * whose border is a progress bar for it (a fifth per point, clockwise from
- * the top, in the level's colour). The breakdown opens on tap. On a
+ * The market badge: the score (1.0–5.0) in a small square, inside a white
+ * square whose border is a progress bar for it (a fifth per point, clockwise
+ * from the top, in the level's colour). The breakdown opens on tap. On a
  * comparison the score sits on the property's colour (A black, B blue); on
  * a single report, on the score's own colour (matching the border).
  */
@@ -135,7 +135,7 @@ function RingBadge({ reportId, side }: { reportId: string; side?: Side }) {
       <Skeleton className="size-7" aria-label="Scoring this location" />
     ) : null;
   }
-  const fill = (score.level / 5) * 100;
+  const fill = (score.rating / 5) * 100;
   return (
     <Popover>
       <PopoverTrigger
@@ -147,7 +147,7 @@ function RingBadge({ reportId, side }: { reportId: string; side?: Side }) {
               "relative size-7 bg-card p-0 hover:bg-card dark:bg-muted dark:hover:bg-accent",
               reveal,
             )}
-            aria-label={`${side ? `Property ${SIDE[side].letter}: ` : ""}Market ease ${score.level} of 5: ${score.label}. Show details`}
+            aria-label={`${side ? `Property ${SIDE[side].letter}: ` : ""}Market ease ${formatRating(score.rating)} of 5: ${score.label}. Show details`}
           />
         }
       >
@@ -179,7 +179,7 @@ function RingBadge({ reportId, side }: { reportId: string; side?: Side }) {
         {/* The score, on the property's colour, or the score's colour. */}
         <span
           aria-hidden
-          className="grid size-4 place-items-center text-[11px] leading-none font-bold tabular-nums"
+          className="grid h-4 min-w-4 place-items-center px-px text-[10px] leading-none font-bold tracking-tight tabular-nums"
           style={
             side
               ? { backgroundColor: SIDE[side].color, color: SIDE[side].onColor }
@@ -190,7 +190,7 @@ function RingBadge({ reportId, side }: { reportId: string; side?: Side }) {
                 }
           }
         >
-          {score.level}
+          {formatRating(score.rating)}
         </span>
       </PopoverTrigger>
       <PopoverContent
@@ -257,8 +257,8 @@ function EaseGauge({ ease, level }: { ease: number; level: Score["level"] }) {
   );
 }
 
-/** A small ring filled to a factor's 0–1 score, its 1–5 rating inside. */
-function RatingRing({ score, color, rating }: { score: number; color: string; rating: number }) {
+/** A small ring filled to a factor's 0–1 score, its 1.0–5.0 rating inside. */
+function RatingRing({ score, color }: { score: number; color: string }) {
   const r = 15;
   const c = 2 * Math.PI * r;
   return (
@@ -278,8 +278,8 @@ function RatingRing({ score, color, rating }: { score: number; color: string; ra
           transition={{ duration: 0.7, ease: "easeOut" }}
         />
       </svg>
-      <span className="relative text-sm font-semibold tabular-nums" style={{ color }}>
-        {rating}
+      <span className="relative text-xs font-semibold tabular-nums" style={{ color }}>
+        {formatRating(ratingFor(score))}
       </span>
     </span>
   );
@@ -326,7 +326,7 @@ function MarketDetails({
         <EaseGauge ease={score.ease} level={score.level} />
         <div className="-mt-1 text-center">
           <span className="text-3xl leading-none font-semibold tabular-nums" style={{ color: levelColor }}>
-            {score.level}
+            {formatRating(score.rating)}
             <span className="text-base text-foreground/35">/5</span>
           </span>
           <span className="block text-sm font-medium">{score.label}</span>
@@ -368,17 +368,13 @@ function MarketDetails({
           const rating = levelFor(f.score);
           const color = MARKET_LEVELS[rating].color;
           return (
-            <li key={f.id} className="flex items-start gap-2.5 bg-muted/50 p-2">
-              <RatingRing score={f.score} color={color} rating={rating} />
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center justify-between gap-1">
-                  <span className="truncate text-xs font-semibold">{f.label}</span>
-                  <span className="shrink-0 text-[10px] text-foreground/45 tabular-nums">
-                    {Math.round((f.weight / totalWeight) * 100)}%
-                  </span>
-                </span>
-                <span className="mt-0.5 line-clamp-2 block text-[11px] leading-snug text-foreground/55" title={f.detail}>
-                  {f.detail}
+            // The detail stays as a hover title, off the card.
+            <li key={f.id} className="flex items-center gap-2.5 bg-muted/50 p-2" title={f.detail}>
+              <RatingRing score={f.score} color={color} />
+              <span className="flex min-w-0 flex-1 items-center justify-between gap-1">
+                <span className="truncate text-xs font-semibold">{f.label}</span>
+                <span className="shrink-0 text-[10px] text-foreground/45 tabular-nums">
+                  {Math.round((f.weight / totalWeight) * 100)}%
                 </span>
               </span>
             </li>

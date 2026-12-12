@@ -302,7 +302,12 @@ function ContactAction({
       nativeButton={false}
       title={detail}
       render={
-        <a href={href} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})} />
+        <a
+          href={href}
+          // Counted in the agent's analytics (share-visit-tracker).
+          data-track="contact"
+          {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+        />
       }
       className="h-auto flex-col gap-1.5 bg-card/80 px-3 py-2.5 backdrop-blur-sm sm:flex-row sm:gap-2.5 sm:py-2 sm:pr-4 sm:pl-2"
     >

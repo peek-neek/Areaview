@@ -66,6 +66,7 @@ import {
 import { CopyButton } from "../report/copy-button";
 import { StickyNote } from "../report/sticky-note";
 import { Markdown } from "./markdown";
+import { AiMark } from "../brand-mark";
 import { notify } from "@/lib/notify";
 
 type Part = UIMessage["parts"][number];
@@ -271,6 +272,7 @@ function EmptyState({
   return (
     // m-auto: centred both ways in the (full-height, flex) conversation area.
     <div className="m-auto flex w-full max-w-3xl flex-col items-center px-4 py-10 text-center">
+      <AiMark className="mb-4 size-10" />
       <h2 className="text-xl font-semibold tracking-tight text-balance">
         {intro.title}
       </h2>

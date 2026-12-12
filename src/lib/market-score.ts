@@ -44,6 +44,8 @@ export type MarketFactor = {
 export type MarketScore = {
   /** 1 hard … 5 easy. */
   level: 1 | 2 | 3 | 4 | 5;
+  /** 1.0 … 5.0, one decimal; rounds to `level` (see ratingFor). */
+  rating: number;
   label: string;
   /** Weighted 0–1 "ease" behind the level. */
   ease: number;
@@ -327,6 +329,42 @@ function pricePoint(
 export const levelFor = (ease: number): MarketScore["level"] =>
   ease >= 0.78 ? 5 : ease >= 0.63 ? 4 : ease >= 0.48 ? 3 : ease >= 0.33 ? 2 : 1;
 
+/** Where each level's rounding edge sits on the 0–1 ease (levelFor's cut-offs). */
+const RATING_STOPS = [
+  [0, 1],
+  [0.33, 1.5],
+  [0.48, 2.5],
+  [0.63, 3.5],
+  [0.78, 4.5],
+  [1, 5],
+] as const;
+
+/**
+ * 0–1 ease → 1.0–5.0, one decimal, in step with levelFor: a rating rounds to
+ * its level, so 3.4 is Moderate (3) and 3.5 is Easy (4). Linear within each
+ * level's band; held inside the band so rounding never shows a rating
+ * that disagrees with the level beside it.
+ */
+export function ratingFor(ease: number): number {
+  const e = clamp(ease);
+  let raw = 5;
+  for (let i = 1; i < RATING_STOPS.length; i++) {
+    const [e1, r1] = RATING_STOPS[i];
+    if (e <= e1) {
+      const [e0, r0] = RATING_STOPS[i - 1];
+      raw = r0 + ((r1 - r0) * (e - e0)) / (e1 - e0);
+      break;
+    }
+  }
+  const level = levelFor(e);
+  const low = level === 1 ? 1 : level - 0.5;
+  const high = level === 5 ? 5 : level + 0.4;
+  return Math.min(high, Math.max(low, Math.round(raw * 10) / 10));
+}
+
+/** A rating for display: always one decimal ("3.0", "3.4"). */
+export const formatRating = (rating: number) => rating.toFixed(1);
+
 /**
  * The score, or null until enough of the report is in (at least three
  * factors, including errands or transit).
@@ -367,5 +405,5 @@ export function marketScore(
   const ease =
     factors.reduce((sum, f) => sum + f.score * f.weight, 0) / totalWeight;
   const level = levelFor(ease);
-  return { level, label: MARKET_LEVELS[level].label, ease, factors };
+  return { level, rating: ratingFor(ease), label: MARKET_LEVELS[level].label, ease, factors };
 }

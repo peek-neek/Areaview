@@ -11,12 +11,13 @@ import {
   StarIcon,
   TimerIcon,
 } from "lucide-react";
+import { ScrollArrows } from "@/components/globals/scroll-arrows";
 import { AnimatePresence, motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useTabSwitchScroll } from "@/hooks/use-tab-switch-scroll";
-import { ShortcutsFold } from "./shortcuts-pref";
+import { ShortcutsRow } from "./shortcuts-pref";
 import {
   Alert,
   AlertAction,
@@ -47,7 +48,7 @@ import { type AmenityFilter, AmenitiesTab } from "./amenities-tab";
 import { AMENITY_ICONS } from "./amenity-icons";
 import { CommuteTab, type StopFilter } from "./commute-tab";
 import { NeighbourhoodTab } from "./neighbourhood-tab";
-import { EditHomeDetailsButton, HomeFacts } from "./home-facts";
+import { EditHomeDetailsButton, HomeFactsLine } from "./home-facts";
 import { OverviewTab } from "./overview-tab";
 import { MarketingPanel, PlaybookPanel } from "./copy-panels";
 import { DownloadPdfButton } from "./download-pdf-button";
@@ -164,6 +165,7 @@ export function ReportDashboard({
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- used by the hidden Regenerate button (see the header)
   const [detailsChanged, setDetailsChanged] = useState(false);
   const tabsTopRef = useRef<HTMLDivElement>(null);
+  const tabsListRef = useRef<HTMLDivElement>(null);
   const rerun = useRerunJob(report.id);
   // A shared link: view only (no edits, refreshes, exports or private notes),
   // and only the tabs the agent chose to share.
@@ -364,6 +366,8 @@ export function ReportDashboard({
                   <h1 className="min-w-0 truncate text-2xl font-semibold tracking-tight sm:text-3xl">
                     <a
                       href={addressLink.href}
+                      // Counted on share links (share-visit-tracker).
+                      data-track={listingUrl ? "listing" : undefined}
                       target="_blank"
                       rel="noopener noreferrer"
                       title={addressLink.label}
@@ -394,6 +398,8 @@ export function ReportDashboard({
                   <MapPinIcon aria-hidden className="size-3.5 shrink-0" />
                   <span className="truncate">{place || "Canada"}</span>
                 </p>
+                {/* The home's details, in the place line's colour. */}
+                <HomeFactsLine report={report} listing={data.listing} />
                 {/* Date and build time on their own line, so the place
                     isn't squeezed on phones. */}
                 <p className="mt-0.5 flex items-center gap-1.5 text-sm text-foreground/60">
@@ -470,22 +476,15 @@ export function ReportDashboard({
               )}
             </div>
           </div>
-
-          {!embedded && (
-            <HomeFacts
-              report={report}
-              listing={data.listing}
-              onSaved={() => setDetailsChanged(true)}
-            />
-          )}
         </div>
 
-        {/* "Within 15 min walk" on its own line, the tiles underneath. The
-            line folds the tiles away (remembered in this browser).
+        {/* "Within 15 min walk" on its own line, the tiles underneath. Shown
+            only when "Amenity tiles" is on in the account menu (so not on a
+            shared link, unless this browser turned them on).
             Instant tooltips; moving along the row switches them at once. */}
         {(tabVisible("amenities") || tabVisible("commute")) && (
           <TooltipProvider delay={0} closeDelay={0}>
-            <ShortcutsFold
+            <ShortcutsRow
               label={
                 !shortcutsLoading &&
                 amenityShortcuts.length + transitShortcuts.length === 0
@@ -611,7 +610,7 @@ export function ReportDashboard({
                     )}
                 </AnimatePresence>
               </ul>
-            </ShortcutsFold>
+            </ShortcutsRow>
           </TooltipProvider>
         )}
       </header>
@@ -650,8 +649,8 @@ export function ReportDashboard({
               z-10) as it scrolls under, below the app header (z-20). */}
           <div className="sticky top-14 z-[15] -mx-4 bg-background sm:-mx-8">
             {/* Same tint as the page behind, so the bar doesn't show as a band. */}
-            <div className="border-b bg-muted/50 px-4 pt-1 sm:px-8">
-              <TabsList className="relative h-auto w-full scroll-fade-x no-scrollbar justify-start gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain bg-transparent p-0 group-data-horizontal/tabs:h-auto">
+            <div className="relative border-b bg-muted/50 px-4 pt-1 sm:px-8">
+              <TabsList ref={tabsListRef} className="relative h-auto w-full scroll-fade-x no-scrollbar justify-start gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain bg-transparent p-0 group-data-horizontal/tabs:h-auto">
                 {tabs.map((t) => {
                   const locked = tabLocked(t.id);
                   const state = locked ? null : tabState(t.kinds);
@@ -708,6 +707,8 @@ export function ReportDashboard({
                   className="absolute bottom-0 left-0 h-[3px] w-[calc(var(--active-tab-width)-16px)] translate-x-[calc(var(--active-tab-left)+8px)] transition-[translate,width,background-color] duration-300 ease-out motion-reduce:transition-none"
                 />
               </TabsList>
+              {/* Arrows for anyone who can't swipe sideways. */}
+              <ScrollArrows target={tabsListRef} />
             </div>
           </div>
 

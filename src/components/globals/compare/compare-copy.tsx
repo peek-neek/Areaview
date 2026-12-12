@@ -9,6 +9,7 @@ import {
 import { useState } from "react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useTravelMode } from "@/components/globals/travel-mode";
+import { formatRating } from "@/lib/market-score";
 import { JOB_KINDS } from "@/lib/report-sections";
 import {
   MarketingPanel,
@@ -192,7 +193,8 @@ function Positioning({ a, b }: { a: CompareProperty; b: CompareProperty }) {
         !winner(ta.score.score, tiles.b[i].score!.score, { tolerance: TIE }),
     )
     .map((t) => t.label.toLowerCase());
-  const marketWinner = winner(market.a?.level, market.b?.level);
+  // By the one-decimal rating: 3.4 beats 3.2. Equal ratings tie.
+  const marketWinner = winner(market.a?.rating, market.b?.rating);
 
   const concerns = (p: CompareProperty) =>
     (p.data.insights?.watchOuts ?? [])
@@ -212,8 +214,8 @@ function Positioning({ a, b }: { a: CompareProperty; b: CompareProperty }) {
                   {props[marketWinner].street}
                 </span>{" "}
                 should be the easier sell: market ease{" "}
-                {market[marketWinner]!.level}/5 against{" "}
-                {market[marketWinner === "a" ? "b" : "a"]!.level}/5.
+                {formatRating(market[marketWinner]!.rating)}/5 against{" "}
+                {formatRating(market[marketWinner === "a" ? "b" : "a"]!.rating)}/5.
               </span>
             </li>
           )}

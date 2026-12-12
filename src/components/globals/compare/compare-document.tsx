@@ -1,6 +1,7 @@
 "use client";
 
 import { useSuspenseQueries, useSuspenseQuery } from "@tanstack/react-query";
+import { ScrollArrows } from "@/components/globals/scroll-arrows";
 import {
   AlertCircleIcon,
   CalendarIcon,
@@ -59,7 +60,7 @@ import { useTravelMode } from "@/components/globals/travel-mode";
 import { JOB_KINDS, type JobKind } from "@/lib/report-sections";
 import {
   EditHomeDetailsButton,
-  HomeFacts,
+  HomeFactsLine,
 } from "@/components/globals/report/home-facts";
 import { StickyNote } from "@/components/globals/report/sticky-note";
 import { ReportDashboard } from "@/components/globals/report/report-dashboard";
@@ -311,19 +312,16 @@ export function CompareDocument({ comparisonId }: { comparisonId: string }) {
                         </span>
                       )}
                     </span>
-                    {/* The property's details (type, price, beds…), editable. */}
-                    <div
+                    {/* The property's details (type, price, beds…); the pen
+                        or plus after the note edits or adds them. */}
+                    <HomeFactsLine
+                      report={props[side].report}
+                      listing={props[side].data.listing}
                       className={cn(
-                        "pt-1.5 pl-8",
-                        side === "b" && sideBySide && "md:pl-0",
+                        "mt-0 pl-8",
+                        side === "b" && sideBySide && "md:justify-end md:pl-0",
                       )}
-                    >
-                      <HomeFacts
-                        report={props[side].report}
-                        listing={props[side].data.listing}
-                        onSaved={() => {}}
-                      />
-                    </div>
+                    />
                   </div>
                 </div>
               );
@@ -395,6 +393,7 @@ function CompareDashboard({
   // Leads belong to a single report: not a comparison tab.
   const tab = requested === "leads" ? "overview" : requested;
   const tabsTopRef = useRef<HTMLDivElement>(null);
+  const tabsListRef = useRef<HTMLDivElement>(null);
   const scrollOnSwitch = useTabSwitchScroll(tabsTopRef, tab, STICKY_OFFSET);
   const props = { a, b };
 
@@ -428,8 +427,8 @@ function CompareDashboard({
         >
           {/* Sticky like a report's tab bar: every section one click away. */}
           <div className="sticky top-14 z-[15] -mx-4 bg-background sm:-mx-8">
-            <div className="border-b bg-muted/50 px-4 pt-1 sm:px-8">
-              <TabsList className="relative h-auto w-full scroll-fade-x no-scrollbar justify-start gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain bg-transparent p-0 group-data-horizontal/tabs:h-auto">
+            <div className="relative border-b bg-muted/50 px-4 pt-1 sm:px-8">
+              <TabsList ref={tabsListRef} className="relative h-auto w-full scroll-fade-x no-scrollbar justify-start gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain bg-transparent p-0 group-data-horizontal/tabs:h-auto">
                 {COMPARE_TABS.map((t) => {
                   const state = tabState(t.kinds);
                   return (
@@ -461,6 +460,8 @@ function CompareDashboard({
                   className="absolute bottom-0 left-0 h-[3px] w-[calc(var(--active-tab-width)-16px)] translate-x-[calc(var(--active-tab-left)+8px)] bg-primary transition-[translate,width] duration-300 ease-out motion-reduce:transition-none"
                 />
               </TabsList>
+              {/* Arrows for anyone who can't swipe sideways. */}
+              <ScrollArrows target={tabsListRef} />
             </div>
           </div>
 

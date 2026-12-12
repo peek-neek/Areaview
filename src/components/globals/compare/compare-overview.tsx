@@ -68,8 +68,8 @@ export function compareLeader(
   const tilesB = sectionTiles(b.data, mode);
   const winners = [
     winner(
-      propertyMarketScore(a, mode)?.level,
-      propertyMarketScore(b, mode)?.level,
+      propertyMarketScore(a, mode)?.rating,
+      propertyMarketScore(b, mode)?.rating,
     ),
     ...sectionTiles(a.data, mode).map((t, i) =>
       winner(t.score?.score, tilesB[i].score?.score, { tolerance: TIE }),

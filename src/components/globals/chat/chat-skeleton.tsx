@@ -15,10 +15,11 @@ export function ChatSkeleton() {
         <Skeleton className="h-4 w-64" />
         <Skeleton className="ml-auto h-7 w-24" />
       </div>
-      {/* The empty conversation: heading, one line, three suggestions,
-          centred both ways like PropertyChat's EmptyState. */}
+      {/* The empty conversation: the AI mark, heading, one line, three
+          suggestions, centred both ways like PropertyChat's EmptyState. */}
       <div className="flex flex-1 overflow-hidden px-4 py-6 sm:px-6">
         <div className="m-auto flex w-full max-w-3xl flex-col items-center px-4 py-10">
+          <Skeleton className="mb-4 size-10" />
           <span className="flex h-7 items-center">
             <Skeleton className="h-5 w-72 max-w-full" />
           </span>

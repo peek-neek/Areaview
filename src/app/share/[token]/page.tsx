@@ -170,6 +170,7 @@ async function SharedReportLoader({
     <SharedReportView
       // A fresh view once unlocked: its seeded data now has every tab.
       key={locked.length ? "locked" : "open"}
+      token={token}
       report={report}
       branding={branding}
       travelMode={travelMode}

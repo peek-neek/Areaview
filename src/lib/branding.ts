@@ -63,6 +63,12 @@ export const AREAVIEW = {
     tone: HOUSE_PATHS.has(i) ? ("house" as const) : ("pin" as const),
   })),
   markStrokeWidth: 1.5,
+  /**
+   * The AI mark (chat and generate buttons): the same mark with the pin's
+   * dot (path 0) swapped for this filled lightning bolt, in the pin's red.
+   * Draw it with a thin stroke of the same colour (0.6) and round joins.
+   */
+  aiBoltPath: "M11.2 5.2 L7 10.9 H9.8 L8.8 14.8 L13 9.1 H10.2 Z",
 } as const;
 
 /** Enough to sign off with: the brokerage's name. */

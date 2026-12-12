@@ -11,6 +11,7 @@ import {
   PlusIcon,
   TagIcon,
 } from "lucide-react";
+import { cn } from "cn";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,35 +27,25 @@ function Fact({
   icon: Icon,
   label,
   children,
-  unit,
 }: {
   icon: LucideIcon;
   label: string;
   children: React.ReactNode;
-  /** A word after the value ("beds"), quieter than it. */
-  unit?: string;
 }) {
   return (
-    // Plain text, not a box: facts read as a listing line, not as buttons.
-    <li
-      title={label}
-      className="flex h-9 items-center gap-1.5 text-sm font-semibold tabular-nums"
-    >
-      <Icon aria-hidden className="size-4 text-foreground/40" />
+    // Plain text, like the place and date lines around it.
+    <li title={label} className="flex shrink-0 items-center gap-1.5 tabular-nums">
+      <Icon aria-hidden className="size-3.5 shrink-0 text-foreground" />
       <span className="sr-only">{label}: </span>
       {children}
-      {/* {unit && <span className="font-normal text-foreground/55">{unit}</span>} */}
     </li>
   );
 }
-
-const plural = (n: number, word: string) => (n === 1 ? word : `${word}s`);
 
 type FactItem = {
   icon: LucideIcon;
   label: string;
   value: string;
-  unit?: string;
 };
 
 /** The facts the agent has given about the home, in display order. */
@@ -75,13 +66,11 @@ function homeFacts(report: ReportData, listing: ListingData | null) {
       icon: BedDoubleIcon,
       label: "Bedrooms",
       value: String(listing.bedrooms),
-      unit: plural(listing.bedrooms, "bed"),
     },
     listing?.bathrooms != null && {
       icon: BathIcon,
       label: "Bathrooms",
       value: String(listing.bathrooms),
-      unit: plural(listing.bathrooms, "bath"),
     },
     unit && { icon: DoorOpenIcon, label: "Unit", value: `Unit ${unit}` },
   ].filter(Boolean) as FactItem[];
@@ -94,62 +83,48 @@ type FactsProps = {
 };
 
 /**
- * The agent's details about the home, as one listing line. Its editor is
- * the pen beside the address (EditHomeDetailsButton); with no details yet,
- * an "Add home details" button stands here instead.
+ * The home's details as a line under the address, between the place and
+ * the date, in their muted colour. Nothing until there are details. Its
+ * editor is the pen beside the address (EditHomeDetailsButton).
  */
-export function HomeFacts({ report, listing, onSaved }: FactsProps) {
-  const [editing, setEditing] = useState(false);
-  const { readOnly } = useReportAccess();
+export function HomeFactsLine({
+  report,
+  listing,
+  className,
+}: {
+  report: ReportData;
+  listing: ListingData | null;
+  className?: string;
+}) {
   const facts = homeFacts(report, listing);
-
+  if (facts.length === 0) return null;
   return (
-    <>
-      {facts.length > 0 ? (
-        <ul
-          aria-label="Home details"
-          className="flex flex-wrap items-center gap-x-5 gap-y-0"
-        >
-          {facts.map((f) => (
-            <Fact key={f.label} icon={f.icon} label={f.label} unit={f.unit}>
-              {f.value}
-            </Fact>
-          ))}
-        </ul>
-      ) : readOnly ? null : (
-        <>
-          <Button
-            variant="outline"
-            onClick={() => setEditing(true)}
-            className="h-9 bg-card"
-          >
-            <PlusIcon data-icon="inline-start" />
-            Add home details
-          </Button>
-          <EditListingDialog
-            key={editing ? "open" : "closed"}
-            reportId={report.id}
-            unitNumber={report.property?.unitNumber ?? null}
-            listing={listing}
-            open={editing}
-            onOpenChange={setEditing}
-            onSaved={onSaved}
-          />
-        </>
+    <ul
+      aria-label="Home details"
+      className={cn(
+        "mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-foreground/60",
+        className,
       )}
-    </>
+    >
+      {facts.map((f) => (
+        <Fact key={f.label} icon={f.icon} label={f.label}>
+          {f.value}
+        </Fact>
+      ))}
+    </ul>
   );
 }
 
 /**
- * The pen that edits the home's details, beside the address after the
- * note (same size as the note). Only once there are details: before
- * that, "Add home details" under the address does the job.
+ * Beside the address after the note (same size as it): a pen that edits
+ * the home's details, or a plus that adds them while there are none.
+ * Never on a shared link.
  */
 export function EditHomeDetailsButton({ report, listing, onSaved }: FactsProps) {
   const [editing, setEditing] = useState(false);
   const { readOnly } = useReportAccess();
-  if (readOnly || homeFacts(report, listing).length === 0) return null;
+  if (readOnly) return null;
+  const adding = homeFacts(report, listing).length === 0;
 
   return (
     <>
@@ -157,20 +132,22 @@ export function EditHomeDetailsButton({ report, listing, onSaved }: FactsProps) 
         <TooltipTrigger
           render={
             <Button
-              variant="ghost"
+              variant="outline"
               size="icon"
               onClick={() => setEditing(true)}
-              aria-label="Edit home details"
+              aria-label={adding ? "Add home details" : "Edit home details"}
               className="size-7 shrink-0 text-foreground/45 hover:text-foreground sm:size-8"
             />
           }
         >
-          <PencilIcon />
+          {adding ? <PlusIcon /> : <PencilIcon />}
         </TooltipTrigger>
         <TooltipContent>
-          {listing?.features
-            ? `Edit details · ${listing.features}`
-            : "Edit details"}
+          {adding
+            ? "Add home details"
+            : listing?.features
+              ? `Edit details · ${listing.features}`
+              : "Edit details"}
         </TooltipContent>
       </Tooltip>
       <EditListingDialog

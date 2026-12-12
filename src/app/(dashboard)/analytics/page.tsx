@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function AnalyticsPage() {
   return (
     <div className="flex-1 bg-muted/50 px-4 py-6 sm:px-8 sm:py-10">
-      <div className="mx-auto w-full max-w-6xl">
+      <div className="mx-auto w-full max-w-[90rem]">
         <AnalyticsOverview
           heading={
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">

@@ -50,6 +50,7 @@ model Report {
   comparisonsAsB Comparison[] @relation("ComparisonB")
   share          ReportShare?
   leads          ReportLead[]
+  visits         ShareVisit[]
 
   @@index([userId, createdAt(sort: Desc)])
 }
@@ -439,6 +440,35 @@ model ReportShare {
   listingUrl String?
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
+}
+
+/// One visit to a report's share link by someone other than its agent, for
+/// the agent's analytics. Anonymous: a random id in a first-party cookie
+/// tells returning visitors apart; no IP, name or contact is stored. Kept
+/// when the link is turned off (the report's visits), gone with the report.
+model ShareVisit {
+  id            String   @id @default(uuid())
+  reportId      String
+  report        Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  /// Random, from the visitor's cookie: counts people, not page loads.
+  visitorId     String
+  /// Where they came from (lib/share-visits VISIT_SOURCES ids).
+  source        String
+  /// mobile, tablet or desktop.
+  device        String
+  /// Tabs they opened (lib/report-share SHAREABLE_TABS ids).
+  tabs          String[] @default([])
+  /// Time with the page on screen, in seconds.
+  seconds       Int      @default(0)
+  /// Taps on the address that opens the agent's listing page.
+  listingClicks Int      @default(0)
+  /// Taps on the agent's call, email or website buttons.
+  contactClicks Int      @default(0)
+  createdAt     DateTime @default(now())
+  lastSeenAt    DateTime @default(now())
+
+  @@index([reportId, createdAt])
+  @@index([reportId, visitorId, lastSeenAt])
 }
 
 /// Where the agent is with a lead, set from the Leads tab.

@@ -1,10 +1,7 @@
 "use client";
 
-import {
-  FileTextIcon,
-  GitCompareArrowsIcon,
-  SparklesIcon,
-} from "lucide-react";
+import { FileTextIcon, GitCompareArrowsIcon } from "lucide-react";
+import { AiMark } from "@/components/globals/brand-mark";
 import { cn } from "cn";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -16,7 +13,7 @@ type View = "report" | "chat";
 
 const VIEWS = [
   { id: "report", label: "Analysis", icon: FileTextIcon, path: "" },
-  { id: "chat", label: "Chat", icon: SparklesIcon, path: "/chat" },
+  { id: "chat", label: "Chat", path: "/chat" },
 ] as const;
 
 /**
@@ -55,7 +52,8 @@ export function ReportViewSwitch({
             {v.id === "report" ? (
               <ReportIcon aria-hidden />
             ) : (
-              <v.icon aria-hidden />
+              // The AI mark: our pin with a lightning bolt in it.
+              <AiMark className="size-4" />
             )}
             <span className="hidden sm:inline">{v.label}</span>
             {current && (

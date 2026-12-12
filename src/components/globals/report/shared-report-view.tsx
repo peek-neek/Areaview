@@ -11,6 +11,7 @@ import { useTRPC } from "@/trpc/client";
 import { ReportAccessProvider } from "./report-access";
 import { ReportDashboard } from "./report-dashboard";
 import type { ReportData } from "./report-format";
+import { ShareVisitTracker } from "./share-visit-tracker";
 
 /**
  * A shared report: the owner's dashboard, read-only. The report is seeded
@@ -18,6 +19,7 @@ import type { ReportData } from "./report-format";
  * can't load the owner's query), so components that read it work as-is.
  */
 export function SharedReportView({
+  token,
   report,
   branding,
   travelMode,
@@ -26,6 +28,8 @@ export function SharedReportView({
   locked,
   lockedScores,
 }: {
+  /** The link's token: visits to it count in the agent's analytics. */
+  token: string;
   /** From sharedReport() on the server: the same shape as report.byId. */
   report: unknown;
   branding: Branding;
@@ -69,6 +73,7 @@ export function SharedReportView({
         <div className="mx-auto w-full max-w-[90rem]">
           <ReportDashboard report={data} />
         </div>
+        <ShareVisitTracker token={token} defaultTab={tabs[0] ?? "overview"} />
       </ReportAccessProvider>
     </TravelModeProvider>
   );

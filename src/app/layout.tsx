@@ -75,8 +75,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
-        {/* Before anything paints: the report skeleton's "Within 15 min"
-            tiles, when the agent keeps them folded (see shortcuts-pref-script). */}
+        {/* Before anything paints: whether the report header (and its
+            skeleton) shows the amenity tiles (see shortcuts-pref-script). */}
         <InlineScript html={SHORTCUTS_PREF_SCRIPT} />
         {/* Fallbacks only: a redirect_url (e.g. back to a report) wins. */}
         <ClerkProvider

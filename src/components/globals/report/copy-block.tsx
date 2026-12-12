@@ -5,10 +5,10 @@ import { useReportAccess } from "./report-access";
 import {
   CheckCircle2Icon,
   LanguagesIcon,
-  SparklesIcon,
   TriangleAlertIcon,
   XIcon,
 } from "lucide-react";
+import { AiMark } from "@/components/globals/brand-mark";
 import { cn } from "cn";
 import { useState } from "react";
 import { FadeIn } from "@/components/globals/fade-in";
@@ -176,7 +176,7 @@ function RewriteMenu({
           />
         }
       >
-        <SparklesIcon data-icon="inline-start" />
+        <AiMark data-icon="inline-start" className="size-3.5" />
         Rewrite
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-44">
@@ -311,7 +311,7 @@ export function CopyBlock({
               {label === "French" || LANGUAGES.includes(label as Language) ? (
                 <LanguagesIcon aria-hidden className="size-3.5" />
               ) : (
-                <SparklesIcon aria-hidden className="size-3.5" />
+                <AiMark mono className="size-3.5" />
               )}
               {label}
             </span>
