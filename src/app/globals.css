@@ -292,6 +292,15 @@
   border-radius: 0 !important;
 }
 
+/* Clerk's form fields (ClerkProvider's colorInput in app/layout.tsx): the
+   same fill as our own Input. */
+:root {
+  --auth-input: transparent;
+}
+.dark {
+  --auth-input: var(--muted);
+}
+
 /* Interactive maps (MapLibre): square corners like the rest of the site. */
 .maplibregl-popup-content,
 .maplibregl-ctrl-group,

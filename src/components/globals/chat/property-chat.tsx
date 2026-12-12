@@ -646,12 +646,7 @@ export function ChatSession({
               rows={1}
               className="max-h-40 min-h-12 px-3.5 pt-3 text-[15px] text-foreground placeholder:text-foreground/50"
             />
-            <InputGroupAddon align="block-end" className="justify-between">
-              <span className="text-xs text-foreground/55">
-                {billing?.chatResetsAt && windowOpen && chatLeft != null && chatLeft > 0 && chatLeft <= 3
-                  ? `${chatLeft} of ${billing.chatLimit} messages left · resets at ${chatTime.format(new Date(billing.chatResetsAt))}`
-                  : hint}
-              </span>
+            <InputGroupAddon align="block-end" className="justify-end">
               {busy ? (
                 <InputGroupButton
                   type="button"
@@ -682,6 +677,12 @@ export function ChatSession({
               )}
             </InputGroupAddon>
           </InputGroup>
+          {/* Under the box: where answers come from, or the messages left. */}
+          <p className="mt-2 text-center text-xs text-foreground/55">
+            {billing?.chatResetsAt && windowOpen && chatLeft != null && chatLeft > 0 && chatLeft <= 3
+              ? `${chatLeft} of ${billing.chatLimit} messages left · resets at ${chatTime.format(new Date(billing.chatResetsAt))}`
+              : hint}
+          </p>
         </form>
       </div>
     </div>

@@ -3,7 +3,7 @@
 import { useTravelMode } from "@/components/globals/travel-mode";
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { useAuth } from "@clerk/nextjs";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery } from "@tanstack/react-query";
 import { TRPCClientError } from "@trpc/client";
 import {
   AlertCircleIcon,
@@ -173,11 +173,17 @@ export function AddressSearch({ className }: AddressSearchProps) {
     retry: false,
   });
   // The agent's own reports, to compare as they are (no new report, no
-  // charge). Loaded once compare mode opens.
-  const { data: reportList } = useQuery({
-    ...trpc.report.list.queryOptions(),
-    enabled: Boolean(isSignedIn) && mode === "compare",
-  });
+  // charge). Loaded once compare mode opens. useQueries with no queries,
+  // not a disabled useQuery: a disabled query still sits in the cache, and
+  // when the server render reaches the sidebar's prefetched report list
+  // first, HydrationBoundary won't fill an existing entry, so the sidebar's
+  // useSuspenseQuery fetched it from the server without the agent's
+  // cookies (UNAUTHORIZED, "Switched to client rendering").
+  const reportList = useQueries({
+    queries: (isSignedIn && mode === "compare" ? [null] : []).map(() =>
+      trpc.report.list.queryOptions(),
+    ),
+  })[0]?.data;
   const existing = isSignedIn ? toReportOptions(reportList) : null;
   const [gate, setGate] = useState<Gate | null>(null);
   // Comparing two existing reports makes no new report, so it never needs

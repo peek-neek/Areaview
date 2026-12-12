@@ -91,7 +91,7 @@ function RenameForm({
         });
         onDone();
       },
-      onError: (error) => renameFailed(error.data?.code, "report"),
+      onError: (error) => renameFailed(error.data?.code, "analysis"),
     }),
   );
   const comparisonMutation = useMutation(
@@ -113,7 +113,7 @@ function RenameForm({
   );
   const isComparison = report.kind === "comparison";
   const mutation = isComparison ? comparisonMutation : reportMutation;
-  const noun = isComparison ? "comparison" : "report";
+  const noun = isComparison ? "comparison" : "analysis";
 
   const unchanged = name.trim() === (report.name ?? "");
   const tooLong = name.trim().length > MAX_LENGTH;

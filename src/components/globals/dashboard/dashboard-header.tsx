@@ -5,8 +5,6 @@ import { Logo } from "@/components/globals/homepage/logo";
 import { MarketScoreBadge } from "@/components/globals/report/market-score-badge";
 import { TravelModeToggle } from "@/components/globals/travel-mode";
 import { TopProgressBar } from "@/components/globals/top-progress";
-import { HelpDialog } from "./help-dialog";
-import { ModeToggle } from "@/components/globals/mode-toggle";
 
 export function DashboardHeader({ nav }: { nav: React.ReactNode }) {
   return (
@@ -49,11 +47,6 @@ export function DashboardHeader({ nav }: { nav: React.ReactNode }) {
         <div data-report-only className="flex">
           <TravelModeToggle />
         </div>
-        {/* Bug reports, ideas and questions, emailed to us. */}
-        <HelpDialog />
-        {/* Light / dark / system, on every screen size (also in the
-            account menu). */}
-        <ModeToggle className="bg-card dark:border-muted dark:bg-muted dark:hover:bg-accent dark:aria-expanded:bg-accent" />
       </div>
       {/* Loading bar along the bottom edge (pages, reports, chat). */}
       <Suspense fallback={null}>

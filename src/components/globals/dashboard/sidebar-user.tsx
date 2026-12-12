@@ -4,6 +4,7 @@ import { useClerk, useUser } from "@clerk/nextjs";
 import {
   ChevronsUpDownIcon,
   CreditCardIcon,
+  HeadphonesIcon,
   LayoutGridIcon,
   LogOutIcon,
   MoonIcon,
@@ -13,6 +14,7 @@ import {
   VolumeXIcon,
 } from "lucide-react";
 import { useTheme } from "next-themes";
+import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -36,6 +38,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { THEMES } from "@/components/globals/mode-toggle";
+import { HelpDialog } from "./help-dialog";
 import { useReveal } from "@/hooks/use-presence-open";
 import { useSoundsEnabled } from "@/hooks/use-sounds-enabled";
 import { setSoundsEnabled } from "@/lib/sounds";
@@ -62,6 +65,7 @@ const initials = (name: string) =>
 export function SidebarUser() {
   const { isLoaded, user } = useUser();
   const { openUserProfile, signOut } = useClerk();
+  const [helpOpen, setHelpOpen] = useState(false);
   const { isMobile } = useSidebar();
   const reveal = useReveal(!isLoaded || !user);
   const sounds = useSoundsEnabled();
@@ -191,6 +195,11 @@ export function SidebarUser() {
             </DropdownMenuCheckboxItem>
             {/* Light / dark / system. */}
             <ThemeSubmenu />
+            {/* Bug reports, ideas and questions, emailed to us. */}
+            <DropdownMenuItem onClick={() => setHelpOpen(true)}>
+              <HeadphonesIcon />
+              Help & feedback
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"
@@ -201,6 +210,8 @@ export function SidebarUser() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        {/* Outside the menu, so it stays open once the menu closes. */}
+        <HelpDialog open={helpOpen} onOpenChange={setHelpOpen} />
       </SidebarMenuItem>
     </SidebarMenu>
   );

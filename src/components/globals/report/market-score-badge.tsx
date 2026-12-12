@@ -1,6 +1,13 @@
 "use client";
 
-import { motion } from "motion/react";
+import {
+  animate,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+} from "motion/react";
+import { useEffect } from "react";
 
 import { useQuery } from "@tanstack/react-query";
 import { GaugeIcon } from "lucide-react";
@@ -206,54 +213,126 @@ function RingBadge({ reportId, side }: { reportId: string; side?: Side }) {
 const tintOf = (color: string, percent: number) =>
   `color-mix(in oklch, ${color} ${percent}%, transparent)`;
 
-/** A half-circle in five coloured bands, with a needle at the 0–1 ease. */
-function EaseGauge({ ease, level }: { ease: number; level: Score["level"] }) {
-  const R = 70;
-  const W = 14;
-  const cx = 90;
-  const cy = 84;
-  const point = (t: number, r: number) => {
-    const a = Math.PI * (1 - t);
-    return [cx + Math.cos(a) * r, cy - Math.sin(a) * r] as const;
-  };
-  const arc = (t0: number, t1: number) => {
-    const [x0, y0] = point(t0, R);
-    const [x1, y1] = point(t1, R);
-    return `M ${x0} ${y0} A ${R} ${R} 0 0 1 ${x1} ${y1}`;
-  };
-  const gap = 0.012;
-  const t = Math.min(1, Math.max(0, ease));
-  const [nx, ny] = point(t, R - W / 2 - 8);
+const GAUGE = { cx: 100, cy: 100, r: 84, w: 12 } as const;
+/** Ease-out (expo): the sweep arrives quickly, then settles; no overshoot. */
+const SWEEP = { duration: 1.1, delay: 0.12, ease: [0.16, 1, 0.3, 1] } as const;
+
+/** A point on the gauge's arc: t 0 (left, hard) to 1 (right, easy). */
+function gaugePoint(t: number, r: number = GAUGE.r) {
+  const a = Math.PI * (1 - t);
+  return [GAUGE.cx + Math.cos(a) * r, GAUGE.cy - Math.sin(a) * r] as const;
+}
+
+function gaugeArc(t0: number, t1: number) {
+  const [x0, y0] = gaugePoint(t0);
+  const [x1, y1] = gaugePoint(t1);
+  return `M ${x0} ${y0} A ${GAUGE.r} ${GAUGE.r} 0 0 1 ${x1} ${y1}`;
+}
+
+/**
+ * The score as a half-circle: five faint level bands, the level's colour
+ * sweeping from Hard to the score with a marker riding its end, and the
+ * rating inside counting up with it. One motion value drives all three, so
+ * they stay in step; reduced motion shows the end state at once.
+ */
+function EaseGauge({ score }: { score: Score }) {
+  const { cx, cy, r, w } = GAUGE;
+  const t = Math.min(1, Math.max(0, score.ease));
+  const color = MARKET_LEVELS[score.level].color;
+  const reduceMotion = useReducedMotion();
+  const progress = useMotionValue(reduceMotion ? t : 0);
+  useEffect(() => {
+    if (reduceMotion) {
+      progress.set(t);
+      return;
+    }
+    const controls = animate(progress, t, SWEEP);
+    return () => controls.stop();
+  }, [progress, t, reduceMotion]);
+
+  const markerX = useTransform(progress, (p) => gaugePoint(p)[0]);
+  const markerY = useTransform(progress, (p) => gaugePoint(p)[1]);
+  // Radial: lying flat at Hard, upright at the top, flat again at Easy.
+  const markerRotate = useTransform(progress, (p) => p * 180 - 90);
+  const shown = useTransform(progress, (p) => formatRating(ratingFor(p)));
+
   return (
-    <svg viewBox="0 0 180 100" className="mx-auto w-full max-w-[15rem]" aria-hidden>
-      {LEVELS.map((l, i) => (
-        <path
-          key={l}
-          d={arc(i / 5 + gap, (i + 1) / 5 - gap)}
+    <div className="relative mx-auto w-full max-w-[16rem]">
+      <svg viewBox="0 0 200 116" className="block w-full" aria-hidden>
+        {/* The scale: one faint band per level. */}
+        {LEVELS.map((l, i) => (
+          <path
+            key={l}
+            d={gaugeArc(i / 5, (i + 1) / 5)}
+            fill="none"
+            strokeWidth={w}
+            stroke={tintOf(MARKET_LEVELS[l].color, 16)}
+          />
+        ))}
+        {/* The score, swept along the scale. */}
+        <motion.path
+          d={gaugeArc(0, 1)}
           fill="none"
-          strokeWidth={W}
-          stroke={MARKET_LEVELS[l].color}
-          strokeOpacity={l === level ? 1 : 0.22}
+          strokeWidth={w}
+          stroke={color}
+          style={{ pathLength: progress }}
         />
-      ))}
-      <motion.line
-        x1={cx}
-        y1={cy}
-        initial={{ x2: point(0, R - W / 2 - 8)[0], y2: point(0, R - W / 2 - 8)[1] }}
-        animate={{ x2: nx, y2: ny }}
-        transition={{ type: "spring", bounce: 0.25, duration: 0.9 }}
-        stroke="currentColor"
-        strokeWidth={3}
-        className="text-foreground"
-      />
-      <rect x={cx - 5} y={cy - 5} width={10} height={10} className="fill-foreground" />
-      <text x={cx - R} y={cy + 12} textAnchor="middle" className="fill-foreground/45 text-[9px]">
-        Hard
-      </text>
-      <text x={cx + R} y={cy + 12} textAnchor="middle" className="fill-foreground/45 text-[9px]">
-        Easy
-      </text>
-    </svg>
+        {/* Gaps between the levels, cut through both arcs. */}
+        {[0.2, 0.4, 0.6, 0.8].map((b) => {
+          const [x0, y0] = gaugePoint(b, r - w / 2 - 1);
+          const [x1, y1] = gaugePoint(b, r + w / 2 + 1);
+          return (
+            <line
+              key={b}
+              x1={x0}
+              y1={y0}
+              x2={x1}
+              y2={y1}
+              strokeWidth={2.5}
+              className="stroke-popover"
+            />
+          );
+        })}
+        {/* The marker at the end of the sweep. */}
+        <motion.g style={{ x: markerX, y: markerY, rotate: markerRotate }}>
+          <rect
+            x={-2.5}
+            y={-(w / 2 + 5)}
+            width={5}
+            height={w + 10}
+            strokeWidth={2}
+            className="fill-foreground stroke-popover"
+          />
+        </motion.g>
+        <text
+          x={cx - r - w / 2}
+          y={cy + 15}
+          textAnchor="start"
+          className="fill-foreground/45 text-[9px]"
+        >
+          Hard
+        </text>
+        <text
+          x={cx + r + w / 2}
+          y={cy + 15}
+          textAnchor="end"
+          className="fill-foreground/45 text-[9px]"
+        >
+          Easy
+        </text>
+      </svg>
+      {/* Inside the arc, sitting on its baseline. */}
+      <div className="absolute inset-x-0 bottom-[14%] flex flex-col items-center">
+        <span
+          className="text-4xl leading-none font-medium tracking-tight tabular-nums"
+          style={{ color }}
+        >
+          <motion.span>{shown}</motion.span>
+          <span className="text-base text-foreground/35">/5</span>
+        </span>
+        <span className="mt-1 text-sm font-medium">{score.label}</span>
+      </div>
+    </div>
   );
 }
 
@@ -322,16 +401,7 @@ function MarketDetails({
         </PopoverDescription>
       </PopoverHeader>
 
-      <div className="relative">
-        <EaseGauge ease={score.ease} level={score.level} />
-        <div className="-mt-1 text-center">
-          <span className="text-3xl leading-none font-semibold tabular-nums" style={{ color: levelColor }}>
-            {formatRating(score.rating)}
-            <span className="text-base text-foreground/35">/5</span>
-          </span>
-          <span className="block text-sm font-medium">{score.label}</span>
-        </div>
-      </div>
+      <EaseGauge score={score} />
 
       {/* How it adds up: each factor's slice is as wide as its weight and
           filled as far as it scores. */}

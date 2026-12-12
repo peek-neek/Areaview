@@ -80,7 +80,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <InlineScript html={SHORTCUTS_PREF_SCRIPT} />
         {/* Fallbacks only: a redirect_url (e.g. back to a report) wins. */}
         <ClerkProvider
-          appearance={{ theme: shadcn, variables: { borderRadius: "0" } }}
+          appearance={{
+            theme: shadcn,
+            variables: {
+              borderRadius: "0",
+              // The shadcn theme fills fields with --input, a border colour
+              // here, so they read as dark slabs. --auth-input (globals.css)
+              // matches our own Input: transparent in light mode, muted in
+              // dark. Every Clerk form: sign in/up, Manage account…
+              colorInput: "var(--auth-input)",
+            },
+          }}
           signInFallbackRedirectUrl="/dashboard"
           signUpFallbackRedirectUrl="/dashboard"
         >

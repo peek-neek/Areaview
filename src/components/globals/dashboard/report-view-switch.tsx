@@ -1,6 +1,6 @@
 "use client";
 
-import { FileTextIcon, GitCompareArrowsIcon } from "lucide-react";
+import { FileTextIcon, GitCompareArrowsIcon, MessageSquareIcon } from "lucide-react";
 import { AiMark } from "@/components/globals/brand-mark";
 import { cn } from "cn";
 import Link from "next/link";
@@ -53,7 +53,8 @@ export function ReportViewSwitch({
               <ReportIcon aria-hidden />
             ) : (
               // The AI mark: our pin with a lightning bolt in it.
-              <AiMark className="size-4" />
+              // <AiMark className="size-4" />
+              <MessageSquareIcon  />
             )}
             <span className="hidden sm:inline">{v.label}</span>
             {current && (

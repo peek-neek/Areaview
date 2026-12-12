@@ -70,7 +70,7 @@ export function DeleteReportDialog({
   const shown = useRetained(report);
   const isComparison = shown?.kind === "comparison";
   const mutation = isComparison ? comparisonMutation : reportMutation;
-  const noun = isComparison ? "comparison" : "report";
+  const noun = isComparison ? "comparison" : "analysis";
 
   return (
     <AlertDialog

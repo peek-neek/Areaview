@@ -6,7 +6,6 @@ import {
   BugIcon,
   CreditCardIcon,
   EllipsisIcon,
-  HeadphonesIcon,
   LifeBuoyIcon,
   LightbulbIcon,
   MessageCircleQuestionIcon,
@@ -24,7 +23,6 @@ import {
   DialogHeader,
   DialogMedia,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Field,
@@ -36,11 +34,6 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { SegmentedChoice } from "@/components/globals/option-tiles";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { useTRPC } from "@/trpc/client";
 import { errorText, notify } from "@/lib/notify";
 
@@ -56,41 +49,29 @@ type Category = (typeof CATEGORIES)[number]["id"];
 const MIN_DESCRIPTION = 10;
 const MAX_DESCRIPTION = 5000;
 
-/** Header button: a form that emails a bug report, idea or question to us. */
-export function HelpDialog() {
-  const [open, setOpen] = useState(false);
-  // Bumped on each open so the form starts fresh.
+/**
+ * A form that emails a bug report, idea or question to us. Opened from the
+ * account menu ("Help & feedback").
+ */
+export function HelpDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  // A fresh form on each open (bumped when `open` turns true).
   const [formKey, setFormKey] = useState(0);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setFormKey((k) => k + 1);
+  }
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (next) setFormKey((k) => k + 1);
-        setOpen(next);
-      }}
-    >
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <DialogTrigger
-              render={
-                <Button
-                  variant="outline"
-                  size="icon-sm"
-                  aria-label="Help & feedback"
-                  className="bg-card dark:border-muted dark:bg-muted dark:hover:bg-accent"
-                />
-              }
-            />
-          }
-        >
-          <HeadphonesIcon aria-hidden />
-        </TooltipTrigger>
-        <TooltipContent>Help & feedback</TooltipContent>
-      </Tooltip>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
-        <HelpForm key={formKey} onDone={() => setOpen(false)} />
+        <HelpForm key={formKey} onDone={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   );
