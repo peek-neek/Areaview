@@ -76,7 +76,7 @@
     "@remotion/transitions": "4.0.547",
     "@shadcn/react": "^0.3.1",
     "@tanstack/react-query": "^5.107.1",
-    "@trigger.dev/sdk": "4.9.3",
+    "@trigger.dev/sdk": "4.9.7",
     "@trpc/client": "^11.28.3",
     "@trpc/server": "^11.28.3",
     "@trpc/tanstack-react-query": "^11.28.3",
@@ -132,7 +132,7 @@
   "devDependencies": {
     "@remotion/cli": "4.0.547",
     "@tailwindcss/turbopack": "4.3.3",
-    "@trigger.dev/build": "4.9.3",
+    "@trigger.dev/build": "4.9.7",
     "@types/node": "^20",
     "@types/pg": "^8.23.1",
     "@types/proj4": "^2.5.6",

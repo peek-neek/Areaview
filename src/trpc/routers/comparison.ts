@@ -3,7 +3,8 @@ import { TRPCError } from "@trpc/server";
 import type { UIMessage } from "ai";
 import { z } from "zod";
 import { BILLING_ERRORS } from "@/lib/billing";
-import { getEntitlement } from "@/server/billing";
+import { getEntitlement, reportsLeft } from "@/server/billing";
+import { assertFreeAccount } from "@/server/free-account";
 import { comparisonStore } from "@/server/comparison-store";
 import { createTRPCRouter, protectedProcedure } from "../init";
 import { createReportInput, startReport } from "./report";
@@ -95,10 +96,10 @@ export const comparisonRouter = createTRPCRouter({
       // comparison never stops half made.
       const needed = reusable.filter((r) => !r).length;
       if (needed > 0) {
-        // Plan or Basic allowance left.
+        // Basic's free analyses left (null: a plan, unlimited).
         const entitlement = await getEntitlement(ctx.userId);
-        const available = Math.max(0, entitlement.reportsLimit - entitlement.reportsUsed);
-        if (available < needed) {
+        const available = reportsLeft(entitlement);
+        if (available !== null && available < needed) {
           throw new TRPCError({
             code: "FORBIDDEN",
             // Nothing left at all reads like any refused report.
@@ -108,6 +109,8 @@ export const comparisonRouter = createTRPCRouter({
                 : BILLING_ERRORS.compareLimit,
           });
         }
+        // The inbox's free analyses too (verified, real, not used elsewhere).
+        if (!entitlement.subscribed) await assertFreeAccount(ctx.userId, needed);
       }
 
       // One after the other: each reads the allowance the last one used.

@@ -6,6 +6,7 @@ import {
   shareSettingsSchema,
 } from "@/lib/report-share";
 import { brandingFor } from "@/server/branding";
+import { hasSellerTools } from "@/server/entitlements";
 import { reportStore } from "@/server/report-store";
 import { getShare, saveShare, stopSharing } from "@/server/report-share";
 import { createTRPCRouter, protectedProcedure } from "../init";
@@ -47,11 +48,21 @@ export const shareRouter = createTRPCRouter({
     return branding.kind === "agent";
   }),
 
-  /** Creates the link, or changes who can open it (the link stays the same). */
+  /**
+   * Creates the link, or changes who can open it (the link stays the same).
+   * Share links are Pro; links made before (or before a downgrade) keep
+   * working, and anyone can still stop one.
+   */
   save: protectedProcedure
     .input(reportInput.extend(shareSettingsSchema.shape))
     .mutation(async ({ ctx, input }) => {
       await ownReport(input.reportId, ctx.userId);
+      if (!(await hasSellerTools(ctx.userId))) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Share links are part of Pro.",
+        });
+      }
       if (input.access === "restricted" && input.emails.length === 0) {
         throw new TRPCError({
           code: "BAD_REQUEST",

@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
-import { chatFeature, formatCad } from "@/lib/billing";
+import { chatFeature, formatCad, reportsFeature } from "@/lib/billing";
 import { type BillingStatus, PlansDialog } from "./plans-dialog";
 import { useRetained } from "@/hooks/use-presence-open";
 
@@ -43,13 +43,11 @@ export function takePendingAddress(): string | null {
   }
 }
 
-const dateFormat = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium" });
-
 /**
- * Shown when the agent submits an address but the allowance is used up:
- * Basic's free report (choose a plan), or this month's plan reports (Starter
- * can upgrade to Pro; otherwise they come back on the reset date). Every
- * payment goes through Stripe; nothing is charged from this dialog.
+ * Shown when someone on Basic submits an address with both free analyses
+ * used: choose a plan (Starter and Pro are unlimited, so subscribers never
+ * see this). Every payment goes through Stripe; nothing is charged from
+ * this dialog.
  */
 export function ReportGateDialog({
   gate,
@@ -69,99 +67,51 @@ export function ReportGateDialog({
   const isOpen = gate !== null;
 
   if (!status || !shown) return null;
-  const basic = !status.subscribed;
+  const starter = status.plans.find((p) => p.id === "starter");
+  const cheapest = Math.min(...status.plans.map((p) => p.monthly));
 
-  const resets = status.reportsResetAt
-    ? dateFormat.format(new Date(status.reportsResetAt))
-    : null;
-  const pro = status.plans.find((p) => p.id === "pro");
-
-  if (basic) {
-    const cheapest = Math.min(...status.plans.map((p) => p.monthly));
-    return (
-      <>
-        <AlertDialog
-          open={isOpen && !plansOpen}
-          onOpenChange={(open) => !open && onClose()}
-        >
-          <AlertDialogContent className="sm:max-w-lg">
-            <AlertDialogHeader>
-              <AlertDialogMedia className="text-amber-600">
-                <GaugeIcon />
-              </AlertDialogMedia>
-              <AlertDialogTitle>
-                You&apos;ve used your free analysis
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                Basic includes {status.reportsLimit} free analysis to try things
-                out. To run this one, choose a plan: from {formatCad(cheapest)}{" "}
-                a month, plus sales tax.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <p className="text-sm text-foreground/65">
-              {status.plans
-                .map(
-                  (p) =>
-                    `${p.name}: ${p.reports} analyses a month and ${chatFeature(p.chat).replace(/^U/, "u")}`,
-                )
-                .join(". ")}
-              . Cancel anytime. Your address is kept, so you can create the
-              analysis as soon as you&apos;re back.
-            </p>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Not now</AlertDialogCancel>
-              <Button onClick={() => setPlansOpen(true)}>Choose a plan</Button>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-        <PlansDialog
-          open={plansOpen}
-          onOpenChange={(open) => {
-            setPlansOpen(open);
-            if (!open) onClose();
-          }}
-          status={status}
-          onLeave={keepAddress}
-        />
-      </>
-    );
-  }
-
-  const upgrade = status.plan === "starter" ? pro : undefined;
-  const annual = status.interval === "annual";
   return (
-    <AlertDialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <AlertDialogContent className="sm:max-w-lg">
-        <AlertDialogHeader>
-          <AlertDialogMedia className="text-amber-600">
-            <GaugeIcon />
-          </AlertDialogMedia>
-          <AlertDialogTitle>
-            You&apos;ve used your {status.reportsLimit} {status.planName}{" "}
-            analyses this month
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {resets
-              ? `Your analyses reset on ${resets}.`
-              : "Your analyses reset at the start of your next billing month."}
-            {upgrade &&
-              ` Need this one now? Pro has ${upgrade.reports} analyses a month for ${formatCad(
-                annual ? upgrade.annual : upgrade.monthly,
-              )} / ${annual ? "year" : "month"}. You pay only the prorated difference for the rest of this billing period, and the higher allowance applies straight away.`}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{upgrade ? "Not now" : "OK"}</AlertDialogCancel>
-          {upgrade && (
-            <Button
-              nativeButton={false}
-              render={<a href="/billing/portal" onClick={keepAddress} />}
-            >
-              Upgrade to Pro
-            </Button>
-          )}
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <>
+      <AlertDialog
+        open={isOpen && !plansOpen}
+        onOpenChange={(open) => !open && onClose()}
+      >
+        <AlertDialogContent className="sm:max-w-lg">
+          <AlertDialogHeader>
+            <AlertDialogMedia className="text-amber-600">
+              <GaugeIcon />
+            </AlertDialogMedia>
+            <AlertDialogTitle>You&apos;ve used your free analyses</AlertDialogTitle>
+            <AlertDialogDescription>
+              Basic includes {status.reportsLimit ?? 0} free analyses to try
+              things out. For unlimited analyses and AI chat, choose a plan:
+              from {formatCad(cheapest)} a month, plus sales tax.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <p className="text-sm text-foreground/65">
+            {starter
+              ? `${starter.name} is made for house hunting: ${reportsFeature(starter.reports).toLowerCase()} (${starter.newAreas} new neighbourhoods every 30 days; homes near a recent analysis are free), ${chatFeature(starter.chat).toLowerCase()} and every analysis tab. `
+              : ""}
+            Pro adds the marketing kit, playbook, map video, share links and
+            leads for selling. Cancel anytime. Your address is kept, so you
+            can create the analysis as soon as you&apos;re back.
+          </p>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Not now</AlertDialogCancel>
+            <Button onClick={() => setPlansOpen(true)}>Choose a plan</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <PlansDialog
+        open={plansOpen}
+        onOpenChange={(open) => {
+          setPlansOpen(open);
+          if (!open) onClose();
+        }}
+        status={status}
+        onLeave={keepAddress}
+        initialPlan="starter"
+      />
+    </>
   );
 }

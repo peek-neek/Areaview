@@ -1,6 +1,16 @@
 "use client";
 
+import { SparklesIcon } from "lucide-react";
 import { useTravelMode } from "@/components/globals/travel-mode";
+import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import {
   campaignSchema,
   JOB_KINDS,
@@ -12,7 +22,8 @@ import { MarketingTab } from "./marketing-tab";
 import type { ReportSectionsData } from "./overview-tab";
 import { PlaybookTab } from "./playbook-tab";
 import type { ReportData } from "./report-format";
-import { getCopySection } from "./report-hooks";
+import { getCopySection, getJob } from "./report-hooks";
+import { useReportAccess } from "./report-access";
 import { MarketingSkeleton, PlaybookSkeleton } from "./report-skeletons";
 import { SectionGate } from "./section-gate";
 
@@ -24,6 +35,48 @@ type CopyPanelProps = {
   /** Writes the campaign and showing kit (re-runs the AI copy step). */
   onGenerate: () => void;
 };
+
+/**
+ * The copy step finished without the marketing kit: the analysis was made
+ * before its owner was on Pro (only the neighbourhood story is written
+ * then). One click writes the kit and playbook now.
+ */
+function needsSellerCopy(report: ReportData, hasMarketing: boolean) {
+  return !hasMarketing && getJob(report, JOB_KINDS.ai)?.status === "completed";
+}
+
+function WriteSellerCopy({
+  what,
+  regenerating,
+  onGenerate,
+}: {
+  what: string;
+  regenerating: boolean;
+  onGenerate: () => void;
+}) {
+  const { readOnly } = useReportAccess();
+  if (readOnly) return null;
+  return (
+    <Empty className="border bg-card">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <SparklesIcon />
+        </EmptyMedia>
+        <EmptyTitle>Write the {what} for this home</EmptyTitle>
+        <EmptyDescription>
+          This analysis was made before you were on Pro. It takes about a
+          minute, from the analysis you already have.
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button size="sm" disabled={regenerating} onClick={onGenerate}>
+          <SparklesIcon data-icon="inline-start" />
+          Write it now
+        </Button>
+      </EmptyContent>
+    </Empty>
+  );
+}
 
 /** The Marketing tab for one report: listing copy, social and campaign. */
 export function MarketingPanel({
@@ -45,6 +98,11 @@ export function MarketingPanel({
     campaignSchema,
     travel.mode,
   );
+  if (needsSellerCopy(report, marketing != null) && !regenerating) {
+    return (
+      <WriteSellerCopy what="marketing kit" regenerating={regenerating} onGenerate={onGenerate} />
+    );
+  }
   return (
     <SectionGate
       report={report}
@@ -95,6 +153,11 @@ export function PlaybookPanel({
     showingSchema,
     travel.mode,
   );
+  if (needsSellerCopy(report, marketing != null) && !regenerating) {
+    return (
+      <WriteSellerCopy what="showing playbook" regenerating={regenerating} onGenerate={onGenerate} />
+    );
+  }
   return (
     <SectionGate
       report={report}

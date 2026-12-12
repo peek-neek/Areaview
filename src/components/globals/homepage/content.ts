@@ -1,4 +1,5 @@
-import { BASIC_LIMITS, PLAN_LIMITS } from "@/lib/plan-limits";
+import { formatCad } from "@/lib/billing";
+import { BASIC_LIMITS, NEIGHBOURHOOD_METERS, PLAN_LIMITS } from "@/lib/plan-limits";
 
 export const site = {
   name: "Areaview",
@@ -34,7 +35,7 @@ export const legal = {
   province: "Ontario",
   contactEmail: "neeraj.webdev26@gmail.com",
   /** Shown as "Last updated"; change it whenever either page changes. */
-  updated: "November 28, 2026",
+  updated: "December 12, 2026",
 };
 
 export const legalLinks = [
@@ -44,15 +45,16 @@ export const legalLinks = [
 
 /**
  * Plans on the pricing table (C$, before tax); also the homepage's JSON-LD
- * offers. Monthly = reports × C$21.99 (Pro adds C$5); annual = 10 × monthly
- * (2 months free). Must match the Stripe prices; allowances come from
- * lib/plan-limits, which the server enforces.
+ * offers. Basic is for everyone, Starter for buyers, Pro for sellers and
+ * their agents. Annual = 10 × monthly (2 months free). Must match the Stripe
+ * prices (scripts/stripe-reprice.mts creates them from these figures);
+ * allowances come from lib/plan-limits, which the server enforces.
  */
 export const pricingPlans = [
   {
     id: "basic",
     name: "Basic",
-    for: "Try it on one of your listings, free.",
+    for: "Try it on two homes and compare them, free.",
     monthly: 0,
     annual: 0,
     ...BASIC_LIMITS,
@@ -61,22 +63,27 @@ export const pricingPlans = [
   {
     id: "starter",
     name: "Starter",
-    for: "For agents with a listing or buyer most months.",
-    monthly: 109.95,
-    annual: 1099.5,
+    for: "For buyers: analyse every home on your list.",
+    monthly: 29,
+    annual: 290,
     ...PLAN_LIMITS.starter,
     highlight: false,
   },
   {
     id: "pro",
     name: "Pro",
-    for: "For active agents who want verified leads from every analysis they share.",
-    monthly: 224.9,
-    annual: 2249,
+    for: "For sellers and agents: market the home and collect verified leads.",
+    monthly: 79,
+    annual: 790,
     ...PLAN_LIMITS.pro,
     highlight: true,
   },
 ] as const;
+
+const [, STARTER, PRO] = pricingPlans;
+
+/** Under the address box on landing pages. */
+export const PRICING_TAGLINE = `${BASIC_LIMITS.reports} free analyses · No card needed · From ${formatCad(STARTER.monthly)} a month`;
 
 export const exampleAddresses = [
   "100 Queen St W, Toronto, ON",
@@ -87,7 +94,7 @@ export const exampleAddresses = [
 
 /** Every source the reports actually read from. */
 export const dataSources = [
-  "Google Maps Platform (Places, Routes, Street View, Air Quality)",
+  "Google Maps Platform (Places, Routes, Static Maps, Air Quality)",
   "Statistics Canada (2021 Census, crime severity, school list)",
   "Toronto Police Service open data",
   "Land Information Ontario (road and rail networks)",
@@ -119,10 +126,10 @@ export const reportSections: ReportSection[] = [
     id: "cover",
     title: "Cover page",
     summary:
-      "A branded first page with the property photo and your contact details.",
+      "A branded first page with a map of the home and your contact details.",
     items: [
       {
-        label: "Satellite photo, address and analysis date",
+        label: "Map of the home, address and analysis date",
         source: "Google",
         available: true,
       },
@@ -188,7 +195,7 @@ export const reportSections: ReportSection[] = [
   {
     id: "maps",
     title: "Maps and visuals",
-    summary: "Location and satellite imagery in one place.",
+    summary: "Every part of the analysis on a map.",
     items: [
       {
         label: "Location map with nearby places pinned",
@@ -196,7 +203,7 @@ export const reportSections: ReportSection[] = [
         available: true,
       },
       {
-        label: "Satellite images at four zoom levels",
+        label: "Interactive maps of amenities, transit and schools",
         source: "Google",
         available: true,
       },
@@ -354,7 +361,7 @@ export const reportSections: ReportSection[] = [
 export const faqs = [
   {
     q: "What exactly do I get for each address?",
-    a: `A full location analysis (amenities timed on foot and by car, commute and transit, nearby schools (with EQAO results in Ontario), crime, flood, noise and air quality, housing mix and planned development), a sell / rent / buy score, ready-to-post marketing copy, a showing playbook, 13 calculators, a downloadable PDF, a 30-second map video for Reels, TikTok and Stories, a view-only link to share with clients, and an AI chat that can answer anything the analysis doesn't cover. You can also put any two analyses side by side to compare them. On Pro, every shared analysis also collects verified leads.`,
+    a: `A full location analysis (amenities timed on foot and by car, commute and transit, nearby schools (with EQAO results in Ontario), crime, flood, noise and air quality, housing mix and planned development), a sell / rent / buy score, ready-to-post marketing copy, a showing playbook, 13 calculators, a downloadable PDF, a 30-second map video for Reels, TikTok and Stories, and an AI chat that can answer anything the analysis doesn't cover. You can also put any two analyses side by side to compare them. On Pro, you also get a view-only link to share with clients, and every shared analysis collects verified leads.`,
   },
   {
     q: "What is a neighbourhood analysis for real estate agents?",
@@ -402,7 +409,7 @@ export const faqs = [
   },
   {
     q: "Where does the data come from?",
-    a: "Google Maps Platform (Places, Routes, Street View and Air Quality), Statistics Canada (the 2021 Census, crime severity for every police service, and schools outside Ontario), Toronto Police Service, Land Information Ontario, Transport Canada, Ontario Builds, Alberta and BC major projects, Infrastructure Canada, conservation authority flood mapping, Ontario school data with EQAO results, and municipal open data.",
+    a: "Google Maps Platform (Places, Routes, Static Maps and Air Quality), Statistics Canada (the 2021 Census, crime severity for every police service, and schools outside Ontario), Toronto Police Service, Land Information Ontario, Transport Canada, Ontario Builds, Alberta and BC major projects, Infrastructure Canada, conservation authority flood mapping, Ontario school data with EQAO results, and municipal open data.",
   },
   {
     q: "Is the marketing copy safe to post?",
@@ -422,7 +429,7 @@ export const faqs = [
   },
   {
     q: "Can I try it for free?",
-    a: "Yes. Every account starts on Basic: one full analysis with AI chat, free, no card needed. Every analysis runs fresh lookups against live map, routing and AI services, so after that plans start at C$109.95 a month for 5 analyses, plus tax. Pro adds unlimited AI chat and rewrites. Cancel anytime. Prices may increase in the future; we'll tell you at least 30 days before a new price applies to your plan.",
+    a: `Yes. Every account starts on Basic: ${BASIC_LIMITS.reports} full analyses with AI chat, free, no card needed, so you can compare two homes. After that, Starter (${formatCad(STARTER.monthly)} a month, plus tax) gives buyers unlimited analyses and AI chat across every tab, with ${STARTER.newAreasPer30Days} new neighbourhoods every 30 days; a home within ${NEIGHBOURHOOD_METERS} m of any recent analysis shares its map data and doesn't count. Pro (${formatCad(PRO.monthly)} a month) is for selling: ${PRO.newAreasPer30Days} new neighbourhoods, plus the marketing kit, showing playbook, map video, share links and verified leads. Cancel anytime. Prices may increase in the future; we'll tell you at least 30 days before a new price applies to your plan.`,
   },
   {
     q: "Are the figures guaranteed?",

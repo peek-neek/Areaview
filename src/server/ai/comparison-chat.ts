@@ -63,7 +63,7 @@ function propertyTools(report: ReportWithDetails): Record<string, Tool> {
   const lat = report.property?.latitude;
   const lng = report.property?.longitude;
   return {
-    ...(lat != null && lng != null ? chatTools({ lat, lng }) : {}),
+    ...(lat != null && lng != null ? chatTools({ lat, lng }, report.userId) : {}),
     ...calculatorTools(financeContext(report)),
   };
 }

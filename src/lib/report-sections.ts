@@ -402,6 +402,59 @@ export const amenityCategoryIds = AMENITY_CATEGORIES.map((c) => c.id) as [
   ...AmenityCategoryId[],
 ];
 
+/**
+ * Categories looked up only when someone opens them (each is a paid Google
+ * search, and most analyses never open these). The rest, the core, are
+ * found when the analysis is built; scores, counts and the AI story use
+ * the core only, so every report is measured the same way.
+ */
+export const ON_DEMAND_AMENITY_IDS: ReadonlySet<AmenityCategoryId> = new Set([
+  "activities",
+  "bakeries",
+  "carRepair",
+  "cinemas",
+  "departmentStores",
+  "gas",
+  "governmentServices",
+  "homeImprovement",
+  "laundromats",
+  "liquor",
+  "recreation",
+  "spas",
+  "trails",
+  "universities",
+  "vets",
+]);
+
+export const CORE_AMENITY_CATEGORIES = AMENITY_CATEGORIES.filter(
+  (c) => !ON_DEMAND_AMENITY_IDS.has(c.id),
+);
+
+/**
+ * Core categories found from OpenStreetMap (free) instead of Google: the
+ * tags that mark them. If OpenStreetMap can't be reached, Google is used.
+ */
+export const OSM_AMENITY_TAGS: Partial<
+  Record<AmenityCategoryId, readonly { key: string; value: string }[]>
+> = {
+  parks: [{ key: "leisure", value: "park" }],
+  playgrounds: [{ key: "leisure", value: "playground" }],
+  dogParks: [{ key: "leisure", value: "dog_park" }],
+  libraries: [{ key: "amenity", value: "library" }],
+  fireStations: [{ key: "amenity", value: "fire_station" }],
+  postOffices: [{ key: "amenity", value: "post_office" }],
+  worship: [{ key: "amenity", value: "place_of_worship" }],
+  evCharging: [{ key: "amenity", value: "charging_station" }],
+};
+
+/**
+ * Whether `id` has been looked up for this analysis. Every looked-up
+ * category is stored, even when nothing was found, so a missing key means
+ * "not looked up yet" (an on-demand category), never "none nearby".
+ */
+export const isAmenityLoaded = (amenities: AmenitiesData, id: AmenityCategoryId) =>
+  id in amenities.categories;
+
 export type AmenityTextQuery = {
   query: string;
   /** Only places of this Google type (Text Search's includedType). */
@@ -460,6 +513,7 @@ const placePhotoSchema = z.object({
 });
 
 export const nearbyPlaceSchema = z.object({
+  /** Google place id, or "osm:node/123" for OpenStreetMap places. */
   id: z.string(),
   name: z.string(),
   lat: z.number(),
@@ -475,6 +529,9 @@ export const nearbyPlaceSchema = z.object({
   driveMinutes: z.number().nullable().optional(),
   driveEstimated: z.boolean().nullable().optional(),
 
+  /** "osm" for places from OpenStreetMap (credit shown); else Google. */
+  source: z.enum(["google", "osm"]).optional(),
+
   /** First Google Places photo; older reports don't have one. */
   photo: placePhotoSchema.nullable().optional(),
   /** Up to 4 photos (the first is `photo`); older reports have only `photo`. */
@@ -482,9 +539,23 @@ export const nearbyPlaceSchema = z.object({
 });
 export type NearbyPlace = z.infer<typeof nearbyPlaceSchema>;
 
+/**
+ * Set when a section was built from a recent analysis of a home nearby (same
+ * neighbourhood) instead of its own map lookups: places and stops are that
+ * analysis's, re-measured from this home, with estimated times.
+ */
+export const sharedFromSchema = z.object({
+  /** How far the other home is. */
+  distanceMeters: z.number(),
+  /** Its address, only when it's the same user's analysis. */
+  address: z.string().nullable(),
+});
+export type SharedFrom = z.infer<typeof sharedFromSchema>;
+
 export const amenitiesSchema = z.object({
   categories: z.record(z.string(), z.array(nearbyPlaceSchema)),
   fetchedAt: z.string(),
+  sharedFrom: sharedFromSchema.optional(),
 });
 export type AmenitiesData = z.infer<typeof amenitiesSchema>;
 
@@ -535,6 +606,7 @@ export const commuteSchema = z.object({
   departureLabel: z.string(),
   routesAvailable: z.boolean(),
   fetchedAt: z.string(),
+  sharedFrom: sharedFromSchema.optional(),
 });
 export type CommuteData = z.infer<typeof commuteSchema>;
 
@@ -648,6 +720,7 @@ export const schoolsSchema = z.object({
   provincialAverage: eqaoSchema,
   dataYear: z.string(),
   fetchedAt: z.string(),
+  sharedFrom: sharedFromSchema.optional(),
 });
 export type SchoolsData = z.infer<typeof schoolsSchema>;
 

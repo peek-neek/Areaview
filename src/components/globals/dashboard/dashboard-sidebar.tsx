@@ -123,7 +123,7 @@ type HistoryItem = {
   property: {
     formattedAddress: string | null;
     city: string | null;
-    /** For the satellite thumbnail. */
+    /** The home's location. */
     latitude?: number | null;
     longitude?: number | null;
     updatedAt?: Date | string;

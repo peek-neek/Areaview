@@ -331,6 +331,20 @@ export const reportStore = {
     });
   },
 
+  /**
+   * Sets one amenity category inside the stored amenities section, in one
+   * statement, so two categories loaded at once can't overwrite each other.
+   * Returns false when the report has no amenities section yet.
+   */
+  async setAmenityCategory(reportId: string, categoryId: string, places: Prisma.InputJsonValue) {
+    const updated = await db.$executeRaw`
+      UPDATE "ReportSection"
+      SET "data" = jsonb_set("data", ARRAY['categories', ${categoryId}]::text[], ${JSON.stringify(places)}::jsonb, true),
+          "updatedAt" = NOW()
+      WHERE "reportId" = ${reportId} AND "key" = 'amenities'`;
+    return updated > 0;
+  },
+
   /** The stored identity (address, coordinates and where each came from). */
   async getIdentity(reportId: string) {
     return db.propertyIdentity.findUnique({ where: { reportId } });

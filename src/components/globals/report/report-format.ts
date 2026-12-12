@@ -95,7 +95,8 @@ export function googleMapsUrl({
     "query",
     [name, address].filter(Boolean).join(", ") || `${lat},${lng}`,
   );
-  if (placeId) url.searchParams.set("query_place_id", placeId);
+  // Only Google place ids: OpenStreetMap places ("osm:…") search by name.
+  if (placeId && !placeId.startsWith("osm:")) url.searchParams.set("query_place_id", placeId);
   return url.toString();
 }
 

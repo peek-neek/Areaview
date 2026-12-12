@@ -28,7 +28,7 @@ const providers = [
   ["Vercel", "Hosting, file storage (logos, videos, voiceovers), privacy-friendly analytics", "United States"],
   ["Database host (PostgreSQL)", "Storing your account data, reports and settings", "United States"],
   ["Trigger.dev", "Running report steps, videos and AI chat in the background", "United States"],
-  ["Google Maps Platform", "Address search, maps, places, routes, Street View, air quality", "United States"],
+  ["Google Maps Platform", "Address search, maps, places, routes, air quality", "United States"],
   ["Anthropic, OpenAI and Google (Gemini)", "Writing report text, listing copy, chat answers and video voiceovers", "United States"],
   ["Resend", "Sending emails: help requests, verification codes and report links", "United States"],
   ["Twilio", "Sending verification codes by text message", "United States"],
@@ -209,7 +209,7 @@ const sections: LegalSection[] = [
           government authorities may be able to access it under local law.
         </p>
         <p>
-          Maps, places and Street View come from Google Maps Platform. Your use of those
+          Maps, places and routes come from Google Maps Platform. Your use of those
           features is also subject to Google’s{" "}
           <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
             Privacy Policy

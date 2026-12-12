@@ -12,7 +12,8 @@ import {
   DialogMedia,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { PRICE_CHANGE_NOTE } from "@/lib/billing";
+import { NEIGHBOURHOOD_NOTE, PRICE_CHANGE_NOTE } from "@/lib/billing";
+import { PLAN_LIMITS } from "@/lib/plan-limits";
 import { useTRPC } from "@/trpc/client";
 import type { AppRouter } from "@/trpc/routers/_app";
 import { PlanPicker } from "./plan-picker";
@@ -40,11 +41,14 @@ export function PlansDialog({
   onOpenChange,
   status,
   onLeave,
+  initialPlan,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   status: BillingStatus | undefined;
   onLeave?: () => void;
+  /** Preselected plan (e.g. Pro from a Pro-only tab). */
+  initialPlan?: "starter" | "pro";
 }) {
   if (!status) return null;
   return (
@@ -54,21 +58,27 @@ export function PlansDialog({
           <DialogMedia>
             <SparklesIcon />
           </DialogMedia>
-          <DialogTitle className="text-lg">Choose a plan for more analyses</DialogTitle>
+          <DialogTitle className="text-lg">Choose a plan</DialogTitle>
           <DialogDescription>
-            Basic gives every account one free analysis to try. Plans add
-            monthly analyses and AI chat. Pay securely with Stripe; change
-            plans or cancel anytime.
+            Starter is for buyers: unlimited analyses and AI chat across every
+            analysis tab, with {PLAN_LIMITS.starter.newAreasPer30Days} new
+            neighbourhoods every 30 days. Pro is for sellers and their agents:
+            everything in Starter with {PLAN_LIMITS.pro.newAreasPer30Days} new
+            neighbourhoods, plus the marketing kit, playbook, map video, share
+            links and leads. {NEIGHBOURHOOD_NOTE} Pay securely with Stripe;
+            change plans or cancel anytime.
           </DialogDescription>
         </DialogHeader>
         <div onClickCapture={onLeave}>
           <PlanPicker
+            initialPlan={initialPlan}
             plans={status.plans.map((p) => ({
               id: p.id,
               name: p.name,
               reports: p.reports,
               chat: p.chat,
-              rewritesPerReport: p.rewritesPerReport,
+              sellerTools: p.sellerTools,
+              newAreas: p.newAreas,
               prices: { monthly: p.monthly, annual: p.annual },
             }))}
           />

@@ -28,7 +28,15 @@ import {
 } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { pricingPlans as PLANS } from "@/components/globals/homepage/content";
-import { chatFeature, formatCad, PRICE_CHANGE_NOTE } from "@/lib/billing";
+import {
+  chatFeature,
+  formatCad,
+  NEIGHBOURHOOD_NOTE,
+  newAreasFeature,
+  PRICE_CHANGE_NOTE,
+  reportsFeature,
+  SELLER_TOOLS_FEATURE,
+} from "@/lib/billing";
 import { IconTile } from "@/components/globals/report/icon-tile";
 import { AMENITY_CATEGORIES } from "@/lib/report-sections";
 import { SECTION_ACCENT } from "@/components/globals/report/section-theme";
@@ -42,32 +50,33 @@ type Cell = boolean | string;
 
 const chatCell = (perWindow: number | null) =>
   perWindow === null ? "Unlimited" : `${perWindow} every 4 hours`;
-const rewriteCell = (perReport: number | null) =>
-  perReport === null ? "Unlimited" : `${perReport} per analysis`;
+const reportsCell = (reports: number | null, free = false) =>
+  reports === null ? "Unlimited" : `${reports}${free ? " free" : ""}`;
 /** Rows: label, then Basic, Starter, Pro. */
 const FEATURES: { group: string; rows: [string, Cell, Cell, Cell][] }[] = [
   {
     group: "Analyses and chat",
     rows: [
       [
-        "New analyses",
-        `${PLANS[0].reports} free`,
-        `${PLANS[1].reports} a month`,
-        `${PLANS[2].reports} a month`,
+        "Property analyses",
+        reportsCell(PLANS[0].reports, true),
+        reportsCell(PLANS[1].reports),
+        reportsCell(PLANS[2].reports),
+      ],
+      [
+        "New neighbourhoods every 30 days",
+        `Any ${PLANS[0].reports}`,
+        String(PLANS[1].newAreasPer30Days),
+        String(PLANS[2].newAreasPer30Days),
       ],
       ["AI chat messages", chatCell(PLANS[0].chat), chatCell(PLANS[1].chat), chatCell(PLANS[2].chat)],
-      [
-        "Rewrites and translations",
-        rewriteCell(PLANS[0].rewritesPerReport),
-        rewriteCell(PLANS[1].rewritesPerReport),
-        rewriteCell(PLANS[2].rewritesPerReport),
-      ],
+      ["Compare two homes side by side", true, true, true],
     ],
   },
   {
     group: "The analysis",
     rows: [
-      ["Satellite views of the property and property details", true, true, true],
+      ["Property details, with the home on a map", true, true, true],
       ["Sell / rent / buy score, with the price point", true, true, true],
       [
         `${AMENITY_CATEGORIES.length} amenity categories, timed on foot and by car`,
@@ -89,23 +98,23 @@ const FEATURES: { group: string; rows: [string, Cell, Cell, Cell][] }[] = [
   {
     group: "Marketing",
     rows: [
-      ["MLS descriptions in 4 tones, social posts and email", true, true, true],
+      ["MLS descriptions in 4 tones, social posts and email", false, false, true],
       [
         "5-stage listing campaign, Reel script, carousel and ads",
-        true,
-        true,
+        false,
+        false,
         true,
       ],
-      ["Showing playbook, buyer answers and checklists", true, true, true],
-      ["Rewrite or translate any block in one click", true, true, true],
+      ["Showing playbook, buyer answers and checklists", false, false, true],
+      ["Rewrite or translate any block in one click", false, false, true],
+      ["30-second map video with voiceover and captions", false, false, true],
     ],
   },
   {
     group: "Sharing and leads",
     rows: [
-      ["View-only share links, open or invite-only", true, true, true],
-      ["Your listing page linked from the shared analysis", true, true, true],
-      ["Dashboard with your analyses and shares over time", true, true, true],
+      ["View-only share links, open or invite-only", false, false, true],
+      ["Your listing page linked from the shared analysis", false, false, true],
       [
         "Lead capture: visitors verify by email or text to unlock the full analysis",
         false,
@@ -127,12 +136,17 @@ const FEATURES: { group: string; rows: [string, Cell, Cell, Cell][] }[] = [
       ],
       ["Saved calculator figures in the PDF and chat", true, true, true],
       ["PDF download with clickable contents", true, true, true],
-      ["30-second map video with voiceover and captions", true, true, true],
-      ["Compare two homes side by side", true, true, true],
+      ["Dashboard with your analyses over time", true, true, true],
       ["Support", "Email", "Email", "Priority"],
     ],
   },
 ];
+
+/** The badge on each paid plan: who it's for. */
+const AUDIENCE: Partial<Record<(typeof PLANS)[number]["id"], string>> = {
+  starter: "For buyers",
+  pro: "For sellers",
+};
 
 const GROUP_ICONS: Record<string, LucideIcon> = {
   "Analyses and chat": MessageSquareTextIcon,
@@ -179,8 +193,8 @@ export function Pricing() {
             icon={WalletCardsIcon}
             accent={SECTION_ACCENT.overview}
             eyebrow="Pricing"
-            title="Less than the cost of one listing photo shoot."
-            lede="Start free with one full analysis, no card needed. Each plan gives you a month of analyses in one simple price. Pro adds unlimited AI chat and rewrites and turns every shared analysis into a source of verified leads. Your first payment is 20% off, applied automatically at checkout. Prices in Canadian dollars, plus applicable sales tax. Cancel anytime."
+            title="Analyse every home on your list."
+            lede={`Start free with two full analyses, enough to compare two homes, no card needed. Starter is for buyers: unlimited analyses and AI chat across every tab, with ${PLANS[1].newAreasPer30Days} new neighbourhoods every 30 days (homes near any recent analysis are free). Pro is for selling: ${PLANS[2].newAreasPer30Days} new neighbourhoods, plus the marketing kit, playbook, map video, share links and verified leads. Your first payment is 20% off, applied automatically at checkout. Prices in Canadian dollars, plus applicable sales tax. Cancel anytime.`}
           />
           <ToggleGroup
             aria-label="Billing period"
@@ -239,10 +253,10 @@ export function Pricing() {
             >
               <div className="flex flex-wrap items-center gap-3">
                 <h3 className="text-xl font-semibold">{p.name}</h3>
-                {p.highlight && (
-                  <Badge className="gap-1">
-                    <SparklesIcon data-icon="inline-start" />
-                    Most agents choose this
+                {AUDIENCE[p.id] && (
+                  <Badge variant={p.highlight ? "default" : "secondary"} className="gap-1">
+                    {p.highlight && <SparklesIcon data-icon="inline-start" />}
+                    {AUDIENCE[p.id]}
                   </Badge>
                 )}
               </div>
@@ -265,8 +279,10 @@ export function Pricing() {
               </p>
               <p className="mt-2 mb-8 text-sm text-foreground/55">
                 {p.id === "basic"
-                  ? `${p.reports} full analysis with AI chat · no card needed`
-                  : `${p.reports} new analyses a month · ${chatFeature(p.chat)}`}
+                  ? `${reportsFeature(p.reports, true)} with AI chat · no card needed`
+                  : p.sellerTools
+                    ? `Everything in Starter · ${newAreasFeature(p.newAreasPer30Days)} · ${SELLER_TOOLS_FEATURE.toLowerCase()}`
+                    : `${reportsFeature(p.reports)} · ${newAreasFeature(p.newAreasPer30Days)} · ${chatFeature(p.chat).toLowerCase()}`}
               </p>
               <Button
                 nativeButton={false}
@@ -290,7 +306,9 @@ export function Pricing() {
             </motion.div>
           ))}
         </div>
-        <p className="mt-4 text-sm text-foreground/55">{PRICE_CHANGE_NOTE}</p>
+        <p className="mt-4 text-sm text-foreground/55">
+          {NEIGHBOURHOOD_NOTE} {PRICE_CHANGE_NOTE}
+        </p>
 
         {/* Everything each plan includes */}
         <div className={cn(WIDGET, "mt-4 overflow-x-auto px-2 pb-2 sm:px-4")}>

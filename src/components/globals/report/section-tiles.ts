@@ -10,7 +10,7 @@ import {
   UsersIcon,
 } from "lucide-react";
 import {
-  AMENITY_CATEGORIES,
+  CORE_AMENITY_CATEGORIES,
   JOB_KINDS,
   type JobKind,
   type SafetyData,
@@ -114,7 +114,7 @@ export function sectionTiles(
   const fastest = (places: TravelTimes[]) =>
     places.length ? Math.min(...places.map(mins)) : null;
   const amenityTimes = amenities
-    ? AMENITY_CATEGORIES.map((c) =>
+    ? CORE_AMENITY_CATEGORIES.map((c) =>
         fastest(amenities.categories[c.id] ?? []),
       ).filter((m): m is number => m != null)
     : [];
@@ -145,7 +145,7 @@ export function sectionTiles(
       job: JOB_KINDS.amenities,
       score: amenitiesScore(amenities, mode),
       caption: amenityTimes.length
-        ? `avg ${average(amenityTimes)} ${unit} · ${amenityTimes.filter((m) => m <= 15).length} of ${AMENITY_CATEGORIES.length} within 15`
+        ? `avg ${average(amenityTimes)} ${unit} · ${amenityTimes.filter((m) => m <= 15).length} of ${CORE_AMENITY_CATEGORIES.length} within 15`
         : "Nothing found nearby",
       empty: "No amenity data",
     },

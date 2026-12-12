@@ -4,6 +4,8 @@ import { FadeImg } from "./fade-img";
 import {
   ChevronRightIcon,
   ExternalLinkIcon,
+  PlusIcon,
+  RotateCwIcon,
   LayoutGridIcon,
   MapPinIcon,
   RouteIcon,
@@ -18,6 +20,7 @@ import {
   AMENITY_CATEGORIES,
   type AmenitiesData,
   type AmenityCategoryId,
+  isAmenityLoaded,
   type NearbyPlace,
 } from "@/lib/report-sections";
 import { AMENITY_ICONS } from "./amenity-icons";
@@ -25,11 +28,14 @@ import { ModeSwap, useTravelMode } from "@/components/globals/travel-mode";
 import { TRAVEL_MODES } from "@/lib/travel";
 import { InteractiveMap, type MapPin } from "./interactive-map";
 import { formatDistance, googleMapsUrl } from "./report-format";
+import { SharedFromNotice } from "./shared-from-notice";
 import { WIDGET, WIDGET_SELECTED } from "./widget-styles";
 import { AmenitiesOverview } from "./amenity-visuals";
 import { IconTile } from "./dash-card";
 import { tint } from "./section-theme";
-import { useGooglePhotos } from "./report-access";
+import { useGooglePhotos, useReportAccess } from "./report-access";
+import { useLoadAmenityCategory } from "./report-hooks";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export type AmenityFilter = AmenityCategoryId | "all";
 
@@ -227,7 +233,16 @@ export function AmenitiesTab({
   const mapRef = useRef<HTMLDivElement>(null);
   const travel = useTravelMode();
   const photos = useGooglePhotos();
+  const { readOnly } = useReportAccess();
+  const load = useLoadAmenityCategory(reportId);
   const places = (id: AmenityCategoryId) => amenities.categories[id] ?? [];
+  const loaded = (id: AmenityCategoryId) => isAmenityLoaded(amenities, id);
+  // Share-link viewers see what's been looked up; the owner sees every
+  // category, and opening one that isn't loaded looks it up.
+  const chips = AMENITY_CATEGORIES.filter((c) => !readOnly || loaded(c.id));
+  const fromOsm = Object.values(amenities.categories).some((list) =>
+    list.some((p) => p.source === "osm"),
+  );
   const selected =
     filter === "all" ? null : AMENITY_CATEGORIES.find((c) => c.id === filter)!;
   const estimated = Object.values(amenities.categories).some((list) =>
@@ -279,9 +294,12 @@ export function AmenitiesTab({
     return list.filter((pin) => !seen.has(pin.id) && seen.add(pin.id));
   }, [amenities, filter, reportId, travel, photos]);
 
+  const lookUp = (id: AmenityCategoryId) =>
+    load.mutate({ id: reportId, category: id });
   const choose = (next: AmenityFilter) => {
     setSelectedId(null);
     onFilterChange(next);
+    if (next !== "all" && !loaded(next) && !readOnly && !load.isPending) lookUp(next);
   };
   /** A card was clicked: highlight its pin (scrolling to the map on phones). */
   const selectPlace = (id: string) => {
@@ -292,6 +310,7 @@ export function AmenitiesTab({
   return (
     <div className="space-y-4">
       {/* Every category, with its nearest walking time. */}
+      <SharedFromNotice sharedFrom={amenities.sharedFrom} what="Places" />
       <ToggleGroup
         aria-label="Amenity category"
         value={[filter]}
@@ -308,7 +327,7 @@ export function AmenitiesTab({
           </span>
           All
         </ToggleGroupItem>
-        {AMENITY_CATEGORIES.map((c, i) => {
+        {chips.map((c, i) => {
           const Icon = AMENITY_ICONS[c.id];
           const nearest = places(c.id)[0];
           return (
@@ -331,9 +350,16 @@ export function AmenitiesTab({
               </span>
               <span>{c.label}</span>
               <span className="text-xs text-foreground/50 tabular-nums">
-                <ModeSwap delay={Math.min(i, 20) * 0.012}>
-                  {nearest ? travel.minutes(nearest) : "—"}
-                </ModeSwap>
+                {loaded(c.id) ? (
+                  <ModeSwap delay={Math.min(i, 20) * 0.012}>
+                    {nearest ? travel.minutes(nearest) : "—"}
+                  </ModeSwap>
+                ) : (
+                  <>
+                    <PlusIcon aria-hidden className="size-3" />
+                    <span className="sr-only">(look up)</span>
+                  </>
+                )}
               </span>
             </ToggleGroupItem>
           );
@@ -368,7 +394,15 @@ export function AmenitiesTab({
         </div>
 
         <div className="min-w-0 lg:col-span-7">
-          {selected ? (
+          {selected && !loaded(selected.id) ? (
+            <CategoryLookup
+              label={selected.label}
+              readOnly={readOnly}
+              pending={load.isPending && load.variables?.category === selected.id}
+              failed={load.isError && load.variables?.category === selected.id}
+              onLookUp={() => lookUp(selected.id)}
+            />
+          ) : selected ? (
             places(selected.id).length === 0 ? (
               <p className={cn(WIDGET, "p-6 text-sm text-foreground/60")}>
                 No {selected.label.toLowerCase()} within{" "}
@@ -439,6 +473,69 @@ export function AmenitiesTab({
       <p className={cn("text-xs text-foreground/50", !estimated && "hidden")}>
         ~ {TRAVEL_MODES[travel.mode].label} times are estimated from distance.
       </p>
+      {fromOsm && (
+        <p className="text-xs text-foreground/50">
+          Parks, playgrounds, libraries and other public places: ©{" "}
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-2"
+          >
+            OpenStreetMap contributors
+          </a>
+          .
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * An on-demand category that hasn't been looked up: loading (started when
+ * the chip was picked), or a way to try again.
+ */
+function CategoryLookup({
+  label,
+  readOnly,
+  pending,
+  failed,
+  onLookUp,
+}: {
+  label: string;
+  readOnly: boolean;
+  pending: boolean;
+  failed: boolean;
+  onLookUp: () => void;
+}) {
+  if (readOnly) {
+    return (
+      <p className={cn(WIDGET, "p-6 text-sm text-foreground/60")}>
+        {label} weren&apos;t looked up for this analysis.
+      </p>
+    );
+  }
+  if (pending) {
+    return (
+      <div className="space-y-2" aria-live="polite">
+        <p className="text-sm text-foreground/60">Looking up {label.toLowerCase()} nearby…</p>
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-20 w-full" />
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div className={cn(WIDGET, "flex flex-wrap items-center justify-between gap-3 p-6")}>
+      <p className="text-sm text-foreground/60">
+        {failed
+          ? `Couldn't look up ${label.toLowerCase()} right now.`
+          : `${label} are looked up when you open them.`}
+      </p>
+      <Button variant="outline" size="sm" onClick={onLookUp}>
+        {failed ? <RotateCwIcon data-icon="inline-start" /> : <PlusIcon data-icon="inline-start" />}
+        {failed ? "Try again" : `Look up ${label.toLowerCase()}`}
+      </Button>
     </div>
   );
 }

@@ -3,24 +3,30 @@ import { ModeSwap, useTravelMode } from "@/components/globals/travel-mode";
 import { TRAVEL_MODES } from "@/lib/travel";
 import {
   AMENITY_CATEGORIES,
+  isAmenityLoaded,
   type AmenitiesData,
   FEATURED_AMENITY_CATEGORIES,
 } from "@/lib/report-sections";
 import { AMENITY_ICONS } from "./amenity-icons";
-import { MapImage } from "./map-image";
+import { type SnapshotPin, SnapshotMap } from "./snapshot-map";
 import { PlaceList } from "./place-list";
 import { formatDistance } from "./report-format";
 import { ReportSubsection } from "./report-layout";
 
 export function AmenitiesSection({
-  reportId,
   amenities,
+  home,
 }: {
-  reportId: string;
   amenities: AmenitiesData;
+  /** The property, for the maps; none until it's located. */
+  home: { lat: number; lng: number } | null;
 }) {
-  const mapSrc = (map: string) =>
-    `/api/reports/${reportId}/maps/${map}?v=${encodeURIComponent(amenities.fetchedAt)}`;
+  // Overview: the nearest three of each everyday category, as small dots.
+  const overviewPins: SnapshotPin[] = FEATURED_AMENITY_CATEGORIES.flatMap((c) =>
+    (amenities.categories[c.id] ?? [])
+      .slice(0, 3)
+      .map((p) => ({ lat: p.lat, lng: p.lng, color: c.color, size: "small" as const })),
+  );
   const travel = useTravelMode();
   const estimated = Object.values(amenities.categories).some((places) =>
     places.some((p) => travel.time(p).estimated),
@@ -29,10 +35,13 @@ export function AmenitiesSection({
   return (
     <>
       <ReportSubsection title="Everything nearby" icon={MapIcon}>
-        <MapImage
-          src={mapSrc("overview")}
-          alt="Map of nearby amenities, colour-coded by category"
-        />
+        {home && (
+          <SnapshotMap
+            home={home}
+            pins={overviewPins}
+            alt="Map of nearby amenities, colour-coded by category"
+          />
+        )}
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-foreground/70">
           <li className="flex items-center gap-1.5">
             <span className="size-2.5 bg-[#111]" />
@@ -47,7 +56,8 @@ export function AmenitiesSection({
         </ul>
       </ReportSubsection>
 
-      {AMENITY_CATEGORIES.map((category) => {
+      {/* Categories that were looked up (on-demand ones only once opened). */}
+      {AMENITY_CATEGORIES.filter((c) => isAmenityLoaded(amenities, c.id)).map((category) => {
         const places = amenities.categories[category.id] ?? [];
         const Icon = AMENITY_ICONS[category.id];
         return (
@@ -79,10 +89,18 @@ export function AmenitiesSection({
               </p>
             ) : (
               <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] print:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-                <MapImage
-                  src={mapSrc(category.id)}
-                  alt={`Map of nearby ${category.label.toLowerCase()}`}
-                />
+                {home && (
+                  <SnapshotMap
+                    home={home}
+                    pins={places.map((p, i) => ({
+                      lat: p.lat,
+                      lng: p.lng,
+                      color: category.color,
+                      label: String(i + 1),
+                    }))}
+                    alt={`Map of nearby ${category.label.toLowerCase()}`}
+                  />
+                )}
                 <PlaceList places={places} color={category.color} />
               </div>
             )}

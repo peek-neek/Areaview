@@ -3,6 +3,7 @@ import { auth as triggerAuth } from "@trigger.dev/sdk";
 import type { UIMessage } from "ai";
 import { z } from "zod";
 import {
+  amenityCategoryIds,
   JOB_KINDS,
   type JobKind,
   listingInputSchema,
@@ -16,7 +17,7 @@ import {
   queueReportVideo,
   queueVideoRender,
 } from "@/server/jobs";
-import { brandingVersion, isProAgent } from "@/server/branding";
+import { brandingVersion } from "@/server/branding";
 import { db } from "@/server/db";
 import { leadsForReport } from "@/server/leads";
 import { LEAD_STATUSES } from "@/lib/lead-status";
@@ -43,14 +44,23 @@ import {
   type RewriteAction,
 } from "@/lib/copy-actions";
 import { rewriteCopy } from "@/server/ai/rewrite-copy";
+import { loadAmenityCategory } from "@/server/extractors/amenities";
 import { createRateLimiter } from "@/server/rate-limit";
 import { savedCalculatorsSchema } from "@/lib/finance/scenario";
 import { BILLING_ERRORS } from "@/lib/billing";
-import { getEntitlement } from "@/server/billing";
+import { getEntitlement, reportsLeft } from "@/server/billing";
+import { assertFreeAccount, recordFreeAnalysis } from "@/server/free-account";
 import {
+  FAIR_USE,
+  fairUseWait,
   getRewriteAllowance,
+  hasSellerTools,
   recordReportUsage,
   recordRewrite,
+  recordUsage,
+  rewriteWait,
+  USAGE_KINDS,
+  usageWait,
 } from "@/server/entitlements";
 import { dashboardSummary } from "@/server/dashboard-summary";
 import { ACTIVITY_RANGE_IDS, DEFAULT_ACTIVITY_RANGE } from "@/lib/activity-range";
@@ -100,17 +110,22 @@ export type CreateReportInput = z.infer<typeof createReportInput>;
 export async function startReport(userId: string, input: CreateReportInput) {
   const { sessionToken, travelMode, lat, lng, ...data } = input;
   const pin = lat != null && lng != null ? { lat, lng } : null;
-  // Each report runs paid lookups, so it needs an allowance: this month's
-  // plan reports, or Basic's one free report (ever).
+  // Each report runs paid lookups, so it needs an allowance: Basic's two
+  // free analyses (ever); Starter and Pro are unlimited.
   const entitlement = await getEntitlement(userId);
-  if (entitlement.reportsUsed >= entitlement.reportsLimit) {
+  if (reportsLeft(entitlement) === 0) {
     throw new TRPCError({ code: "FORBIDDEN", message: BILLING_ERRORS.limit });
   }
+  await assertFairUse(userId);
+  // Free analyses need a verified, real inbox that hasn't used them on
+  // another account.
+  const inbox = entitlement.subscribed ? null : await assertFreeAccount(userId);
   // A double submit returns the report it already started.
   const { report, created } = await reportStore.createUnlessRecent({ userId, ...data });
   if (!created) return report;
   // Counts toward the allowance even if the report is deleted later.
   await recordReportUsage({ reportId: report.id, userId, usedCredit: false });
+  await recordFreeAnalysis(inbox);
   await reportStore.setSection(report.id, SECTION_KEYS.copySettings, {
     travelMode,
   });
@@ -135,6 +150,45 @@ export async function startReport(userId: string, input: CreateReportInput) {
   await queueReportGeneration(report.id, { sessionToken });
   return report;
 }
+
+/** Refuses a new analysis over the fair-use ceiling (every plan). */
+export async function assertFairUse(userId: string) {
+  const wait = await fairUseWait(userId);
+  if (wait !== null) {
+    console.warn("[report] fair-use ceiling", { userId });
+    // The code, so /reports/new can send it to the dashboard (?billing=).
+    throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: BILLING_ERRORS.fairUse });
+  }
+}
+
+/** The seller's tools (Pro) or a FORBIDDEN naming the plan that has them. */
+async function requireSellerTools(userId: string, what: string) {
+  if (!(await hasSellerTools(userId))) {
+    throw new TRPCError({ code: "FORBIDDEN", message: `${what} is part of Pro.` });
+  }
+}
+
+/**
+ * The 30-day ceilings (kept in the database, unlike the burst limiters
+ * below): a TOO_MANY_REQUESTS saying when there's room again.
+ */
+function monthlyCeiling(waitMs: number | null, what: string) {
+  if (waitMs == null) return;
+  const days = Math.max(1, Math.ceil(waitMs / (24 * 60 * 60_000)));
+  throw new TRPCError({
+    code: "TOO_MANY_REQUESTS",
+    message: `You've reached this month's fair-use limit for ${what}. More in ${days} day${days === 1 ? "" : "s"}.`,
+  });
+}
+
+/**
+ * On-demand amenity lookups per agent: plenty for opening every category of
+ * a few analyses, a ceiling on scripts (each miss is a paid search).
+ */
+const amenityLimiter = createRateLimiter("report:amenity-category", [
+  { limit: 40, windowMs: 10 * 60_000 },
+  { limit: 300, windowMs: 24 * 60 * 60_000 },
+]);
 
 /** AI rewrites per agent: generous for real use, a ceiling on runaway cost. */
 const rewriteLimiter = createRateLimiter("report:rewrite", [
@@ -196,7 +250,7 @@ export const reportRouter = createTRPCRouter({
         select: { id: true },
       });
       if (!report) throw new TRPCError({ code: "NOT_FOUND" });
-      const pro = await isProAgent(ctx.userId);
+      const pro = await hasSellerTools(ctx.userId);
       return { pro, leads: pro ? await leadsForReport(report.id) : [] };
     }),
 
@@ -387,15 +441,16 @@ export const reportRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const report = await reportStore.findForUser(input.id, ctx.userId);
       if (!report) throw new TRPCError({ code: "NOT_FOUND" });
-      // The plan's cap per report (Starter and Basic; Pro is unlimited).
+      // Rewrites edit the Marketing and Playbook copy: Pro (unlimited).
       const allowance = await getRewriteAllowance(ctx.userId, report.id);
       if (allowance.left === 0) {
         throw new TRPCError({
           code: "FORBIDDEN",
-          message: `You've used the ${allowance.limit} rewrites for this analysis. Pro has unlimited rewrites.`,
+          message: "Rewrites and translations are part of Pro.",
         });
       }
-      // Abuse ceiling for everyone, Pro included.
+      // Abuse ceilings for everyone, Pro included.
+      monthlyCeiling(await rewriteWait(ctx.userId), "rewrites");
       const limit = rewriteLimiter.check(ctx.userId);
       if (!limit.success) {
         throw new TRPCError({
@@ -423,6 +478,7 @@ export const reportRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const report = await reportStore.findForUser(input.id, ctx.userId);
       if (!report) throw new TRPCError({ code: "NOT_FOUND" });
+      await requireSellerTools(ctx.userId, "The map video");
       if (report.property?.latitude == null) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
@@ -442,6 +498,10 @@ export const reportRouter = createTRPCRouter({
           message: "Wait for the MP4 export to finish before rewriting.",
         });
       }
+      monthlyCeiling(
+        await usageWait(ctx.userId, USAGE_KINDS.video, FAIR_USE.videosPer30Days),
+        "map videos",
+      );
       const limit = videoLimiter.check(ctx.userId);
       if (!limit.success) {
         throw new TRPCError({
@@ -450,6 +510,7 @@ export const reportRouter = createTRPCRouter({
         });
       }
       await queueReportVideo(report.id, input.travelMode);
+      await recordUsage(ctx.userId, USAGE_KINDS.video);
       return { ok: true };
     }),
 
@@ -459,6 +520,7 @@ export const reportRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const report = await reportStore.findForUser(input.id, ctx.userId);
       if (!report) throw new TRPCError({ code: "NOT_FOUND" });
+      await requireSellerTools(ctx.userId, "The map video");
       const video = getVideoSection(report);
       if (!video?.script || video.status !== "ready") {
         throw new TRPCError({
@@ -484,6 +546,10 @@ export const reportRouter = createTRPCRouter({
       if (current?.status === "ready" && current.brand === brand) {
         return { ok: true, ready: true };
       }
+      monthlyCeiling(
+        await usageWait(ctx.userId, USAGE_KINDS.videoRender, FAIR_USE.videoRendersPer30Days),
+        "video exports",
+      );
       const limit = renderLimiter.check(ctx.userId);
       if (!limit.success) {
         throw new TRPCError({
@@ -492,7 +558,37 @@ export const reportRouter = createTRPCRouter({
         });
       }
       await queueVideoRender(report.id, video, brand);
+      await recordUsage(ctx.userId, USAGE_KINDS.videoRender);
       return { ok: true, ready: false };
+    }),
+
+  /**
+   * Looks up an on-demand amenity category (laundromats, vets…) the first
+   * time the agent opens it: borrowed from a nearby recent analysis when one
+   * has it, otherwise one paid search. Owner only; share-link viewers see
+   * what's been looked up.
+   */
+  loadAmenityCategory: protectedProcedure
+    .input(z.object({ id: z.string().uuid(), category: z.enum(amenityCategoryIds) }))
+    .mutation(async ({ ctx, input }) => {
+      const report = await reportStore.findForUser(input.id, ctx.userId);
+      if (!report) throw new TRPCError({ code: "NOT_FOUND" });
+      const limit = amenityLimiter.check(ctx.userId);
+      if (!limit.success) {
+        throw new TRPCError({
+          code: "TOO_MANY_REQUESTS",
+          message: `Too many lookups. Try again in ${Math.ceil(limit.retryAfterMs / 60_000)} min.`,
+        });
+      }
+      try {
+        return await loadAmenityCategory(report.id, input.category);
+      } catch (error) {
+        console.error("[report.loadAmenityCategory]", error);
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Couldn't look those up right now. Try again shortly.",
+        });
+      }
     }),
 
   /** Re-runs one step: a failed section, or regenerating the AI copy. */

@@ -534,7 +534,7 @@ export function ChatSession({
           (resets
             ? `Wait ${waitFor(resets)} and your limit resets (at ${chatTime.format(resets)}).`
             : "Your limit resets within 4 hours.") +
-          (billing.plan === "pro" ? "" : " Pro has unlimited messages."),
+          (billing.subscribed ? "" : " Starter and Pro have unlimited messages."),
         timeout: 9000,
       });
     } else {
@@ -756,9 +756,9 @@ function waitFor(until: Date): string {
 }
 
 /**
- * Why the composer is off: the 4-hour window's messages are used. Says when
- * it resets (the agent's own clock), and points Basic and Starter to Pro's
- * unlimited chat.
+ * Why the composer is off: the 4-hour window's messages are used (only
+ * Basic has a cap). Says when it resets (the user's own clock), and points
+ * to the plans' unlimited chat.
  */
 function ChatAllowanceNotice({
   billing,
@@ -776,22 +776,15 @@ function ChatAllowanceNotice({
         {resetsAt
           ? "Wait " + waitFor(resetsAt) + " and your limit resets (at " + chatTime.format(resetsAt) + ")."
           : "Your limit resets within 4 hours."}{" "}
-        {billing.plan === "pro"
+        {billing.subscribed
           ? "The analysis itself stays fully available."
-          : "Pro has unlimited messages."}
+          : "Starter and Pro have unlimited messages."}
       </AlertDescription>
-      {!billing.subscribed ? (
+      {!billing.subscribed && (
         <AlertAction>
-          <SeePlansButton label="See plans" variant="default" />
+          <SeePlansButton label="See plans" variant="default" plan="starter" />
         </AlertAction>
-      ) : billing.plan === "starter" ? (
-        <AlertAction>
-          {/* Plain <a>: the route creates a Stripe session, so no prefetch. */}
-          <Button size="sm" nativeButton={false} render={<a href="/billing/portal" />}>
-            Upgrade to Pro
-          </Button>
-        </AlertAction>
-      ) : null}
+      )}
     </Alert>
   );
 }

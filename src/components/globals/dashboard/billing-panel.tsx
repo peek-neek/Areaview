@@ -2,7 +2,6 @@ import { auth } from "@clerk/nextjs/server";
 import { AlertCircleIcon } from "lucide-react";
 import {
   Alert,
-  AlertAction,
   AlertDescription,
   AlertTitle,
 } from "@/components/ui/alert";
@@ -17,8 +16,10 @@ import {
 import { Progress, ProgressLabel } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BILLING_ERRORS } from "@/lib/billing";
+import { FAIR_USE, NEIGHBOURHOOD_METERS } from "@/lib/plan-limits";
 import { SeePlansButton } from "./see-plans-prompt";
-import { getEntitlement, PLANS } from "@/server/billing";
+import { getEntitlement, reportsLeft } from "@/server/billing";
+import { newAreaAllowance } from "@/server/entitlements";
 
 const dateFormat = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium" });
 
@@ -36,11 +37,55 @@ function ManageButton({ label = "Manage billing" }: { label?: string }) {
   );
 }
 
+/** Said when the fair-use ceiling on new analyses refused one. */
+function FairUseAlert() {
+  return (
+    <Alert variant="destructive">
+      <AlertCircleIcon />
+      <AlertTitle>That&apos;s a lot of analyses in a short time</AlertTitle>
+      <AlertDescription>
+        Unlimited analyses have a fair-use ceiling of {FAIR_USE.perDay} a day
+        and {FAIR_USE.per30Days} every 30 days, to keep the service fast for
+        everyone. Nothing was used. Try again later, or contact us if you need
+        more.
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+/** Why a free analysis was refused for the account's email, if it was. */
+const FREE_ACCOUNT_REFUSALS: Record<string, { title: string; body: string }> = {
+  [BILLING_ERRORS.verifyEmail]: {
+    title: "Verify your email to use your free analyses",
+    body: "Open your account menu (bottom left), choose Manage account and verify your email address, then try again. Nothing was used.",
+  },
+  [BILLING_ERRORS.disposableEmail]: {
+    title: "Free analyses need a permanent email address",
+    body: "Temporary inboxes can't use the free analyses. Add your regular email in Manage account (your account menu, bottom left) and make it your primary address, or choose a plan. Nothing was used.",
+  },
+  [BILLING_ERRORS.inboxUsed]: {
+    title: "This email has already used its free analyses",
+    body: "The free analyses come once per email inbox, and another account with this inbox has used them. Choose a plan for unlimited analyses. Nothing was used.",
+  },
+};
+
+function FreeAccountAlert({ billing }: { billing: string | string[] | undefined }) {
+  const refusal = typeof billing === "string" ? FREE_ACCOUNT_REFUSALS[billing] : undefined;
+  if (!refusal) return null;
+  return (
+    <Alert variant="destructive">
+      <AlertCircleIcon />
+      <AlertTitle>{refusal.title}</AlertTitle>
+      <AlertDescription>{refusal.body}</AlertDescription>
+    </Alert>
+  );
+}
+
 /**
- * Under the address search: the agent's plan and this period's report usage
- * (Basic: the free report and chat messages, with "See plans"). Also explains
- * why a report was refused (?billing=…). The dashboard page confirms a
- * finished checkout (?checkout=…) with a toast.
+ * Under the address search: the user's plan and usage (Basic: the free
+ * analyses and chat messages, with "Choose a plan"). Also explains why an
+ * analysis was refused (?billing=…). The dashboard page confirms a finished
+ * checkout (?checkout=…) with a toast.
  */
 export async function BillingPanel({
   searchParams,
@@ -49,29 +94,19 @@ export async function BillingPanel({
 }) {
   const [{ userId }, params] = await Promise.all([auth(), searchParams]);
   if (!userId) return null;
-  const entitlement = await getEntitlement(userId);
-
-  const reason = params.billing;
+  const [entitlement, newAreas] = await Promise.all([
+    getEntitlement(userId),
+    newAreaAllowance(userId),
+  ]);
 
   if (!entitlement.subscribed) {
     return <BasicPanel entitlement={entitlement} params={params} />;
   }
 
-  const {
-    planName,
-    interval,
-    status,
-    reportsUsed,
-    reportsLimit,
-    reportsResetAt,
-    currentPeriodEnd,
-    chatUsed,
-    chatLimit,
-  } = entitlement;
-  const atLimit = reportsUsed >= reportsLimit;
-  const onStarter = entitlement.plan === "starter";
+  const { planName, interval, status, reportsUsed, currentPeriodEnd, chatUsed, chatLimit } =
+    entitlement;
+  const onStarter = !entitlement.sellerTools;
   const renews = currentPeriodEnd ? dateFormat.format(currentPeriodEnd) : null;
-  const resets = reportsResetAt ? dateFormat.format(reportsResetAt) : null;
 
   return (
     <div className="grid gap-3">
@@ -84,34 +119,7 @@ export async function BillingPanel({
           </AlertDescription>
         </Alert>
       )}
-      {reason === BILLING_ERRORS.compareLimit && !atLimit && (
-        <Alert variant="destructive">
-          <AlertCircleIcon />
-          <AlertTitle>Not enough analyses left for this comparison</AlertTitle>
-          <AlertDescription>
-            Comparing two new addresses uses two analyses, and you have{" "}
-            {Math.max(0, reportsLimit - reportsUsed)} left. Nothing was used.
-            Compare with a property you already have an analysis for (from the
-            last 30 days), which is free
-            {onStarter ? `, or switch to Pro for ${PLANS.pro.reports} analyses a month.` : "."}
-          </AlertDescription>
-        </Alert>
-      )}
-      {(atLimit || reason === BILLING_ERRORS.limit) && (
-        <Alert variant="destructive">
-          <AlertCircleIcon />
-          <AlertTitle>You&apos;ve used this month&apos;s analyses</AlertTitle>
-          <AlertDescription>
-            {resets ? `More on ${resets}.` : "More next month."}
-            {onStarter ? ` Or switch to Pro for ${PLANS.pro.reports} analyses a month.` : ""}
-          </AlertDescription>
-          {onStarter && (
-            <AlertAction>
-              <ManageButton label="Switch to Pro" />
-            </AlertAction>
-          )}
-        </Alert>
-      )}
+      {params.billing === BILLING_ERRORS.fairUse && <FairUseAlert />}
       <Item variant="outline">
         <ItemContent className="gap-2">
           <ItemTitle>
@@ -124,20 +132,29 @@ export async function BillingPanel({
                 : renews && `Renews ${renews}`}
             </span>
           </ItemTitle>
-          <Progress value={Math.min(100, (reportsUsed / reportsLimit) * 100)}>
-            <ProgressLabel className="font-normal text-foreground/70">
-              Analyses this month
-            </ProgressLabel>
-            {/* Plain span: ProgressValue takes a function child, which can't
-                cross from this Server Component into the client component. */}
-            <span className="ml-auto text-sm text-muted-foreground tabular-nums">
-              {Math.min(reportsUsed, reportsLimit)} of {reportsLimit}
+          <p className="flex text-sm text-foreground/70">
+            Property analyses
+            <span className="ml-auto text-muted-foreground tabular-nums">
+              Unlimited · {reportsUsed} this month
             </span>
-          </Progress>
+          </p>
+          {newAreas.limit != null && (
+            <NewAreaUsage
+              used={newAreas.used}
+              limit={newAreas.limit}
+              freesAt={newAreas.freesAt}
+            />
+          )}
           <ChatUsage used={chatUsed} limit={chatLimit} />
+          {onStarter && (
+            <p className="text-sm text-foreground/60">
+              Selling a home? Pro adds the marketing kit, playbook, map video,
+              share links and leads.
+            </p>
+          )}
         </ItemContent>
         <ItemActions>
-          <ManageButton />
+          <ManageButton label={onStarter ? "Switch to Pro" : "Manage billing"} />
         </ItemActions>
       </Item>
     </div>
@@ -145,8 +162,41 @@ export async function BillingPanel({
 }
 
 /**
+ * Analyses that needed fresh map lookups (no recent analysis within
+ * NEIGHBOURHOOD_METERS to share from) in the last 30 days.
+ */
+function NewAreaUsage({
+  used,
+  limit,
+  freesAt,
+}: {
+  used: number;
+  limit: number;
+  freesAt: Date | null;
+}) {
+  const shown = Math.min(used, limit);
+  return (
+    <div className="grid gap-1">
+      <Progress value={limit > 0 ? (shown / limit) * 100 : 0}>
+        <ProgressLabel className="font-normal text-foreground/70">
+          New neighbourhoods (30 days)
+        </ProgressLabel>
+        <span className="ml-auto text-sm text-muted-foreground tabular-nums">
+          {shown} of {limit}
+        </span>
+      </Progress>
+      <p className="text-xs text-foreground/55">
+        Homes within {NEIGHBOURHOOD_METERS} m of a recent analysis share its
+        map data and don&apos;t count.
+        {freesAt && ` The next one opens up ${dateFormat.format(freesAt)}.`}
+      </p>
+    </div>
+  );
+}
+
+/**
  * AI chat in the open 4-hour window (it resets fully once the window
- * closes), or "Unlimited" on Pro.
+ * closes), or "Unlimited" on a plan.
  */
 function ChatUsage({ used, limit }: { used: number; limit: number | null }) {
   if (limit === null) {
@@ -172,8 +222,8 @@ function ChatUsage({ used, limit }: { used: number; limit: number | null }) {
 type Entitlement = Awaited<ReturnType<typeof getEntitlement>>;
 
 /**
- * Basic (no subscription): the free report and chat messages, and the way to
- * more (a plan).
+ * Basic (no subscription): the free analyses and chat messages, and the way
+ * to more (a plan).
  */
 function BasicPanel({
   entitlement,
@@ -182,14 +232,9 @@ function BasicPanel({
   entitlement: Entitlement;
   params: Record<string, string | string[] | undefined>;
 }) {
-  const {
-    reportsUsed,
-    reportsLimit,
-    chatUsed,
-    chatLimit,
-    status,
-  } = entitlement;
-  const freeLeft = Math.max(0, reportsLimit - reportsUsed);
+  const { reportsUsed, chatUsed, chatLimit, status } = entitlement;
+  const limit = entitlement.reportsLimit ?? 0;
+  const freeLeft = reportsLeft(entitlement) ?? 0;
   const out = freeLeft === 0;
   const ended = status === "canceled" || status === "unpaid";
 
@@ -200,29 +245,32 @@ function BasicPanel({
           <AlertCircleIcon />
           <AlertTitle>Your plan has ended</AlertTitle>
           <AlertDescription>
-            You&apos;re on Basic now. Choose a plan for monthly analyses and AI
-            chat.
+            You&apos;re on Basic now. Choose a plan for unlimited analyses and
+            AI chat.
           </AlertDescription>
         </Alert>
       )}
+      {params.billing === BILLING_ERRORS.fairUse && <FairUseAlert />}
+      <FreeAccountAlert billing={params.billing} />
       {params.billing === BILLING_ERRORS.compareLimit && !out && (
         <Alert variant="destructive">
           <AlertCircleIcon />
-          <AlertTitle>Not enough analyses left for this comparison</AlertTitle>
+          <AlertTitle>Not enough free analyses left for this comparison</AlertTitle>
           <AlertDescription>
             Comparing two new addresses uses two analyses, and you have{" "}
-            {freeLeft} left. Nothing was used. Choose a plan, or compare with
-            a property you already have an analysis for (from the last 30 days),
-            which is free.
+            {freeLeft} left. Nothing was used. Compare with a property you
+            already have an analysis for (from the last 30 days), which is
+            free, or choose a plan for unlimited analyses.
           </AlertDescription>
         </Alert>
       )}
       {out && !ended && (
         <Alert variant="destructive">
           <AlertCircleIcon />
-          <AlertTitle>You&apos;ve used your free analysis</AlertTitle>
+          <AlertTitle>You&apos;ve used your free analyses</AlertTitle>
           <AlertDescription>
-            Choose a plan for monthly analyses and AI chat.
+            Choose a plan for unlimited analyses and AI chat. Starter is made
+            for house hunting.
           </AlertDescription>
         </Alert>
       )}
@@ -231,15 +279,15 @@ function BasicPanel({
           <ItemTitle>
             <Badge variant="secondary">Basic · Free</Badge>
             <span className="font-normal text-foreground/60">
-              Try it with {reportsLimit} free analysis and AI chat
+              {limit} free analyses, enough to compare two homes
             </span>
           </ItemTitle>
-          <Progress value={Math.min(100, (reportsUsed / reportsLimit) * 100)}>
+          <Progress value={limit > 0 ? Math.min(100, (reportsUsed / limit) * 100) : 100}>
             <ProgressLabel className="font-normal text-foreground/70">
-              Free analysis
+              Free analyses
             </ProgressLabel>
             <span className="ml-auto text-sm text-muted-foreground tabular-nums">
-              {Math.min(reportsUsed, reportsLimit)} of {reportsLimit} used
+              {Math.min(reportsUsed, limit)} of {limit} used
             </span>
           </Progress>
           <ChatUsage used={chatUsed} limit={chatLimit} />

@@ -16,7 +16,7 @@ import type {
   SchoolsData,
   UpsideData,
 } from "./report-sections";
-import { AMENITY_CATEGORIES } from "./report-sections";
+import { CORE_AMENITY_CATEGORIES } from "./report-sections";
 import { destinationTime, type TravelMode, travelTime } from "./travel";
 
 /**
@@ -87,7 +87,9 @@ export function amenitiesScore(
 ) {
   if (!amenities) return null;
   const t = THRESHOLDS[mode];
-  const parts = AMENITY_CATEGORIES.map((c) => {
+  // The core categories: every analysis has them (on-demand ones only
+  // once opened), so scores compare fairly.
+  const parts = CORE_AMENITY_CATEGORIES.map((c) => {
     const nearest = Math.min(
       ...(amenities.categories[c.id] ?? []).map(
         (p) => travelTime(p, mode).minutes,

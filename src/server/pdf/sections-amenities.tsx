@@ -8,6 +8,7 @@ import { ListIcon, type LucideIcon, MapPinnedIcon, StarIcon } from "lucide-react
 import { AMENITY_ICONS } from "@/components/globals/report/amenity-icons";
 import {
   AMENITY_CATEGORIES,
+  CORE_AMENITY_CATEGORIES,
   type AmenityCategoryId,
   FEATURED_AMENITY_CATEGORIES,
   type NearbyPlace,
@@ -179,7 +180,10 @@ export function AmenitiesPage({ d, images, n }: { d: PdfData; images: PdfImages;
   const a = d.amenities;
   if (!a) return null;
   const list = (id: AmenityCategoryId) => a.categories[id] ?? [];
+  // Every looked-up category with places (on-demand ones only once opened).
   const found = AMENITY_CATEGORIES.filter((c) => list(c.id).length > 0);
+  // Counted over the core, which every analysis has.
+  const coreFound = CORE_AMENITY_CATEGORIES.filter((c) => list(c.id).length > 0);
   // A place in two categories counts once.
   const all = [...new Map(found.flatMap((c) => list(c.id)).map((p) => [p.id, p])).values()];
   const rated = all.filter((p) => p.rating != null);
@@ -220,7 +224,7 @@ export function AmenitiesPage({ d, images, n }: { d: PdfData; images: PdfImages;
         <View style={{ width: 150, gap: 6 }}>
           {[
             { label: "Places found", value: String(all.length) },
-            { label: "Categories with places", value: `${found.length} of ${AMENITY_CATEGORIES.length}` },
+            { label: "Categories with places", value: `${coreFound.length} of ${CORE_AMENITY_CATEGORIES.length}` },
             { label: "Within a 10-min walk", value: String(within10) },
             avgRating != null ? { label: "Average Google rating", value: `${avgRating.toFixed(1)} / 5` } : null,
           ]
