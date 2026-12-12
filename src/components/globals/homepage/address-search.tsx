@@ -720,7 +720,7 @@ function SuggestionsPopup({
         collisionAvoidance={{ side: "none" }}
         className="isolate z-50"
       >
-        <Autocomplete.Popup className="flex max-h-[calc(var(--available-height)-0.75rem)] w-(--anchor-width) max-w-(--available-width) flex-col overflow-hidden bg-card text-card-foreground transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0">
+        <Autocomplete.Popup className="flex max-h-[calc(var(--available-height)-0.75rem)] w-(--anchor-width) max-w-(--available-width) flex-col overflow-hidden bg-card text-card-foreground transition-opacity dark:bg-muted duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0">
           {toolbar}
           <LocationBanner className="mx-2 mt-2 w-auto shrink-0" />
           <p
@@ -741,9 +741,9 @@ function SuggestionsPopup({
               <Autocomplete.Item
                 key={item.id}
                 value={item}
-                className="flex cursor-default items-center gap-3 px-3 py-2 outline-none select-none data-highlighted:bg-muted"
+                className="flex cursor-default items-center gap-3 px-3 py-2 outline-none select-none data-highlighted:bg-muted dark:data-highlighted:bg-accent"
               >
-                <span className="grid size-8 shrink-0 place-items-center bg-muted text-foreground/70">
+                <span className="grid size-8 shrink-0 place-items-center bg-muted text-foreground/70 dark:bg-accent">
                   <MapPinIcon aria-hidden className="size-4" />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -956,7 +956,7 @@ function CompareAddressField({
         aria-label={`Property ${side.toUpperCase()} from`}
         size="sm"
         spacing={0}
-        className="bg-muted p-0.5"
+        className="bg-muted p-0.5 dark:bg-accent"
         value={[source]}
         onValueChange={(next) => {
           const picked = next[0] as CompareSource | undefined;
@@ -1127,7 +1127,7 @@ function ReportsPopup({
         collisionAvoidance={{ side: "none" }}
         className="isolate z-50"
       >
-        <Autocomplete.Popup className="flex max-h-[min(28rem,calc(var(--available-height)-0.75rem))] w-(--anchor-width) max-w-(--available-width) flex-col overflow-hidden bg-card text-card-foreground transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0">
+        <Autocomplete.Popup className="flex max-h-[min(28rem,calc(var(--available-height)-0.75rem))] w-(--anchor-width) max-w-(--available-width) flex-col overflow-hidden bg-card text-card-foreground transition-opacity dark:bg-muted duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0">
           {toolbar}
           <p className="shrink-0 px-5 pt-3.5 pb-1 text-xs font-medium text-foreground/65">
             Your analyses
@@ -1141,9 +1141,9 @@ function ReportsPopup({
                 <Autocomplete.Item
                   key={item.id}
                   value={item}
-                  className="flex cursor-default items-center gap-3 px-3 py-2 outline-none select-none data-highlighted:bg-muted"
+                  className="flex cursor-default items-center gap-3 px-3 py-2 outline-none select-none data-highlighted:bg-muted dark:data-highlighted:bg-accent"
                 >
-                  <span className="grid size-8 shrink-0 place-items-center bg-muted text-foreground/70">
+                  <span className="grid size-8 shrink-0 place-items-center bg-muted text-foreground/70 dark:bg-accent">
                     <FileTextIcon aria-hidden className="size-4" />
                   </span>
                   <span className="min-w-0 flex-1">

@@ -21,7 +21,7 @@ export default function ComparePage({
   params,
 }: PageProps<"/compare/[comparisonId]">) {
   return (
-    <div className="flex-1 bg-muted/50 px-4 py-6 sm:px-8 sm:py-10 print:bg-transparent print:p-0">
+    <div className="flex-1 bg-muted/50 px-4 pt-4 pb-6 sm:px-8 sm:pt-6 sm:pb-10 print:bg-transparent print:p-0">
       <QueryBoundary
         fallback={<CompareSkeleton />}
         errorTitle="We couldn't load this comparison"

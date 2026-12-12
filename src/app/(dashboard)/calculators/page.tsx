@@ -12,7 +12,7 @@ export const metadata: Metadata = {
  */
 export default function CalculatorsPage() {
   return (
-    <div className="flex-1 bg-muted/50 px-4 py-6 sm:px-8 sm:py-10">
+    <div className="flex-1 bg-muted/50 px-4 pt-4 pb-6 sm:px-8 sm:pt-6 sm:pb-10">
       <div className="mx-auto w-full max-w-[90rem] space-y-4">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
           Calculators
