@@ -12,6 +12,15 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated output (git-ignored, but ESLint doesn't read .gitignore).
+    // .trigger/tmp holds Trigger.dev's bundled builds, over a gigabyte of
+    // minified JS that runs ESLint out of memory.
+    ".trigger/**",
+    "launch-video/out/**",
+    "public/vendor/**",
+    // Installed agent skills: templates for other frameworks, not app code.
+    ".agents/**",
+    ".claude/**",
   ]),
 ]);
 

@@ -1,9 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import {
-  BillingPanel,
-  BillingPanelSkeleton,
-} from "@/components/globals/dashboard/billing-panel";
 import { AddressSearch } from "@/components/globals/homepage/address-search";
 import { FlashToast } from "@/components/globals/flash-toast";
 import { BillingRefusalDialog } from "@/components/globals/dashboard/billing-refusal-dialog";

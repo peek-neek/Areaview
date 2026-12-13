@@ -37,7 +37,7 @@ import {
   useTabVisible,
 } from "./report-access";
 import { useRequestUnlock } from "./share-unlock";
-import { LockedFactsCard, UnlockBanner } from "./locked-tab-panel";
+import { LockedFactsCard } from "./locked-tab-panel";
 import { FastFactsCard, NeighbourhoodTourCard } from "./shared-overview-cards";
 import { OverviewLeadsCard } from "./overview-leads-card";
 import { useSellerTabHidden } from "./seller-tools";

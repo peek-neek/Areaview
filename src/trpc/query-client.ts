@@ -2,7 +2,8 @@ import {
   defaultShouldDehydrateQuery,
   QueryClient,
 } from "@tanstack/react-query";
-import superjson from "superjson";
+// To enable superjson, import it here and uncomment the two lines below,
+// with the transformer in init.ts and client.tsx.
 
 export function makeQueryClient() {
   return new QueryClient({
@@ -15,12 +16,10 @@ export function makeQueryClient() {
         shouldDehydrateQuery: (query) =>
           defaultShouldDehydrateQuery(query) ||
           query.state.status === "pending",
-        shouldRedactErrors: (error) => {
-          // Next.js detects dynamic pages by catching the errors we throw, so
-          // we must not redact them here. Next.js redacts with a better digest
-          // of its own.
-          return false;
-        },
+        // Next.js detects dynamic pages by catching the errors we throw, so
+        // we must not redact them here. Next.js redacts with a better digest
+        // of its own.
+        shouldRedactErrors: () => false,
       },
       hydrate: {
         // deserializeData: superjson.deserialize,

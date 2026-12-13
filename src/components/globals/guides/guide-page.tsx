@@ -7,6 +7,7 @@ import { CANADA, canadaAlternates, site } from "@/components/globals/homepage/co
 import { Faq } from "@/components/globals/landing/faq";
 import { FinalCta } from "@/components/globals/landing/final-cta";
 import { JsonLd } from "@/components/globals/landing/json-ld";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -16,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Checklist } from "./checklist";
 import { GUIDES, type Guide, guidePath } from "./guides";
 
 export function guideMetadata(g: Guide): Metadata {
@@ -90,6 +92,11 @@ export function GuideCards({ current }: { current?: string }) {
             href={guidePath(g)}
             className="flex h-full flex-col gap-2 rounded-lg border bg-card p-5 transition-transform duration-200 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
+            {g.checklist ? (
+              <Badge variant="secondary" className="w-fit">
+                Checklist
+              </Badge>
+            ) : null}
             <span className="font-semibold text-balance">{g.h1}</span>
             <span className="text-sm leading-relaxed text-foreground/60 text-pretty">{g.lede}</span>
             <span className="mt-auto pt-2 text-[13px] text-foreground/50">{g.readMinutes} min read</span>
@@ -161,13 +168,20 @@ export function GuidePage({ guide: g }: { guide: Guide }) {
           </header>
 
           <div className="mt-10 grid gap-10 lg:grid-cols-12">
-            <aside className="lg:col-span-3">
+            <aside className="lg:col-span-3 print:hidden">
               <nav aria-label="On this page" className="lg:sticky lg:top-24">
                 <p className="flex items-center gap-2 text-sm font-semibold">
                   <BookOpenIcon aria-hidden className="size-4 text-primary" />
                   On this page
                 </p>
                 <ul className="mt-3 space-y-2 border-l pl-4 text-sm">
+                  {g.checklist ? (
+                    <li>
+                      <a href="#checklist" className="text-foreground/65 hover:text-foreground">
+                        {g.checklist.heading}
+                      </a>
+                    </li>
+                  ) : null}
                   {g.sections.map((s) => (
                     <li key={s.id}>
                       <a href={`#${s.id}`} className="text-foreground/65 hover:text-foreground">
@@ -179,6 +193,17 @@ export function GuidePage({ guide: g }: { guide: Guide }) {
               </nav>
             </aside>
             <div className="min-w-0 lg:col-span-9 lg:max-w-3xl">
+              {g.checklist ? (
+                <section id="checklist" aria-labelledby="checklist-h" className="scroll-mt-24 pt-2 pb-10">
+                  <h2 id="checklist-h" className="text-2xl font-semibold tracking-tight text-balance">
+                    {g.checklist.heading}
+                  </h2>
+                  <p className="mt-3 leading-relaxed text-foreground/75 print:hidden">{g.checklist.intro}</p>
+                  <div className="mt-5">
+                    <Checklist slug={g.slug} checklist={g.checklist} />
+                  </div>
+                </section>
+              ) : null}
               {g.sections.map((s) => (
                 <section key={s.id} id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-24 pt-2 pb-8">
                   <h2 id={`${s.id}-h`} className="text-2xl font-semibold tracking-tight text-balance">
@@ -191,7 +216,7 @@ export function GuidePage({ guide: g }: { guide: Guide }) {
                   </div>
                 </section>
               ))}
-              <div className="mt-2 flex flex-wrap gap-2 border-t pt-8">
+              <div className="mt-2 flex flex-wrap gap-2 border-t pt-8 print:hidden">
                 {g.related.map((r) => (
                   <Button
                     key={r.href}
@@ -212,9 +237,11 @@ export function GuidePage({ guide: g }: { guide: Guide }) {
           </div>
         </article>
 
-        <Faq items={g.faqs} title={`Questions about ${g.label.toLowerCase()}.`} />
+        <div className="print:hidden">
+          <Faq items={g.faqs} title={`Questions about ${g.label.toLowerCase()}.`} />
+        </div>
 
-        <section aria-labelledby="more-guides" className="border-t">
+        <section aria-labelledby="more-guides" className="border-t print:hidden">
           <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8">
             <h2 id="more-guides" className="text-xl font-semibold tracking-tight">
               More guides
@@ -224,7 +251,9 @@ export function GuidePage({ guide: g }: { guide: Guide }) {
             </div>
           </div>
         </section>
-        <FinalCta />
+        <div className="print:hidden">
+          <FinalCta />
+        </div>
       </main>
     </>
   );

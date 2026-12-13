@@ -2,7 +2,8 @@ import "server-only"; // <-- ensure this file cannot be imported from the client
 
 import {
   createTRPCOptionsProxy,
-  TRPCQueryOptions,
+  type ResolverDef,
+  type TRPCQueryOptions,
 } from "@trpc/tanstack-react-query";
 import { createTRPCClient, httpLink } from "@trpc/client";
 import { cache } from "react";
@@ -39,12 +40,16 @@ export function HydrateClient(props: { children: React.ReactNode }) {
   );
 }
 
-export function prefetch<T extends ReturnType<TRPCQueryOptions<any>>>(
+export function prefetch<T extends ReturnType<TRPCQueryOptions<ResolverDef>>>(
   queryOptions: T,
 ) {
   const queryClient = getQueryClient();
   if (queryOptions.queryKey[1]?.type === "infinite") {
-    void queryClient.prefetchInfiniteQuery(queryOptions as any);
+    // Infinite options share the query key shape but not the type; the
+    // "infinite" marker in the key says which one this is.
+    void queryClient.prefetchInfiniteQuery(
+      queryOptions as unknown as Parameters<typeof queryClient.prefetchInfiniteQuery>[0],
+    );
   } else {
     void queryClient.prefetchQuery(queryOptions);
   }

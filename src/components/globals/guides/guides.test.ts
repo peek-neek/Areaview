@@ -20,8 +20,21 @@ describe("guides", () => {
     expect(new Set(GUIDES.map((g) => g.slug)).size).toBe(GUIDES.length);
     for (const g of GUIDES) {
       expect(g.metaTitle.length, g.slug).toBeLessThan(60);
-      const text = [g.metaDescription, g.lede, ...g.sections.map((s) => s.body), ...g.faqs.map((f) => f.a)];
+      const text = [
+        g.metaDescription,
+        g.lede,
+        ...g.sections.map((s) => s.body),
+        ...g.faqs.map((f) => f.a),
+        ...(g.checklist?.groups.flatMap((gr) => gr.items.map((i) => `${i.text} ${i.detail ?? ""}`)) ?? []),
+      ];
       for (const t of text) expect(t, g.slug).not.toMatch(/NaN|undefined|Infinity/);
+    }
+  });
+
+  it("give every checklist item a unique id", () => {
+    for (const g of GUIDES) {
+      const ids = g.checklist?.groups.flatMap((gr) => gr.items.map((i) => i.id)) ?? [];
+      expect(new Set(ids).size, g.slug).toBe(ids.length);
     }
   });
 
@@ -30,6 +43,7 @@ describe("guides", () => {
       const hrefs = [
         ...g.sections.flatMap((s) => [...s.body.matchAll(/\]\((\/[^)]*)\)/g)].map((m) => m[1])),
         ...g.related.map((r) => r.href),
+        ...(g.checklist?.groups.flatMap((gr) => gr.items.flatMap((i) => (i.link ? [i.link.href] : []))) ?? []),
       ];
       for (const h of hrefs) expect(exists(h), `${g.slug} → ${h}`).toBe(true);
     }

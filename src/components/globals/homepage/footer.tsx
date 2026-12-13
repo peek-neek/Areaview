@@ -9,7 +9,7 @@ import { fadeIn, inViewOnce, stagger } from "./motion-presets";
 
 export function Footer() {
   return (
-    <footer>
+    <footer className="print:hidden">
       <Separator />
       <motion.div
         variants={stagger(0.08)}

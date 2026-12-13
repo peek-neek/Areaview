@@ -1,7 +1,6 @@
 "use client";
 
 import { FileTextIcon, GitCompareArrowsIcon, MessageSquareIcon } from "lucide-react";
-import { AiMark } from "@/components/globals/brand-mark";
 import { cn } from "cn";
 import Link from "next/link";
 import { useParams } from "next/navigation";

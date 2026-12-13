@@ -5,9 +5,9 @@ import { GUIDES, guidePath } from "@/components/globals/guides/guides";
 import { FinalCta } from "@/components/globals/landing/final-cta";
 import { JsonLd } from "@/components/globals/landing/json-ld";
 
-const title = "Guides for Canadian Real Estate Agents and Buyers";
+const title = "Home Buying Guides and Checklists for Canada";
 const description =
-  "Plain answers on closing costs, land transfer tax and affordability in every province, plus how to write compliant listing copy and what to put in a neighbourhood analysis.";
+  "Printable home buying and condo checklists, first-time buyer programs, tenant rights by province, and plain answers on closing costs, land transfer tax and affordability, plus compliant listing copy for agents.";
 
 export const metadata: Metadata = {
   title: { absolute: `${title} | ${site.name}` },
@@ -34,12 +34,12 @@ export default function Page() {
       <main id="top" className="overflow-x-clip">
         <section className="mx-auto max-w-7xl px-5 pt-8 pb-16 sm:px-8 lg:pt-12">
           <h1 className="max-w-3xl text-[clamp(2rem,3.8vw,3.2rem)] leading-[1.04] font-semibold tracking-tighter text-balance">
-            Guides for Canadian agents and buyers
+            Guides and checklists for buyers, renters and agents
           </h1>
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-foreground/70 text-pretty">
-            Closing costs, land transfer tax and affordability worked out for
-            every province and city we cover, and the research and copy that
-            win listings.
+            Checklists you can tick off as you buy, the programs first-time
+            buyers can use, tenant rights by province, and closing costs, land
+            transfer tax and affordability worked out for every province.
           </p>
           <div className="mt-10">
             <GuideCards />

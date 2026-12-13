@@ -1,6 +1,3 @@
-import { MapPinnedIcon } from "lucide-react";
-import { IconTile } from "@/components/globals/report/icon-tile";
-import { SECTION_ACCENT } from "@/components/globals/report/section-theme";
 import { AddressSearch } from "@/components/globals/homepage/address-search";
 import { PRICING_TAGLINE } from "@/components/globals/homepage/content";
 import { HeroVideo } from "./hero-video";

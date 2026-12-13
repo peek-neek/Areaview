@@ -8,7 +8,6 @@ import { MadeWithAreaview } from "@/components/globals/report/made-with-areaview
 import { SharedReportView } from "@/components/globals/report/shared-report-view";
 import { SocialShare } from "@/components/globals/report/social-share";
 import { TravelModeToggle } from "@/components/globals/travel-mode";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
