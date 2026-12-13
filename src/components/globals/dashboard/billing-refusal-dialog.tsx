@@ -67,7 +67,7 @@ export function BillingRefusalDialog() {
     shown === BILLING_ERRORS.compareLimit
       ? {
           title: "Not enough free analyses left for this comparison",
-          body: `Comparing two new addresses uses two analyses, and you have ${status?.reportsLeft ?? 1} left. Nothing was used. Compare with a property you already have an analysis for (from the last 30 days), which is free, or choose a plan for unlimited analyses.`,
+          body: `Each new address in a comparison uses an analysis, and you have ${status?.reportsLeft ?? 1} left. Nothing was used. Compare with a property you already have an analysis for (from the last 30 days), which is free, or choose a plan for unlimited analyses.`,
           action: "plans",
         }
       : shown

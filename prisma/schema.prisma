@@ -52,8 +52,7 @@ model Report {
   jobs     ReportJob[]
   sections ReportSection[]
 
-  comparisonsAsA Comparison[] @relation("ComparisonA")
-  comparisonsAsB Comparison[] @relation("ComparisonB")
+  comparisons    ComparisonReport[]
   share          ReportShare?
   leads          ReportLead[]
   visits         ShareVisit[]
@@ -69,10 +68,8 @@ model Comparison {
   id        String   @id @default(uuid())
   /// Clerk user ID of the agent who created the comparison.
   userId    String
-  reportAId String
-  reportA   Report   @relation("ComparisonA", fields: [reportAId], references: [id], onDelete: Cascade)
-  reportBId String
-  reportB   Report   @relation("ComparisonB", fields: [reportBId], references: [id], onDelete: Cascade)
+  /// The properties compared, 2 to 5, in column order (A, B, C…).
+  reports   ComparisonReport[]
   /// Agent's own label (sidebar); null shows "A vs B".
   name      String?
   /// The comparison chat thread (Trigger.dev chat id, transcript, cursors).
@@ -83,8 +80,20 @@ model Comparison {
   updatedAt DateTime @updatedAt
 
   @@index([userId, createdAt(sort: Desc)])
-  @@index([reportAId])
-  @@index([reportBId])
+}
+
+/// One property in a comparison. `position` is its column: 0 is A, 1 is B…
+/// Deleting the report removes it here; a comparison left with fewer than
+/// two properties is deleted with it (report-store).
+model ComparisonReport {
+  comparisonId String
+  comparison   Comparison @relation(fields: [comparisonId], references: [id], onDelete: Cascade)
+  reportId     String
+  report       Report     @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  position     Int
+
+  @@id([comparisonId, reportId])
+  @@index([reportId])
 }
 
 /// Property basics: identification (address, unit, legal description, PIN, roll).

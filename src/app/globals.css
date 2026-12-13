@@ -21,6 +21,9 @@
   --color-sidebar: var(--sidebar);
   --color-compare-a: var(--compare-a);
   --color-compare-b: var(--compare-b);
+  --color-compare-c: var(--compare-c);
+  --color-compare-d: var(--compare-d);
+  --color-compare-e: var(--compare-e);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -132,6 +135,12 @@
   /* Comparisons: property A is black, property B is blue. */
   --compare-a: oklch(0.1994 0.0039 106.749);
   --compare-b: oklch(0.546 0.245 262.881);
+  /* C emerald, D orange, E fuchsia: the third to fifth compared homes. */
+  --compare-c: oklch(0.596 0.145 163.225);
+  --compare-d: oklch(0.646 0.222 41.116);
+  --compare-e: oklch(0.591 0.293 322.896);
+  /* Letters on C–E: white here, dark on the lighter dark-mode colours. */
+  --compare-on: #fff;
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.1994 0.0039 106.749);
   --popover: oklch(1 0 0);
@@ -197,6 +206,10 @@
   /* Black disappears on a dark page: A turns white there. */
   --compare-a: oklch(0.97 0 0);
   --compare-b: oklch(0.707 0.165 254.624);
+  --compare-c: oklch(0.765 0.177 163.223);
+  --compare-d: oklch(0.75 0.183 55.934);
+  --compare-e: oklch(0.74 0.238 322.16);
+  --compare-on: oklch(0.205 0 0);
   --card: oklch(0.2308 0 0);
   --card-foreground: oklch(1 0 0);
   --popover: oklch(0.2308 0 0);

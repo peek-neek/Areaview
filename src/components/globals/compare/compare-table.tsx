@@ -13,14 +13,15 @@ import {
 } from "@/components/ui/table";
 import { DashCard } from "@/components/globals/report/dash-card";
 import { ModeSwap } from "@/components/globals/travel-mode";
+import type { JobKind } from "@/lib/report-sections";
 import {
   type CompareProperty,
   SIDE,
   SideChip,
+  sideState,
   WinCrown,
   type Side,
   type SideState,
-  SIDES,
 } from "./compare-shared";
 import { useReveal } from "@/hooks/use-presence-open";
 
@@ -34,23 +35,37 @@ export type CompareRow = {
   icon?: LucideIcon;
   /** Icon colour (e.g. the amenity category's). */
   iconColor?: string;
-  /** Null: nothing to show for that side ("—"). */
-  a: CompareCell | null;
-  b: CompareCell | null;
-  /** The better side, marked with its colour; null for a tie or no verdict. */
+  /**
+   * One cell per property, in the comparison's order. Null: nothing to show
+   * for that property ("—").
+   */
+  cells: (CompareCell | null)[];
+  /** The best property, marked with its colour; null for a tie or no verdict. */
   winner?: Side | null;
 };
 
+/** Each property's state for one job, in the comparison's order. */
+export const statesOf = (
+  props: readonly CompareProperty[],
+  kind: JobKind,
+  has: (p: CompareProperty) => unknown,
+): SideState[] => props.map((p) => sideState(p.report, kind, has(p) != null));
+
+/** Width of the metric column, and of each property's, when there are 3+. */
+const LABEL_REM = 11;
+const COLUMN_REM = 9.5;
+
 /**
- * The spec sheet behind every comparison tab: one metric per row, property
- * A and B in the columns, the better value marked in that property's
- * colour. `states` holds back a side whose section is still being made.
+ * The spec sheet behind every comparison tab: one metric per row, a column
+ * per property, the best value marked in that property's colour. `states`
+ * holds back a property whose section is still being made. With three or
+ * more homes the columns keep a readable width and the table scrolls
+ * sideways, the metric column staying put.
  */
 export function CompareTable({
   title,
   icon,
-  a,
-  b,
+  props,
   rows,
   states,
   action,
@@ -59,15 +74,16 @@ export function CompareTable({
 }: {
   title: string;
   icon: LucideIcon;
-  a: CompareProperty;
-  b: CompareProperty;
+  props: readonly CompareProperty[];
   rows: CompareRow[];
-  states?: Record<Side, SideState>;
+  states?: readonly SideState[];
   action?: React.ReactNode;
   footer?: React.ReactNode;
   className?: string;
 }) {
-  const props = { a, b };
+  const wide = props.length > 2;
+  // Pinned while the columns scroll under it (an opaque cell).
+  const stick = wide && "sticky left-0 z-[1] bg-card";
   return (
     <DashCard
       title={title}
@@ -76,23 +92,36 @@ export function CompareTable({
       className={className}
       bodyClassName="px-0 pb-2"
     >
-      <Table className="table-fixed">
+      <Table
+        className="table-fixed"
+        style={
+          wide
+            ? { minWidth: `${LABEL_REM + props.length * COLUMN_REM}rem` }
+            : undefined
+        }
+      >
         <colgroup>
-          <col className="w-[38%] sm:w-[34%]" />
-          <col />
-          <col />
+          <col
+            className={wide ? undefined : "w-[38%] sm:w-[34%]"}
+            style={wide ? { width: `${LABEL_REM}rem` } : undefined}
+          />
+          {props.map((p) => (
+            <col key={p.side} />
+          ))}
         </colgroup>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead className="pl-4 text-xs font-medium text-foreground/50">
+            <TableHead
+              className={cn("pl-4 text-xs font-medium text-foreground/50", stick)}
+            >
               <span className="sr-only">Metric</span>
             </TableHead>
-            {SIDES.map((side) => (
-              <TableHead key={side} className="pr-4 last:pr-4">
+            {props.map((p) => (
+              <TableHead key={p.side} className="pr-4 last:pr-4">
                 <span className="flex min-w-0 items-center gap-2">
-                  <SideChip side={side} />
-                  <span className="truncate text-xs font-semibold">
-                    {props[side].street}
+                  <SideChip side={p.side} />
+                  <span className="truncate text-xs font-semibold" title={p.street}>
+                    {p.street}
                   </span>
                 </span>
               </TableHead>
@@ -102,7 +131,9 @@ export function CompareTable({
         <TableBody>
           {rows.map((row) => (
             <TableRow key={row.id} className="hover:bg-muted/40">
-              <TableCell className="py-3 pl-4 align-top whitespace-normal">
+              <TableCell
+                className={cn("py-3 pl-4 align-top whitespace-normal", stick)}
+              >
                 <span className="flex items-start gap-2">
                   {row.icon && (
                     <row.icon
@@ -125,18 +156,18 @@ export function CompareTable({
                   </span>
                 </span>
               </TableCell>
-              {SIDES.map((side) => (
+              {props.map((p, i) => (
                 <TableCell
-                  key={side}
+                  key={p.side}
                   className={cn(
                     "py-3 pr-4 align-top whitespace-normal",
-                    row.winner === side && SIDE[side].tint,
+                    row.winner === p.side && SIDE[p.side].tint,
                   )}
                 >
                   <Cell
-                    cell={row[side]}
-                    state={states?.[side] ?? "ready"}
-                    won={row.winner === side}
+                    cell={row.cells[i] ?? null}
+                    state={states?.[i] ?? "ready"}
+                    won={row.winner === p.side}
                   />
                 </TableCell>
               ))}

@@ -16,14 +16,8 @@ import {
   field,
   formatValue,
 } from "@/components/globals/report/demographics-section";
-import {
-  type CompareProperty,
-  SIDE,
-  SideChip,
-  sideState,
-  SIDES,
-} from "./compare-shared";
-import { type CompareRow, CompareTable } from "./compare-table";
+import { type CompareProperty, SIDE, SideChip } from "./compare-shared";
+import { type CompareRow, CompareTable, statesOf } from "./compare-table";
 import { useReveal } from "@/hooks/use-presence-open";
 import { cn } from "cn";
 
@@ -64,46 +58,53 @@ const GROUPS: { title: string; icon: LucideIcon; ids: CensusFieldId[] }[] = [
 ];
 
 export function CompareNeighbourhood({
-  a,
-  b,
+  props,
 }: {
-  a: CompareProperty;
-  b: CompareProperty;
+  props: readonly CompareProperty[];
 }) {
-  const props = { a, b };
-  const states = {
-    a: sideState(a.report, JOB_KINDS.demographics, a.data.demographics != null),
-    b: sideState(b.report, JOB_KINDS.demographics, b.data.demographics != null),
-  };
-  const reveal = useReveal(states.a === "pending" || states.b === "pending");
+  const wide = props.length > 2;
+  const states = statesOf(
+    props,
+    JOB_KINDS.demographics,
+    (p) => p.data.demographics,
+  );
+  const reveal = useReveal(states.includes("pending"));
   const value = (p: CompareProperty, id: CensusFieldId) =>
     p.data.demographics?.area.values[id] ?? null;
   const cell = (p: CompareProperty, id: CensusFieldId) =>
     value(p, id) != null ? { value: formatValue(id, value(p, id)) } : null;
   const max = Math.max(
     1,
-    ...HOME_TYPES.flatMap((t) => SIDES.map((s) => value(props[s], t.id) ?? 0)),
+    ...HOME_TYPES.flatMap((t) => props.map((p) => value(p, t.id) ?? 0)),
   );
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-12">
-      {/* Housing mix: two bars per kind of home, A over B. */}
+      {/* Housing mix: a bar per property for each kind of home, A first.
+          With 3+ homes the tables take the full width, so the chart sits
+          above them in two columns. */}
       <DashCard
         title="Housing mix"
         icon={BuildingIcon}
-        className="lg:col-span-5"
+        className={wide ? "lg:col-span-12" : "lg:col-span-5"}
       >
-        <ul className="space-y-3.5">
+        <ul
+          className={
+            wide
+              ? "grid gap-x-8 gap-y-4 md:grid-cols-2 xl:grid-cols-3"
+              : "space-y-3.5"
+          }
+        >
           {HOME_TYPES.map((t) => (
             <li key={t.id} className="space-y-1.5">
               <p className="text-sm text-foreground/75">{t.label}</p>
-              {SIDES.map((side) => {
-                const p = props[side];
+              {props.map((p, i) => {
+                const side = p.side;
                 const v = value(p, t.id);
                 return (
                   <span key={side} className="flex items-center gap-2">
                     <SideChip side={side} className="size-4 text-[10px]" />
-                    {states[side] === "pending" ? (
+                    {states[i] === "pending" ? (
                       <Skeleton className="h-2 flex-1" />
                     ) : (
                       <span className={cn("h-2 flex-1 bg-foreground/[0.06]", reveal)}>
@@ -127,33 +128,31 @@ export function CompareNeighbourhood({
         </ul>
         <p className="mt-4 text-xs text-foreground/50">
           Share of homes in each census area
-          {a.data.demographics?.censusYear
-            ? `, ${a.data.demographics.censusYear} census`
+          {props[0].data.demographics?.censusYear
+            ? `, ${props[0].data.demographics.censusYear} census`
             : ""}
           .
         </p>
       </DashCard>
 
-      <div className="space-y-4 lg:col-span-7">
+      <div className={cn("space-y-4", wide ? "lg:col-span-12" : "lg:col-span-7")}>
         {GROUPS.map((g) => (
           <CompareTable
             key={g.title}
             title={g.title}
             icon={g.icon}
-            a={a}
-            b={b}
+            props={props}
             states={states}
             rows={g.ids.map((id): CompareRow => ({
               id,
               label: field(id).label,
-              a: cell(a, id),
-              b: cell(b, id),
+              cells: props.map((p) => cell(p, id)),
             }))}
           />
         ))}
         <p className="text-xs text-foreground/50">
           Census figures describe each area as a whole, not who a home suits, so
-          neither property is marked better here.
+          no property is marked better here.
         </p>
       </div>
     </div>

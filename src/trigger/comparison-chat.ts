@@ -5,7 +5,7 @@ import { z } from "zod";
 import { parseTravelMode } from "../lib/travel";
 import { comparisonChatStorage } from "../server/ai/chat-storage";
 import {
-  type ComparedPair,
+  type ComparedReports,
   comparisonInstructions,
   comparisonTools,
 } from "../server/ai/comparison-chat";
@@ -21,23 +21,25 @@ import {
 } from "../server/entitlements";
 import { reportStore } from "../server/report-store";
 
-/** The comparison a chat belongs to, with both full reports. Fresh every turn. */
+/** The comparison a chat belongs to, with every full report. Fresh every turn. */
 async function chatComparison(chatId: string) {
   const comparison = await comparisonStore.findById(comparisonIdOfChat(chatId));
   if (!comparison) throw new Error("This chat's comparison no longer exists.");
-  const [a, b] = await Promise.all([
-    reportStore.findWithDetails(comparison.reportAId),
-    reportStore.findWithDetails(comparison.reportBId),
-  ]);
-  if (!a || !b)
+  const found = await Promise.all(
+    comparison.reportIds.map((id) => reportStore.findWithDetails(id)),
+  );
+  if (found.length < 2 || found.some((r) => !r))
     throw new Error("An analysis in this comparison no longer exists.");
-  return { comparison, pair: { a, b } satisfies ComparedPair };
+  return {
+    comparison,
+    reports: found as NonNullable<(typeof found)[number]>[] satisfies ComparedReports,
+  };
 }
 
 /**
  * The comparison chat as a durable agent, like the property chat: one
  * long-lived run per conversation, history saved on the comparison. Answers
- * cover Property A and Property B only.
+ * cover the compared properties (A to E) only.
  */
 export const comparisonChat = chat
   .withClientData({
@@ -49,10 +51,10 @@ export const comparisonChat = chat
   .agent({
     id: "comparison-chat",
     storage: comparisonChatStorage,
-    // Each tool takes property "A" or "B"; resolved per turn from the chat id.
+    // Each tool takes a property letter; resolved per turn from the chat id.
     tools: async ({ chatId }) => {
-      const { pair } = await chatComparison(chatId);
-      return comparisonTools(pair, chatModel()?.provider === "openai");
+      const { reports } = await chatComparison(chatId);
+      return comparisonTools(reports, chatModel()?.provider === "openai");
     },
     // Same monthly AI chat allowance as the property chat.
     onTurnStart: async ({ chatId }) => {
@@ -60,14 +62,15 @@ export const comparisonChat = chat
       const allowance = await getChatAllowance(comparison.userId);
       if (!allowance.allowed) throw new Error(chatRefusalMessage(allowance));
     },
-    // Count each answered turn against the allowance (filed under report A).
+    // Count each answered turn against the allowance (filed under the
+    // first report).
     onTurnComplete: async ({ chatId, responseMessage, error }) => {
       if (error || !responseMessage) return;
       const { comparison } = await chatComparison(chatId);
       await recordChatMessage({
         messageId: responseMessage.id,
         userId: comparison.userId,
-        reportId: comparison.reportAId,
+        reportId: comparison.reportIds[0],
       });
     },
     uiMessageStreamOptions: {
@@ -86,7 +89,7 @@ export const comparisonChat = chat
       signal,
       streamText,
     }) => {
-      const { comparison, pair } = await chatComparison(chatId);
+      const { comparison, reports } = await chatComparison(chatId);
       const picked = chatModel();
       if (!picked) {
         throw new Error(
@@ -98,7 +101,7 @@ export const comparisonChat = chat
       return streamText({
         model: picked.model,
         instructions: comparisonInstructions(
-          pair,
+          reports,
           mode,
           picked.provider === "openai",
           agent,

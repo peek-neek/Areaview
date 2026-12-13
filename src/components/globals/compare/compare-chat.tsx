@@ -20,30 +20,30 @@ import {
 } from "@/components/globals/chat/property-chat";
 import { useTRPC } from "@/trpc/client";
 import { StickyNote } from "@/components/globals/report/sticky-note";
-import { SideChip } from "./compare-shared";
+import { SideChip, sideAt } from "./compare-shared";
 
 /** One of each kind: comparing from the reports, beyond them, and writing. */
 const SUGGESTIONS: ChatSuggestion[] = [
   {
     icon: ScaleIcon,
-    question: "Compare the two homes in a table: what does each do better?",
+    question: "Compare the homes in a table: what does each do better?",
   },
   {
     icon: GlobeIcon,
-    question: "Which one is closer to a big grocery store, and by how much?",
+    question: "Which one is closest to a big grocery store, and by how much?",
   },
   {
     icon: PenLineIcon,
     question:
-      "Write a short message to my buyers explaining how these two homes differ.",
+      "Write a short message to my buyers explaining how these homes differ.",
   },
 ];
 
 const streetOf = (full: string) => full.split(",")[0]!.trim();
 
 /**
- * The chat about a comparison: one conversation covering Property A and
- * Property B only, on the comparison-chat agent.
+ * The chat about a comparison: one conversation covering the compared
+ * homes (A to E) only, on the comparison-chat agent.
  */
 export function CompareChat({ comparisonId }: { comparisonId: string }) {
   const trpc = useTRPC();
@@ -52,16 +52,18 @@ export function CompareChat({ comparisonId }: { comparisonId: string }) {
     trpc.comparison.byId.queryOptions({ id: comparisonId }),
   );
   if (!comparison) notFound();
-  const [{ data: reportA }, { data: reportB }, { data: thread }] =
-    useSuspenseQueries({
-      queries: [
-        trpc.report.byId.queryOptions({ id: comparison.reportAId }),
-        trpc.report.byId.queryOptions({ id: comparison.reportBId }),
-        trpc.comparison.chatThread.queryOptions({ id: comparisonId }),
-      ],
-    });
+  // Both prefetched by the page, so the two don't wait on each other.
+  const { data: thread } = useSuspenseQuery(
+    trpc.comparison.chatThread.queryOptions({ id: comparisonId }),
+  );
+  const reports = useSuspenseQueries({
+    queries: comparison.reportIds.map((id) =>
+      trpc.report.byId.queryOptions({ id }),
+    ),
+    combine: (results) => results.map((r) => r.data),
+  });
   const [starting, setStarting] = useState(false);
-  if (!reportA || !reportB) notFound();
+  if (reports.some((r) => !r)) notFound();
 
   // "New chat": a fresh thread (new chat id, new durable session).
   const startNewChat = async () => {
@@ -77,11 +79,15 @@ export function CompareChat({ comparisonId }: { comparisonId: string }) {
     }
   };
 
-  const full = {
-    a: reportA.property?.formattedAddress ?? reportA.inputAddress,
-    b: reportB.property?.formattedAddress ?? reportB.inputAddress,
-  };
-  const street = { a: streetOf(full.a), b: streetOf(full.b) };
+  const homes = reports.map((r, i) => {
+    const full = r!.property?.formattedAddress ?? r!.inputAddress;
+    return { side: sideAt(i), report: r!, full, street: streetOf(full) };
+  });
+  const streets = homes.map((h) => h.street);
+  const two = homes.length === 2;
+  const listed = two
+    ? `${streets[0]} and ${streets[1]}`
+    : `${streets.slice(0, -1).join(", ")} and ${streets.at(-1)}`;
 
   return (
     <ChatSession
@@ -98,33 +104,39 @@ export function CompareChat({ comparisonId }: { comparisonId: string }) {
       }}
       context={
         <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
-          {(["a", "b"] as const).map((side, i) => (
-            <span key={side} className="contents">
+          {homes.map((h, i) => (
+            <span key={h.side} className="contents">
               {i > 0 && <span className="shrink-0 text-foreground/40">vs</span>}
               <span
                 className="flex min-w-0 items-center gap-1.5"
-                title={full[side]}
+                title={h.full}
               >
-                <SideChip side={side} />
-                <span className="truncate">{street[side]}</span>
-                <StickyNote
-                  report={side === "a" ? reportA : reportB}
-                  street={street[side]}
-                  size="sm"
-                />
+                <SideChip side={h.side} />
+                {/* Three or more: the letters alone on small screens. */}
+                <span className={two ? "truncate" : "truncate max-md:sr-only"}>
+                  {h.street}
+                </span>
+                {two && (
+                  <StickyNote report={h.report} street={h.street} size="sm" />
+                )}
               </span>
             </span>
           ))}
         </span>
       }
       intro={{
-        title: `Ask about ${street.a} and ${street.b}`,
-        description:
-          "Answers compare both analyses side by side, with Google Maps and the web for anything else. This chat covers these two homes only. Times follow your walk / car setting.",
+        title: `Ask about ${listed}`,
+        description: two
+          ? "Answers compare both analyses side by side, with Google Maps and the web for anything else. This chat covers these two homes only. Times follow your walk / car setting."
+          : `Answers compare all ${homes.length} analyses side by side, with Google Maps and the web for anything else. This chat covers these homes only. Times follow your walk / car setting.`,
         suggestions: SUGGESTIONS,
       }}
-      placeholder={`Ask about ${street.a} or ${street.b}…`}
-      hint="Uses both analyses, Google Maps and the web · check before sharing"
+      placeholder={
+        two
+          ? `Ask about ${streets[0]} or ${streets[1]}…`
+          : "Ask about any of these homes…"
+      }
+      hint={`Uses ${two ? "both" : "all"} analyses, Google Maps and the web · check before sharing`}
       onNewChat={startNewChat}
       startingNewChat={starting}
     />

@@ -17,18 +17,18 @@ import { WIDGET } from "@/components/globals/report/widget-styles";
 import { CompareMap } from "./compare-map";
 import { sidePins } from "./compare-places";
 import {
+  best,
+  compareLayout,
   type CompareProperty,
   minutesTo,
   SideChip,
-  sideState,
-  SIDES,
   type Travel,
-  winner,
 } from "./compare-shared";
 import {
   type CompareCell,
   type CompareRow,
   CompareTable,
+  statesOf,
 } from "./compare-table";
 
 const REACH = 15;
@@ -51,18 +51,13 @@ function schoolCell(
 }
 
 export function CompareSchools({
-  a,
-  b,
+  props,
 }: {
-  a: CompareProperty;
-  b: CompareProperty;
+  props: readonly CompareProperty[];
 }) {
   const travel = useTravelMode();
-  const props = { a, b };
-  const states = {
-    a: sideState(a.report, JOB_KINDS.schools, a.data.schools != null),
-    b: sideState(b.report, JOB_KINDS.schools, b.data.schools != null),
-  };
+  const layout = compareLayout(props.length);
+  const states = statesOf(props, JOB_KINDS.schools, (p) => p.data.schools);
   const nearest = (p: CompareProperty, level: School["level"]) =>
     allSchools(p.data.schools)
       .filter((s) => s.level === level)
@@ -82,7 +77,7 @@ export function CompareSchools({
           (s) => travel.time(s).minutes <= REACH,
         ).length
       : null;
-  const ontario = a.data.schools ?? b.data.schools;
+  const ontario = props.find((p) => p.data.schools)?.data.schools ?? null;
   const provincial = ontario
     ? eqaoMean(ontario.provincialAverage as School["results"])
     : null;
@@ -93,38 +88,36 @@ export function CompareSchools({
       label: "School results",
       hint: `EQAO average, 4 nearest${provincial != null ? ` · Ontario ${Math.round(provincial)}%` : ""}`,
       icon: GraduationCapIcon,
-      a: average(a) != null ? { value: `${average(a)}%` } : null,
-      b: average(b) != null ? { value: `${average(b)}%` } : null,
-      winner: winner(average(a), average(b), { tolerance: 1 }),
+      cells: props.map((p) =>
+        average(p) != null ? { value: `${average(p)}%` } : null,
+      ),
+      winner: best(props, average, { tolerance: 1 }),
     },
-    ...(["Elementary", "Secondary"] as const).map((level) => {
-      const n = { a: nearest(a, level), b: nearest(b, level) };
-      return {
-        id: level,
-        label: `Nearest ${level.toLowerCase()}`,
-        icon: SchoolIcon,
-        a: schoolCell(n.a, travel),
-        b: schoolCell(n.b, travel),
-        winner: winner(minutesTo(n.a, travel), minutesTo(n.b, travel), {
-          higher: false,
-          tolerance: 1,
-        }),
-      };
-    }),
+    ...(["Elementary", "Secondary"] as const).map((level) => ({
+      id: level,
+      label: `Nearest ${level.toLowerCase()}`,
+      icon: SchoolIcon,
+      cells: props.map((p) => schoolCell(nearest(p, level), travel)),
+      winner: best(props, (p) => minutesTo(nearest(p, level), travel), {
+        higher: false,
+        tolerance: 1,
+      }),
+    })),
     {
       id: "reach",
       label: `Schools within ${REACH} min`,
       icon: SchoolIcon,
-      a: inReach(a) != null ? { value: inReach(a) } : null,
-      b: inReach(b) != null ? { value: inReach(b) } : null,
-      winner: winner(inReach(a), inReach(b)),
+      cells: props.map((p) =>
+        inReach(p) != null ? { value: inReach(p) } : null,
+      ),
+      winner: best(props, inReach),
     },
   ];
 
   // Each school system and level: the nearest school for each home.
   const systems = SCHOOL_SYSTEMS.filter((sys) =>
-    SIDES.some((side) =>
-      props[side].data.schools?.systems.some((s) => s.id === sys.id),
+    props.some((p) =>
+      p.data.schools?.systems.some((s) => s.id === sys.id),
     ),
   );
   // All systems, or one (map and table), like a single report's filter.
@@ -139,7 +132,6 @@ export function CompareSchools({
             ...(p.data.schools?.systems.find((s) => s.id === sys.id)?.[level] ??
               []),
           ].sort((x, y) => travel.time(x).minutes - travel.time(y).minutes)[0];
-        const n = { a: first(a), b: first(b) };
         const eqao = (s?: School) => (s ? eqaoMean(s.results) : null);
         return {
           id: `${sys.id}-${level}`,
@@ -147,12 +139,11 @@ export function CompareSchools({
           hint: level === "elementary" ? "Elementary" : "Secondary",
           icon: GraduationCapIcon,
           iconColor: sys.color,
-          a: schoolCell(n.a, travel),
-          b: schoolCell(n.b, travel),
+          cells: props.map((p) => schoolCell(first(p), travel)),
           // Results first; nearer only breaks a tie.
           winner:
-            winner(eqao(n.a), eqao(n.b), { tolerance: 2 }) ??
-            winner(minutesTo(n.a, travel), minutesTo(n.b, travel), {
+            best(props, (p) => eqao(first(p)), { tolerance: 2 }) ??
+            best(props, (p) => minutesTo(first(p), travel), {
               higher: false,
               tolerance: 2,
             }),
@@ -169,8 +160,8 @@ export function CompareSchools({
   };
   const pins = useMemo(
     () =>
-      SIDES.flatMap((side) =>
-        sidePins(props[side], mapSchools(props[side]), {
+      props.flatMap((p) =>
+        sidePins(p, mapSchools(p), {
           icon: GraduationCapIcon,
           eyebrow: "School",
           eyebrowFor: (s) => s.systemLabel,
@@ -179,17 +170,16 @@ export function CompareSchools({
         }),
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuilt per system, data and mode
-    [a.data.schools, b.data.schools, system, travel.mode],
+    [props, system, travel.mode],
   );
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-12">
-      <div className="space-y-4 lg:col-span-7">
+    <div className={layout.grid}>
+      <div className={layout.main}>
         <CompareTable
           title="Schools at a glance"
           icon={GraduationCapIcon}
-          a={a}
-          b={b}
+          props={props}
           rows={glance}
           states={states}
         />
@@ -197,8 +187,7 @@ export function CompareSchools({
           <CompareTable
             title="By school system"
             icon={SchoolIcon}
-            a={a}
-            b={b}
+            props={props}
             rows={systemRows}
             states={states}
             footer={
@@ -209,7 +198,7 @@ export function CompareSchools({
           />
         )}
       </div>
-      <div className="space-y-3 lg:sticky lg:top-32 lg:col-span-5">
+      <div className={layout.aside}>
         {systems.length > 1 && (
           <FilterChips
             label="School system"
@@ -225,8 +214,7 @@ export function CompareSchools({
         )}
         <div className={cn(WIDGET, "overflow-hidden")}>
           <CompareMap
-            a={a}
-            b={b}
+            props={props}
             pins={pins}
             className="h-[24rem] lg:h-[34rem]"
           />
@@ -234,10 +222,10 @@ export function CompareSchools({
             <span className="font-medium text-foreground">
               {picked ? picked.label : "Nearest schools"}
             </span>
-            {SIDES.map((side) => (
-              <span key={side} className="flex items-center gap-1.5">
-                <SideChip side={side} className="size-4 text-[10px]" />
-                {mapSchools(props[side]).length} shown
+            {props.map((p) => (
+              <span key={p.side} className="flex items-center gap-1.5">
+                <SideChip side={p.side} className="size-4 text-[10px]" />
+                {mapSchools(p).length} shown
               </span>
             ))}
           </p>

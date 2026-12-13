@@ -48,8 +48,9 @@ async function ComparePrefetch({
     trpc.comparison.byId.queryOptions({ id: comparisonId }),
   );
   if (comparison) {
-    prefetch(trpc.report.byId.queryOptions({ id: comparison.reportAId }));
-    prefetch(trpc.report.byId.queryOptions({ id: comparison.reportBId }));
+    for (const id of comparison.reportIds) {
+      prefetch(trpc.report.byId.queryOptions({ id }));
+    }
   }
   const travelMode = parseTravelMode(
     (await cookies()).get(TRAVEL_MODE_COOKIE)?.value,

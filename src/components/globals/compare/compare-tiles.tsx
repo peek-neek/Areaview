@@ -6,7 +6,7 @@ import { motion } from "motion/react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScoreBar } from "@/components/globals/report/overview-tab";
 import { WIDGET } from "@/components/globals/report/widget-styles";
-import { CrownedChip, type Side, SIDES } from "./compare-shared";
+import { CrownedChip, type Side } from "./compare-shared";
 import { useReveal } from "@/hooks/use-presence-open";
 
 const rise = {
@@ -16,6 +16,7 @@ const rise = {
 
 /** One property's figure on a duel tile. */
 export type DuelSide = {
+  side: Side;
   /** 1–5, drawn as five segments coloured like a single report's. */
   score: number | null;
   /** Shown big; defaults to the score. */
@@ -26,27 +27,27 @@ export type DuelSide = {
 
 /**
  * The Overview tile for a comparison: the same widget as a single report,
- * with both properties' scores stacked and the better one ticked.
+ * with every property's score stacked and the best one crowned. With two
+ * homes each gets its score, bar and caption; with more, a compact line
+ * each (chip, score, bar) so the tile stays short.
  */
 export function DuelTile({
   icon: Icon,
   label,
   accent,
-  a,
-  b,
+  sides,
   winner,
   onClick,
 }: {
   icon: LucideIcon;
   label: string;
   accent: string;
-  a: DuelSide;
-  b: DuelSide;
+  sides: DuelSide[];
   winner: Side | null;
   onClick?: () => void;
 }) {
-  const sides = { a, b };
-  const reveal = useReveal(Boolean(a.loading || b.loading));
+  const reveal = useReveal(sides.some((s) => s.loading));
+  const compact = sides.length > 2;
   const Comp = onClick ? motion.button : motion.div;
   return (
     <Comp
@@ -76,13 +77,42 @@ export function DuelTile({
         )}
       </span>
 
-      {SIDES.map((side) => {
-        const s = sides[side];
-        const won = winner === side;
+      {compact &&
+        sides.map((s) => {
+          const won = winner === s.side;
+          return (
+            <span key={s.side} className="flex items-center gap-2">
+              <CrownedChip side={s.side} crowned={won} className="size-4 text-[10px]" />
+              {s.loading ? (
+                <Skeleton className="h-4 flex-1" />
+              ) : (
+                <>
+                  <span
+                    className={cn(
+                      "w-7 shrink-0 text-sm leading-none tabular-nums",
+                      won ? "font-semibold" : "font-medium text-foreground/70",
+                      reveal,
+                    )}
+                  >
+                    {s.value ?? (s.score != null ? s.score.toFixed(1) : "—")}
+                  </span>
+                  {s.score != null && (
+                    <span className={cn("block min-w-0 flex-1", reveal)}>
+                      <ScoreBar score={s.score} />
+                    </span>
+                  )}
+                </>
+              )}
+            </span>
+          );
+        })}
+
+      {!compact && sides.map((s) => {
+        const won = winner === s.side;
         return (
-          <span key={side} className="block space-y-1.5">
+          <span key={s.side} className="block space-y-1.5">
             <span className="flex items-center gap-2">
-              <CrownedChip side={side} crowned={won} />
+              <CrownedChip side={s.side} crowned={won} />
               {s.loading ? (
                 <Skeleton className="h-6 w-12" />
               ) : (

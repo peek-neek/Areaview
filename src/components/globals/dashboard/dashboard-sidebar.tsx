@@ -29,7 +29,8 @@ import {
   type Variants,
 } from "motion/react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { MAX_HOMES } from "@/components/globals/compare/compare-shared";
 import {
   createContext,
   Suspense,
@@ -157,17 +158,16 @@ function TakeMarks({ item }: { item: HistoryItem }) {
   );
 }
 
-/** A comparison in the history: its two reports. */
+/** A comparison in the history: its reports (two to five), in order. */
 type ComparisonItem = {
   id: string;
   name: string | null;
   createdAt: Date | string;
   pinnedAt: Date | string | null;
-  reportA: HistoryItem;
-  reportB: HistoryItem;
+  reports: HistoryItem[];
 };
 
-/** A history row: a report, or a comparison of two. */
+/** A history row: a report, or a comparison of several. */
 type Entry =
   | {
       kind: "report";
@@ -186,18 +186,23 @@ type Entry =
 
 /**
  * A comparison's row: "12 Main St vs 4 Oak Ave" / "Toronto", or with a
- * custom name, the name over "12 Main St vs 4 Oak Ave".
+ * custom name, the name over "12 Main St vs 4 Oak Ave". Three or more read
+ * "12 Main St vs 4 Oak Ave +1".
  */
 function describeComparison(item: ComparisonItem) {
-  const a = describe(item.reportA);
-  const b = describe(item.reportB);
-  const pair = `${a.title} vs ${b.title}`;
-  const places = [...new Set([a.subtitle, b.subtitle].filter(Boolean))].join(
+  const homes = item.reports.map(describe);
+  const titles = homes.map((h) => h.title);
+  const pair =
+    titles.length > 2
+      ? `${titles.slice(0, 2).join(" vs ")} +${titles.length - 2}`
+      : titles.join(" vs ");
+  const full = homes.map((h) => h.full).join(" vs ");
+  const places = [...new Set(homes.map((h) => h.subtitle).filter(Boolean))].join(
     " · ",
   );
   return item.name
-    ? { full: `${a.full} vs ${b.full}`, title: item.name, subtitle: pair }
-    : { full: `${a.full} vs ${b.full}`, title: pair, subtitle: places };
+    ? { full, title: item.name, subtitle: pair }
+    : { full, title: pair, subtitle: places };
 }
 
 const describeEntry = (entry: Entry) =>
@@ -450,6 +455,7 @@ export function ReportHistory() {
   const trpc = useTRPC();
   const pathname = usePathname();
   const { search, view, setView, onNavigate } = use(HistoryContext);
+  const router = useRouter();
   // Opening a comparison shows the Compare list, and a property analysis the
   // Single one, so the open item is always in the list shown. Not on first
   // load when the agent already chose a list: a refresh keeps their choice.
@@ -475,10 +481,10 @@ export function ReportHistory() {
   const term = search.trim().toLowerCase();
   // Single: every property analysis, including those made for a
   // comparison. Compare: every comparison, of new or existing analyses.
-  // How many comparisons each analysis is in (deleting it deletes them).
+  // How many comparisons each analysis is in (deleting it takes it out).
   const comparisonCount = new Map<string, number>();
   for (const c of comparisons) {
-    for (const id of [c.reportA.id, c.reportB.id]) {
+    for (const { id } of c.reports) {
       comparisonCount.set(id, (comparisonCount.get(id) ?? 0) + 1);
     }
   }
@@ -662,6 +668,42 @@ export function ReportHistory() {
                             <PencilIcon />
                             Rename
                           </DropdownMenuItem>
+                          {/* An analysis: start a comparison with it as A.
+                              A comparison: add a home while there's room. */}
+                          {entry.kind === "report" ? (
+                            <DropdownMenuItem
+                              onClick={() => {
+                                const params = new URLSearchParams({
+                                  compareWith: entry.id,
+                                  address: full,
+                                });
+                                onNavigate();
+                                if (pathname !== "/dashboard") {
+                                  startNavigationProgress();
+                                }
+                                router.push(`/dashboard?${params}`);
+                              }}
+                            >
+                              <GitCompareArrowsIcon />
+                              Compare
+                            </DropdownMenuItem>
+                          ) : (
+                            entry.comparison.reports.length < MAX_HOMES && (
+                              <DropdownMenuItem
+                                onClick={() => {
+                                  const path = `/compare/${entry.id}`;
+                                  onNavigate();
+                                  if (pathname !== path) {
+                                    startNavigationProgress();
+                                  }
+                                  router.push(`${path}?add=1`);
+                                }}
+                              >
+                                <PlusIcon />
+                                Add property
+                              </DropdownMenuItem>
+                            )
+                          )}
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
                             variant="destructive"

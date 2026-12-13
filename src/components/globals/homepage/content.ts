@@ -364,7 +364,7 @@ export const reportSections: ReportSection[] = [
 export const faqs = [
   {
     q: "What exactly do I get for each address?",
-    a: `A full location analysis (amenities timed on foot and by car, commute and transit, nearby schools (with EQAO results in Ontario), crime, flood, noise and air quality, housing mix and planned development), a sell / rent / buy score, ready-to-post marketing copy, a showing playbook, 16 calculators, a downloadable PDF, a 30-second map video for Reels, TikTok and Stories, and an AI chat that can answer anything the analysis doesn't cover. You can also put any two analyses side by side to compare them. On Pro, you also get a view-only link to share with clients, and every shared analysis collects verified leads.`,
+    a: `A full location analysis (amenities timed on foot and by car, commute and transit, nearby schools (with EQAO results in Ontario), crime, flood, noise and air quality, housing mix and planned development), a sell / rent / buy score, ready-to-post marketing copy, a showing playbook, 16 calculators, a downloadable PDF, a 30-second map video for Reels, TikTok and Stories, and an AI chat that can answer anything the analysis doesn't cover. You can also put up to five analyses side by side to compare them. On Pro, you also get a view-only link to share with clients, and every shared analysis collects verified leads.`,
   },
   {
     q: "What is a neighbourhood analysis for real estate agents?",
@@ -384,7 +384,7 @@ export const faqs = [
   },
   {
     q: "Does it help with buyer clients and investors?",
-    a: "Yes. For buyers, the analysis puts the watch-outs up front (crime compared with the province, the nearest highway and rail line, flood regulation in Ontario and planned development) shows the monthly cost beside the list price (mortgage, property tax and condo fees, with the income a lender will want), and runs affordability, closing costs, land transfer tax and rent vs buy. For investors, the rental calculator gives monthly cash flow and cap rate. You can also compare any two analyses side by side, mark the homes you've toured with your own 1-to-5 star rating, and see a personal fit score for each home based on what you said matters most. For a condo, the fee check shows the fee per square foot, whether it's high for its size and what it covers.",
+    a: "Yes. For buyers, the analysis puts the watch-outs up front (crime compared with the province, the nearest highway and rail line, flood regulation in Ontario and planned development) shows the monthly cost beside the list price (mortgage, property tax and condo fees, with the income a lender will want), and runs affordability, closing costs, land transfer tax and rent vs buy. For investors, the rental calculator gives monthly cash flow and cap rate. You can also compare up to five analyses side by side, mark the homes you've toured with your own 1-to-5 star rating, and see a personal fit score for each home based on what you said matters most. For a condo, the fee check shows the fee per square foot, whether it's high for its size and what it covers.",
   },
   {
     q: "Can I use Areaview in ChatGPT or Claude?",

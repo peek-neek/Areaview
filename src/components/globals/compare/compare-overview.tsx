@@ -43,6 +43,9 @@ import type { TabId } from "@/components/globals/report/report-tabs";
 import { DashCard } from "@/components/globals/report/dash-card";
 import { CompareMap } from "./compare-map";
 import {
+  best,
+  bestOf,
+  compareLayout,
   type CompareProperty,
   metresBetween,
   minutesTo,
@@ -50,9 +53,12 @@ import {
   propertyMarketScore,
   type Side,
   type Travel,
-  winner,
 } from "./compare-shared";
-import { type CompareRow, CompareTable } from "./compare-table";
+import {
+  type CompareCell,
+  type CompareRow,
+  CompareTable,
+} from "./compare-table";
 import { DuelTile } from "./compare-tiles";
 
 /** Section scores this close count as a tie. */
@@ -62,72 +68,76 @@ const TIE = 0.2;
 const FLOOD_RANK = { clear: 0, nearby: 1, inside: 2, unknown: null } as const;
 
 /**
- * The overall leader: the side ahead on more of the overview's duel tiles
- * (market ease plus the six sections, same tie rules). Null when level.
+ * The overall leader: the property ahead on the most of the overview's duel
+ * tiles (market ease plus the six sections, same tie rules). Null when two
+ * or more share the most.
  */
 export function compareLeader(
-  a: CompareProperty,
-  b: CompareProperty,
+  props: readonly CompareProperty[],
   mode: Parameters<typeof sectionTiles>[1],
 ): Side | null {
-  const tilesB = sectionTiles(b.data, mode);
+  const tiles = props.map((p) => sectionTiles(p.data, mode));
   const winners = [
-    winner(
-      propertyMarketScore(a, mode)?.rating,
-      propertyMarketScore(b, mode)?.rating,
-    ),
-    ...sectionTiles(a.data, mode).map((t, i) =>
-      winner(t.score?.score, tilesB[i].score?.score, { tolerance: TIE }),
+    best(props, (p) => propertyMarketScore(p, mode)?.rating),
+    ...tiles[0].map((_, i) =>
+      bestOf(
+        props.map((p, j) => [p.side, tiles[j][i].score?.score] as const),
+        { tolerance: TIE },
+      ),
     ),
   ];
-  const winsA = winners.filter((w) => w === "a").length;
-  const winsB = winners.filter((w) => w === "b").length;
-  return winsA === winsB ? null : winsA > winsB ? "a" : "b";
+  const wins = props.map((p) => winners.filter((w) => w === p.side).length);
+  const most = Math.max(...wins);
+  if (most === 0 || wins.filter((w) => w === most).length > 1) return null;
+  return props[wins.indexOf(most)].side;
 }
 
 export function CompareOverview({
-  a,
-  b,
+  props,
   onNavigate,
 }: {
-  a: CompareProperty;
-  b: CompareProperty;
+  props: readonly CompareProperty[];
   onNavigate: (tab: TabId) => void;
 }) {
   const travel = useTravelMode();
-  const props = { a, b };
   const busy = (p: CompareProperty, kind: Parameters<typeof getJob>[1]) =>
     isJobActive(getJob(p.report, kind));
+  const layout = compareLayout(props.length);
 
   // Duel tiles: the six sections. Market ease is in the header's market
   // badges, so it isn't repeated here (it still counts for the crown).
-  const tiles = {
-    a: sectionTiles(a.data, travel.mode),
-    b: sectionTiles(b.data, travel.mode),
-  };
-  const duels = [
-    ...tiles.a.map((t, i) => {
-      const tb = tiles.b[i];
+  const tiles = props.map((p) => sectionTiles(p.data, travel.mode));
+  const duels = tiles[0].map((t, i) => ({
+    id: t.id,
+    label: t.label,
+    icon: t.icon,
+    accent: t.accent,
+    tab: t.tab,
+    winner: bestOf(
+      props.map((p, j) => [p.side, tiles[j][i].score?.score] as const),
+      { tolerance: TIE },
+    ),
+    sides: props.map((p, j) => {
+      const tile = tiles[j][i];
       return {
-        id: t.id,
-        label: t.label,
-        icon: t.icon,
-        accent: t.accent,
-        tab: t.tab,
-        winner: winner(t.score?.score, tb.score?.score, { tolerance: TIE }),
-        side: (side: Side) => {
-          const tile = side === "a" ? t : tb;
-          return {
-            score: tile.score?.score ?? null,
-            caption: tile.score ? tile.caption : tile.empty,
-            loading: !tile.score && busy(props[side], tile.job),
-          };
-        },
+        side: p.side,
+        score: tile.score?.score ?? null,
+        caption: tile.score ? tile.caption : tile.empty,
+        loading: !tile.score && busy(p, tile.job),
       };
     }),
-  ];
+  }));
 
-  const apart = a.home && b.home ? metresBetween(a.home, b.home) : null;
+  // Two homes: how far apart. More: the widest spread between any two.
+  const located = props.flatMap((p) => (p.home ? [p.home] : []));
+  const apart =
+    located.length > 1
+      ? Math.max(
+          ...located.flatMap((x, i) =>
+            located.slice(i + 1).map((y) => metresBetween(x, y)),
+          ),
+        )
+      : null;
 
   return (
     <div className="space-y-4">
@@ -143,38 +153,37 @@ export function CompareOverview({
             icon={d.icon}
             label={d.label}
             accent={d.accent}
-            a={d.side("a")}
-            b={d.side("b")}
+            sides={d.sides}
             winner={d.winner}
             onClick={d.tab ? () => onNavigate(d.tab) : undefined}
           />
         ))}
       </motion.div>
 
-      <div className="grid gap-4 lg:grid-cols-12">
+      <div className={layout.grid}>
         <DashCard
           title="Where they are"
           icon={MapIcon}
-          className="lg:col-span-7"
+          className={layout.wide ? undefined : "lg:col-span-7"}
           bodyClassName="px-0 pb-0"
           action={
             apart != null && (
               <span className="text-xs text-foreground/55 tabular-nums">
+                {props.length > 2 ? "Up to " : ""}
                 {formatDistance(apart)} apart
               </span>
             )
           }
         >
-          <CompareMap a={a} b={b} className="h-80 lg:h-[26rem]" />
+          <CompareMap props={props} className="h-80 lg:h-[26rem]" />
         </DashCard>
 
         <CompareTable
           title="The homes"
           icon={HomeIcon}
-          a={a}
-          b={b}
-          className="lg:col-span-5"
-          rows={homeRows(a, b)}
+          props={props}
+          className={layout.wide ? undefined : "lg:col-span-5"}
+          rows={homeRows(props)}
           footer="From the property details. Edit them on each property's own view."
         />
       </div>
@@ -182,9 +191,8 @@ export function CompareOverview({
       <CompareTable
         title="Key numbers"
         icon={RulerIcon}
-        a={a}
-        b={b}
-        rows={keyRows(a, b, travel)}
+        props={props}
+        rows={keyRows(props, travel)}
         footer={`Times are by ${travel.verb === "walk" ? "walking" : "car"}; change it at the top of the page.`}
       />
     </div>
@@ -205,7 +213,7 @@ const fee = (p: CompareProperty) =>
     covers: p.data.listing?.condoFeeIncludes,
   });
 
-function feeCell(c: CondoFeeCheck | null): CompareRow["a"] {
+function feeCell(c: CondoFeeCheck | null): CompareCell | null {
   if (!c) return null;
   const parts = [
     c.perSqFt != null && c.band && `${formatFeePerSqFt(c.perSqFt)} · ${c.band.label.toLowerCase()}`,
@@ -217,9 +225,8 @@ function feeCell(c: CondoFeeCheck | null): CompareRow["a"] {
   };
 }
 
-function homeRows(a: CompareProperty, b: CompareProperty): CompareRow[] {
-  const la = a.data.listing;
-  const lb = b.data.listing;
+function homeRows(props: readonly CompareProperty[]): CompareRow[] {
+  const listing = (p: CompareProperty) => p.data.listing;
   const price = (p: CompareProperty) => p.data.listing?.listPrice ?? null;
   const perSqFt = (p: CompareProperty) =>
     pricePerSqFt(p.data.listing?.listPrice, p.data.listing?.squareFeet);
@@ -227,89 +234,102 @@ function homeRows(a: CompareProperty, b: CompareProperty): CompareRow[] {
     const l = p.data.listing;
     return l?.listPrice && l.bedrooms ? l.listPrice / l.bedrooms : null;
   };
+  const fees = props.map(fee);
   return [
     {
       id: "price",
       label: "List price",
       icon: DollarSignIcon,
-      a: la?.listPrice ? { value: formatPrice(la.listPrice) } : null,
-      b: lb?.listPrice ? { value: formatPrice(lb.listPrice) } : null,
-      winner: winner(price(a), price(b), { higher: false }),
+      cells: props.map((p) =>
+        price(p) ? { value: formatPrice(price(p)!) } : null,
+      ),
+      winner: best(props, price, { higher: false }),
     },
     {
       id: "type",
       label: "Property type",
       icon: BuildingIcon,
-      a: la?.propertyType ? { value: la.propertyType } : null,
-      b: lb?.propertyType ? { value: lb.propertyType } : null,
+      cells: props.map((p) =>
+        listing(p)?.propertyType ? { value: listing(p)!.propertyType } : null,
+      ),
     },
     {
       id: "beds",
       label: "Bedrooms",
       icon: BedDoubleIcon,
-      a: la?.bedrooms != null ? { value: la.bedrooms } : null,
-      b: lb?.bedrooms != null ? { value: lb.bedrooms } : null,
-      winner: winner(la?.bedrooms, lb?.bedrooms),
+      cells: props.map((p) =>
+        listing(p)?.bedrooms != null ? { value: listing(p)!.bedrooms } : null,
+      ),
+      winner: best(props, (p) => listing(p)?.bedrooms),
     },
     {
       id: "baths",
       label: "Bathrooms",
       icon: BathIcon,
-      a: la?.bathrooms != null ? { value: la.bathrooms } : null,
-      b: lb?.bathrooms != null ? { value: lb.bathrooms } : null,
-      winner: winner(la?.bathrooms, lb?.bathrooms),
+      cells: props.map((p) =>
+        listing(p)?.bathrooms != null ? { value: listing(p)!.bathrooms } : null,
+      ),
+      winner: best(props, (p) => listing(p)?.bathrooms),
     },
     {
       id: "size",
       label: "Size",
       icon: RulerIcon,
-      a: la?.squareFeet != null ? { value: formatSqFt(la.squareFeet) } : null,
-      b: lb?.squareFeet != null ? { value: formatSqFt(lb.squareFeet) } : null,
-      winner: winner(la?.squareFeet, lb?.squareFeet),
+      cells: props.map((p) =>
+        listing(p)?.squareFeet != null
+          ? { value: formatSqFt(listing(p)!.squareFeet!) }
+          : null,
+      ),
+      winner: best(props, (p) => listing(p)?.squareFeet),
     },
     {
       id: "perSqFt",
       label: "Price per sq ft",
       icon: ScaleIcon,
-      a: perSqFt(a) ? { value: formatPerSqFt(perSqFt(a)!) } : null,
-      b: perSqFt(b) ? { value: formatPerSqFt(perSqFt(b)!) } : null,
-      winner: winner(perSqFt(a), perSqFt(b), { higher: false }),
+      cells: props.map((p) =>
+        perSqFt(p) ? { value: formatPerSqFt(perSqFt(p)!) } : null,
+      ),
+      winner: best(props, perSqFt, { higher: false }),
     },
     {
       id: "perBed",
       label: "Price per bedroom",
       icon: ScaleIcon,
-      a: perBed(a) ? { value: formatPrice(perBed(a)!) } : null,
-      b: perBed(b) ? { value: formatPrice(perBed(b)!) } : null,
-      winner: winner(perBed(a), perBed(b), { higher: false }),
+      cells: props.map((p) =>
+        perBed(p) ? { value: formatPrice(perBed(p)!) } : null,
+      ),
+      winner: best(props, perBed, { higher: false }),
     },
-    // Condo fees, when either home has one: the fee, per sq ft and its band.
-    ...([fee(a), fee(b)].some(Boolean)
+    // Condo fees, when any home has one: the fee, per sq ft and its band.
+    ...(fees.some(Boolean)
       ? [
           {
             id: "condoFee",
             label: "Condo fee",
             icon: Building2Icon,
-            a: feeCell(fee(a)),
-            b: feeCell(fee(b)),
-            // Cheaper per sq ft when both have a size; else the lower fee.
-            winner:
-              fee(a)?.perSqFt != null && fee(b)?.perSqFt != null
-                ? winner(fee(a)!.perSqFt, fee(b)!.perSqFt, { higher: false })
-                : winner(fee(a)?.fee, fee(b)?.fee, { higher: false }),
+            cells: fees.map(feeCell),
+            // Cheaper per sq ft when every fee has a size; else the lower fee.
+            winner: fees
+              .filter(Boolean)
+              .every((f) => f!.perSqFt != null)
+              ? best(props, (p) => fees[props.indexOf(p)]?.perSqFt, {
+                  higher: false,
+                })
+              : best(props, (p) => fees[props.indexOf(p)]?.fee, {
+                  higher: false,
+                }),
           },
         ]
       : []),
-    // Their own take, once they've toured or rated either home.
-    ...([a, b].some((p) => p.report.touredAt || p.report.rating != null)
+    // Their own take, once they've toured or rated any of the homes.
+    ...(props.some((p) => p.report.touredAt || p.report.rating != null)
       ? [
           {
             id: "take",
             label: "Your rating",
             icon: StarIcon,
-            a: takeCell(a),
-            b: takeCell(b),
-            winner: winner(a.report.rating, b.report.rating),
+            cells: props.map(takeCell),
+            winner: best(props, (p) => p.report.rating),
           },
         ]
       : []),
@@ -317,21 +337,17 @@ function homeRows(a: CompareProperty, b: CompareProperty): CompareRow[] {
 }
 
 function keyRows(
-  a: CompareProperty,
-  b: CompareProperty,
+  props: readonly CompareProperty[],
   travel: Travel,
 ): CompareRow[] {
-  const sides = { a, b };
-  const pick = <T,>(fn: (p: CompareProperty) => T) => ({ a: fn(a), b: fn(b) });
-
-  const grocery = pick((p) => nearestPlace(p.data.amenities, "groceries"));
-  const transit = pick((p) => nearestTransit(p.data.commute));
-  const downtown = pick((p) => downtownCommute(p.data.commute));
-  const school = pick(
+  const grocery = props.map((p) => nearestPlace(p.data.amenities, "groceries"));
+  const transit = props.map((p) => nearestTransit(p.data.commute));
+  const downtown = props.map((p) => downtownCommute(p.data.commute));
+  const school = props.map(
     (p) =>
       allSchools(p.data.schools).find((s) => s.level === "Elementary") ?? null,
   );
-  const results = pick((p) => {
+  const results = props.map((p) => {
     const eqaos = allSchools(p.data.schools)
       .slice(0, 4)
       .map((s) => eqaoMean(s.results))
@@ -340,71 +356,66 @@ function keyRows(
       ? Math.round(eqaos.reduce((x, y) => x + y, 0) / eqaos.length)
       : null;
   });
-  const crime = pick((p) => (p.data.safety ? crimeTile(p.data.safety) : null));
-  // Toronto's neighbourhood ranking when both have it, else severity.
-  const crimeWinner =
-    a.data.safety?.crime?.lowerRateThanShare != null &&
-    b.data.safety?.crime?.lowerRateThanShare != null
-      ? winner(
-          a.data.safety.crime.lowerRateThanShare,
-          b.data.safety.crime.lowerRateThanShare,
-          { tolerance: 0.05 },
-        )
-      : winner(a.data.safety?.areaCrime?.csi, b.data.safety?.areaCrime?.csi, {
-          higher: false,
-          tolerance: 3,
-        });
-  const flood = pick((p) => p.data.safety?.flood.status ?? null);
+  const crime = props.map((p) =>
+    p.data.safety ? crimeTile(p.data.safety) : null,
+  );
+  // Toronto's neighbourhood ranking when every home has it, else severity.
+  const crimeWinner = props.every(
+    (p) => p.data.safety?.crime?.lowerRateThanShare != null,
+  )
+    ? best(props, (p) => p.data.safety?.crime?.lowerRateThanShare, {
+        tolerance: 0.05,
+      })
+    : best(props, (p) => p.data.safety?.areaCrime?.csi, {
+        higher: false,
+        tolerance: 3,
+      });
+  const flood = props.map((p) => p.data.safety?.flood.status ?? null);
   // No highway within range counts as far (quiet), where roads are covered.
-  const highway = pick((p) => {
+  const highway = (p: CompareProperty) => {
     const n = p.data.safety?.noise;
     if (!n) return null;
     return n.highway?.meters ?? (n.roadsCovered ? 10_000 : null);
-  });
+  };
   const highwayCell = (p: CompareProperty) => {
     const n = p.data.safety?.noise;
     if (!n) return null;
     if (n.highway) return { value: formatDistance(n.highway.meters) };
     return n.roadsCovered ? { value: "None nearby" } : null;
   };
+  /** Winner over a per-property list, in props order. */
+  const bestIn = (
+    values: readonly (number | null | undefined)[],
+    opts?: { higher?: boolean; tolerance?: number },
+  ) => bestOf(props.map((p, i) => [p.side, values[i]] as const), opts);
+  // Downtown: only comparable when every home gets there the same way.
+  const modes = new Set(downtown.filter(Boolean).map((d) => d!.mode));
 
   return [
     {
       id: "grocery",
       label: "Nearest grocery",
       icon: ShoppingBasketIcon,
-      a: placeCell(grocery.a, travel),
-      b: placeCell(grocery.b, travel),
-      winner: winner(
-        minutesTo(grocery.a, travel),
-        minutesTo(grocery.b, travel),
-        {
-          higher: false,
-        },
+      cells: grocery.map((g) => placeCell(g, travel)),
+      winner: bestIn(
+        grocery.map((g) => minutesTo(g, travel)),
+        { higher: false },
       ),
     },
     {
       id: "transit",
       label: "Nearest transit",
       icon: TrainFrontIcon,
-      a: placeCell(
-        transit.a,
-        travel,
-        transit.a &&
-          `${transit.a.name} · ${TRANSIT_KINDS[transit.a.kind].label}`,
+      cells: transit.map((t) =>
+        placeCell(
+          t,
+          travel,
+          t && `${t.name} · ${TRANSIT_KINDS[t.kind].label}`,
+        ),
       ),
-      b: placeCell(
-        transit.b,
-        travel,
-        transit.b &&
-          `${transit.b.name} · ${TRANSIT_KINDS[transit.b.kind].label}`,
-      ),
-      winner: winner(
-        minutesTo(transit.a, travel),
-        minutesTo(transit.b, travel),
-        {
-          higher: false,
-        },
+      winner: bestIn(
+        transit.map((t) => minutesTo(t, travel)),
+        { higher: false },
       ),
     },
     {
@@ -412,70 +423,59 @@ function keyRows(
       label: "Downtown",
       hint: "Transit, else driving",
       icon: TrafficConeIcon,
-      a: downtown.a && {
-        value: `${downtown.a.minutes} min`,
-        sub: `${downtown.a.label} by ${downtown.a.mode === "transit" ? "transit" : "car"}`,
-      },
-      b: downtown.b && {
-        value: `${downtown.b.minutes} min`,
-        sub: `${downtown.b.label} by ${downtown.b.mode === "transit" ? "transit" : "car"}`,
-      },
+      cells: downtown.map(
+        (d) =>
+          d && {
+            value: `${d.minutes} min`,
+            sub: `${d.label} by ${d.mode === "transit" ? "transit" : "car"}`,
+          },
+      ),
       winner:
-        downtown.a?.mode === downtown.b?.mode
-          ? winner(downtown.a?.minutes, downtown.b?.minutes, {
-              higher: false,
-              tolerance: 2,
-            })
+        modes.size === 1
+          ? bestIn(
+              downtown.map((d) => d?.minutes),
+              { higher: false, tolerance: 2 },
+            )
           : null,
     },
     {
       id: "school",
       label: "Nearest elementary school",
       icon: GraduationCapIcon,
-      a: placeCell(school.a, travel),
-      b: placeCell(school.b, travel),
-      winner: winner(minutesTo(school.a, travel), minutesTo(school.b, travel), {
-        higher: false,
-      }),
+      cells: school.map((x) => placeCell(x, travel)),
+      winner: bestIn(
+        school.map((x) => minutesTo(x, travel)),
+        { higher: false },
+      ),
     },
     {
       id: "eqao",
       label: "School results",
       hint: "EQAO average, 4 nearest schools",
       icon: GraduationCapIcon,
-      a: results.a != null ? { value: `${results.a}%` } : null,
-      b: results.b != null ? { value: `${results.b}%` } : null,
-      winner: winner(results.a, results.b, { tolerance: 1 }),
+      cells: results.map((r) => (r != null ? { value: `${r}%` } : null)),
+      winner: bestIn(results, { tolerance: 1 }),
     },
     {
       id: "crime",
       label: "Crime",
       icon: ShieldCheckIcon,
-      a:
-        crime.a && crime.a.value !== "—"
-          ? { value: `${crime.a.label} ${crime.a.value}`, sub: crime.a.caption }
+      cells: crime.map((c) =>
+        c && c.value !== "—"
+          ? { value: `${c.label} ${c.value}`, sub: c.caption }
           : null,
-      b:
-        crime.b && crime.b.value !== "—"
-          ? { value: `${crime.b.label} ${crime.b.value}`, sub: crime.b.caption }
-          : null,
+      ),
       winner: crimeWinner,
     },
     {
       id: "flood",
       label: "Flood regulation",
       icon: WavesIcon,
-      a:
-        flood.a && flood.a !== "unknown"
-          ? { value: FLOOD_BADGES[flood.a].label }
-          : null,
-      b:
-        flood.b && flood.b !== "unknown"
-          ? { value: FLOOD_BADGES[flood.b].label }
-          : null,
-      winner: winner(
-        flood.a ? FLOOD_RANK[flood.a] : null,
-        flood.b ? FLOOD_RANK[flood.b] : null,
+      cells: flood.map((f) =>
+        f && f !== "unknown" ? { value: FLOOD_BADGES[f].label } : null,
+      ),
+      winner: bestIn(
+        flood.map((f) => (f ? FLOOD_RANK[f] : null)),
         { higher: false },
       ),
     },
@@ -484,9 +484,8 @@ function keyRows(
       label: "Nearest highway",
       hint: "Further is quieter",
       icon: TrafficConeIcon,
-      a: highwayCell(sides.a),
-      b: highwayCell(sides.b),
-      winner: winner(highway.a, highway.b, { tolerance: 50 }),
+      cells: props.map(highwayCell),
+      winner: best(props, highway, { tolerance: 50 }),
     },
   ];
 }

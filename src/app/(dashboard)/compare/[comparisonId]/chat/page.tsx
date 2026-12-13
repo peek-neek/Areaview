@@ -40,8 +40,9 @@ async function CompareChatPrefetch({
     trpc.comparison.byId.queryOptions({ id: comparisonId }),
   );
   if (comparison) {
-    prefetch(trpc.report.byId.queryOptions({ id: comparison.reportAId }));
-    prefetch(trpc.report.byId.queryOptions({ id: comparison.reportBId }));
+    for (const id of comparison.reportIds) {
+      prefetch(trpc.report.byId.queryOptions({ id }));
+    }
     prefetch(trpc.comparison.chatThread.queryOptions({ id: comparisonId }));
   }
   const travelMode = parseTravelMode(

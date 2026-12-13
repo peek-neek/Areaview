@@ -40,6 +40,7 @@ import {
   SIDE,
   SideChip,
   type Side,
+  sideAt,
 } from "@/components/globals/compare/compare-shared";
 import { useReveal } from "@/hooks/use-presence-open";
 
@@ -82,11 +83,11 @@ function ComparisonBadges({ comparisonId }: { comparisonId: string }) {
     trpc.comparison.byId.queryOptions({ id: comparisonId }),
   );
   if (!comparison) return null;
-  const ids = { a: comparison.reportAId, b: comparison.reportBId };
   return (
     <span className="flex items-center gap-1.5">
-      <RingBadge reportId={ids.a} side="a" />
-      <RingBadge reportId={ids.b} side="b" />
+      {comparison.reportIds.map((id, i) => (
+        <RingBadge key={id} reportId={id} side={sideAt(i)} />
+      ))}
     </span>
   );
 }

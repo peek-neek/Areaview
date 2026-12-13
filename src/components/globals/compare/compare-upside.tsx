@@ -25,31 +25,24 @@ import {
 import { WIDGET } from "@/components/globals/report/widget-styles";
 import { CompareMap } from "./compare-map";
 import {
+  bestOf,
+  compareLayout,
   type CompareProperty,
   SIDE,
   SideChip,
-  sideState,
-  SIDES,
-  winner,
 } from "./compare-shared";
-import { type CompareRow, CompareTable } from "./compare-table";
+import { type CompareRow, CompareTable, statesOf } from "./compare-table";
 
 const CATEGORIES = Object.keys(PROJECT_CATEGORIES) as ProjectCategory[];
 
 export function CompareUpside({
-  a,
-  b,
+  props,
 }: {
-  a: CompareProperty;
-  b: CompareProperty;
+  props: readonly CompareProperty[];
 }) {
-  const props = { a, b };
-  const states = {
-    a: sideState(a.report, JOB_KINDS.upside, a.data.upside != null),
-    b: sideState(b.report, JOB_KINDS.upside, b.data.upside != null),
-  };
-  const ua = a.data.upside;
-  const ub = b.data.upside;
+  const layout = compareLayout(props.length);
+  const states = statesOf(props, JOB_KINDS.upside, (p) => p.data.upside);
+  const upside = props.map((p) => p.data.upside);
   const count = (u: UpsideData | null, fn: (u: UpsideData) => number) =>
     u ? fn(u) : null;
   const transitBuilds = (u: UpsideData) =>
@@ -60,6 +53,11 @@ export function CompareUpside({
     u.development?.applications.length ?? 0;
   const num = (v: number | null, sub?: string) =>
     v != null ? { value: v.toLocaleString("en-CA"), sub } : null;
+  /** A row's winner from each home's upside data, in props order. */
+  const bestBy = (value: (u: UpsideData | null) => number | null) =>
+    bestOf(props.map((p, i) => [p.side, value(upside[i])] as const));
+  const projects = (u: UpsideData | null) => count(u, (x) => x.projects.length);
+  const building = (u: UpsideData | null) => count(u, transitBuilds);
 
   const glance: CompareRow[] = [
     {
@@ -67,54 +65,44 @@ export function CompareUpside({
       label: "Public projects nearby",
       hint: "Planned or under construction",
       icon: HardHatIcon,
-      a: num(count(ua, (u) => u.projects.length)),
-      b: num(count(ub, (u) => u.projects.length)),
-      winner: winner(
-        count(ua, (u) => u.projects.length),
-        count(ub, (u) => u.projects.length),
-      ),
+      cells: upside.map((u) => num(projects(u))),
+      winner: bestBy(projects),
     },
     {
       id: "transit",
       label: "Transit being built",
       icon: TrainFrontIcon,
-      a: num(count(ua, transitBuilds)),
-      b: num(count(ub, transitBuilds)),
-      winner: winner(count(ua, transitBuilds), count(ub, transitBuilds)),
+      cells: upside.map((u) => num(building(u))),
+      winner: bestBy(building),
     },
     {
       id: "applications",
       label: "Development applications",
       hint: "Within 500 m",
       icon: ConstructionIcon,
-      a: ua?.development
-        ? num(applications(ua), ua.development.municipality ?? undefined)
-        : ua
-          ? { value: "Not connected", sub: ua.developmentNote ?? undefined }
-          : null,
-      b: ub?.development
-        ? num(applications(ub), ub.development.municipality ?? undefined)
-        : ub
-          ? { value: "Not connected", sub: ub.developmentNote ?? undefined }
-          : null,
+      cells: upside.map((u) =>
+        u?.development
+          ? num(applications(u), u.development.municipality ?? undefined)
+          : u
+            ? { value: "Not connected", sub: u.developmentNote ?? undefined }
+            : null,
+      ),
     },
     {
       id: "units",
       label: "New homes proposed",
       icon: BuildingIcon,
-      a: num(ua?.development?.totalUnits ?? null),
-      b: num(ub?.development?.totalUnits ?? null),
+      cells: upside.map((u) => num(u?.development?.totalUnits ?? null)),
     },
     {
       id: "storeys",
       label: "Tallest proposal",
       icon: LayersIcon,
-      a: ua?.development?.tallestStoreys
-        ? { value: `${ua.development.tallestStoreys} storeys` }
-        : null,
-      b: ub?.development?.tallestStoreys
-        ? { value: `${ub.development.tallestStoreys} storeys` }
-        : null,
+      cells: upside.map((u) =>
+        u?.development?.tallestStoreys
+          ? { value: `${u.development.tallestStoreys} storeys` }
+          : null,
+      ),
     },
   ];
 
@@ -124,7 +112,7 @@ export function CompareUpside({
       (u?.projects ?? [])
         .filter((p) => p.category === cat)
         .sort((x, y) => x.distanceMeters - y.distanceMeters);
-    if (list(ua).length + list(ub).length === 0) return [];
+    if (upside.every((u) => list(u).length === 0)) return [];
     const cell = (u: UpsideData | null) => {
       if (!u) return null;
       const l = list(u);
@@ -142,20 +130,16 @@ export function CompareUpside({
         hint: "Count · nearest",
         icon: HardHatIcon,
         iconColor: PROJECT_CATEGORIES[cat].color,
-        a: cell(ua),
-        b: cell(ub),
-        winner: winner(
-          ua ? list(ua).length : null,
-          ub ? list(ub).length : null,
-        ),
+        cells: upside.map(cell),
+        winner: bestBy((u) => (u ? list(u).length : null)),
       },
     ];
   });
 
   const pins = useMemo(
     () =>
-      SIDES.flatMap((side): MapPin[] => {
-        const p = props[side];
+      props.flatMap((p): MapPin[] => {
+        const side = p.side;
         return (p.data.upside?.projects ?? [])
           .slice(0, 10)
           .map((project, i) => ({
@@ -180,18 +164,16 @@ export function CompareUpside({
             linkLabel: "Project page",
           }));
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuilt per data
-    [ua, ub],
+    [props],
   );
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-12">
-      <div className="space-y-4 lg:col-span-7">
+    <div className={layout.grid}>
+      <div className={layout.main}>
         <CompareTable
           title="What's coming"
           icon={TrendingUpIcon}
-          a={a}
-          b={b}
+          props={props}
           rows={glance}
           states={states}
         />
@@ -199,8 +181,7 @@ export function CompareUpside({
           <CompareTable
             title="Projects by kind"
             icon={HardHatIcon}
-            a={a}
-            b={b}
+            props={props}
             rows={categoryRows}
             states={states}
             footer="Public projects within each kind's reach of the home."
@@ -210,21 +191,21 @@ export function CompareUpside({
       <div
         className={cn(
           WIDGET,
-          "overflow-hidden lg:sticky lg:top-32 lg:col-span-5",
+          "overflow-hidden",
+          !layout.wide && "lg:sticky lg:top-32 lg:col-span-5",
         )}
       >
         <CompareMap
-          a={a}
-          b={b}
+          props={props}
           pins={pins}
           className="h-[24rem] lg:h-[30rem]"
         />
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2.5 text-xs text-foreground/55">
           <span className="font-medium text-foreground">Projects</span>
-          {SIDES.map((side) => (
-            <span key={side} className="flex items-center gap-1.5">
-              <SideChip side={side} className="size-4 text-[10px]" />
-              {props[side].data.upside?.projects.length ?? 0} nearby
+          {props.map((p) => (
+            <span key={p.side} className="flex items-center gap-1.5">
+              <SideChip side={p.side} className="size-4 text-[10px]" />
+              {p.data.upside?.projects.length ?? 0} nearby
             </span>
           ))}
         </p>

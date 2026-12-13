@@ -164,11 +164,11 @@ export const AUDIENCES = {
     label: "Buyer agents",
     metaTitle: "Is It a Good Buy? Property Analysis for Canadian Buyer Agents",
     metaDescription:
-      "Check any Canadian home before your buyer falls for it: crime compared with the province, highway and rail distances, flood regulation, commute, schools, affordability and closing costs, and two homes side by side.",
+      "Check any Canadian home before your buyer falls for it: crime compared with the province, highway and rail distances, flood regulation, commute, schools, affordability and closing costs, and up to five homes side by side.",
     eyebrow: "For buyer agents",
     headline: ["Is it a good buy", "for your client?"],
     intro:
-      "Type the address and see the watch-outs before the showing: crime, noise, flood regulation, the commute and the schools. Then run affordability and closing costs, and put two homes side by side.",
+      "Type the address and see the watch-outs before the showing: crime, noise, flood regulation, the commute and the schools. Then run affordability and closing costs, and put up to five homes side by side.",
     heroVisual: <CompareVisual />,
     questionsTitle: "The questions your buyer will ask. Answered first.",
     questions: [
@@ -182,7 +182,7 @@ export const AUDIENCES = {
       },
       {
         q: "Which of these two should they pick?",
-        a: "Put any two analyses side by side: scores, errands, commute, schools, safety and the numbers, with the better side of every row marked. Then ask the chat about both at once.",
+        a: "Put two to five analyses side by side: scores, errands, commute, schools, safety and the numbers, with the best home on every row marked. Add or swap a home at any time, then ask the chat about all of them at once.",
       },
     ],
     chapters: [
@@ -285,8 +285,8 @@ export const AUDIENCES = {
         a: "Yes. Beside the list price is the monthly cost: the mortgage payment (with CMHC insurance under 20% down), property tax at the city's rate, condo fees and heating, plus the household income a lender will want under the stress test. Change any figure in the calculators and it updates. Comparing two homes shows both side by side.",
       },
       {
-        q: "Can I compare two homes for a buyer?",
-        a: "Yes. Put any two analyses side by side: every tab lined up row by row with the better side marked, and one chat that answers questions about both, like which has the shorter school run.",
+        q: "Can I compare several homes for a buyer?",
+        a: "Yes. Put up to five analyses side by side: every tab lined up row by row with the best home marked, and one chat that answers questions about all of them, like which has the shortest school run.",
       },
       {
         q: "Can I see how well a home fits what my buyer wants?",
@@ -294,7 +294,7 @@ export const AUDIENCES = {
       },
       {
         q: "Can I keep track of the homes a buyer has seen?",
-        a: "Yes. Beside each address, mark the home as toured (with the day) and give it 1 to 5 stars. The ticks and stars show in your list of analyses, side by side when you compare two homes, and on the dashboard's Recently opened row, so after a weekend of showings you can see at a glance which ones made the cut. Your take is private: it never shows on a shared link.",
+        a: "Yes. Beside each address, mark the home as toured (with the day) and give it 1 to 5 stars. The ticks and stars show in your list of analyses, side by side when you compare homes, and on the dashboard's Recently opened row, so after a weekend of showings you can see at a glance which ones made the cut. Your take is private: it never shows on a shared link.",
       },
       {
         q: "Does it describe neighbourhoods as safe or unsafe?",

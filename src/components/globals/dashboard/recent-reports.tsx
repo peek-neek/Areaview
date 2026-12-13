@@ -1,6 +1,11 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueries,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useSyncExternalStore } from "react";
 import { CircleCheckIcon, FileTextIcon, HistoryIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -12,6 +17,15 @@ import { errorText, notify } from "@/lib/notify";
 import { useTRPC } from "@/trpc/client";
 
 const SHOWN = 10;
+
+const noop = () => () => {};
+/** False in the server render and hydration, true once in the browser. */
+const useMounted = () =>
+  useSyncExternalStore(
+    noop,
+    () => true,
+    () => false,
+  );
 
 /** "2 hours ago", "yesterday", "3 days ago". */
 const ago = (date: Date | string) => {
@@ -32,7 +46,17 @@ export function RecentReports() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const listKey = trpc.report.list.queryKey();
-  const { data } = useQuery(trpc.report.list.queryOptions());
+  // Read only in the browser: a query made during the server render leaves
+  // an empty cache entry that the sidebar's prefetched list can't fill, so
+  // the sidebar refetched on the server without the agent's cookies
+  // (UNAUTHORIZED, "Switched to client rendering"). By the time this mounts
+  // the sidebar's list is in the cache, so nothing is fetched twice.
+  const mounted = useMounted();
+  const data = useQueries({
+    queries: (mounted ? [null] : []).map(() =>
+      trpc.report.list.queryOptions(),
+    ),
+  })[0]?.data;
   const forget = useMutation(trpc.report.forgetOpened.mutationOptions());
 
   const recent = (data ?? [])

@@ -23,13 +23,12 @@ import {
   useRerunJob,
 } from "@/components/globals/report/report-hooks";
 import {
+  bestOf,
   type CompareProperty,
   propertyMarketScore,
   SideChip,
   CrownedChip,
   type Side,
-  SIDES,
-  winner,
 } from "./compare-shared";
 
 /** Section scores this close count as level. */
@@ -59,36 +58,36 @@ function SideCopyPanel({
   );
 }
 
-/** Interleaves two lists: A1, B1, A2, B2… */
-function interleave<T>(a: T[], b: T[]) {
-  return Array.from({ length: Math.max(a.length, b.length) }, (_, i) =>
-    [a[i], b[i]].filter((x): x is T => x !== undefined),
+/** Interleaves lists: A1, B1, C1, A2, B2, C2… */
+function interleave<T>(lists: T[][]) {
+  const longest = Math.max(0, ...lists.map((l) => l.length));
+  return Array.from({ length: longest }, (_, i) =>
+    lists.map((l) => l[i]).filter((x): x is T => x !== undefined),
   ).flat();
 }
 
 /**
- * Marketing and Playbook in a comparison: what sets the two apart (one
+ * Marketing and Playbook in a comparison: what sets the homes apart (one
  * list, each point in its property's colour), then the full kit for the
  * property picked below it.
  */
 export function CompareCopy({
-  a,
-  b,
+  props,
   kind,
 }: {
-  a: CompareProperty;
-  b: CompareProperty;
+  props: readonly CompareProperty[];
   kind: "marketing" | "playbook";
 }) {
-  const [side, setSide] = useState<Side>("a");
-  const props = { a, b };
+  const [picked, setSide] = useState<Side>("a");
+  // A home taken out of the comparison: back to the first.
+  const current = props.find((p) => p.side === picked) ?? props[0];
 
   return (
     <div className="space-y-4">
       {kind === "marketing" ? (
-        <SellingPoints a={a} b={b} />
+        <SellingPoints props={props} />
       ) : (
-        <Positioning a={a} b={b} />
+        <Positioning props={props} />
       )}
 
       <div className="flex flex-wrap items-center gap-3">
@@ -97,40 +96,43 @@ export function CompareCopy({
         </span>
         <ToggleGroup
           aria-label="Property"
-          value={[side]}
+          value={[current.side]}
           onValueChange={(value) => {
             const next = value[0] as Side | undefined;
             if (next) setSide(next);
           }}
           spacing={1}
+          className="flex-wrap"
         >
-          {SIDES.map((s) => (
+          {props.map((p) => (
             <ToggleGroupItem
-              key={s}
-              value={s}
+              key={p.side}
+              value={p.side}
               className="h-9 max-w-64 gap-2 border bg-card px-3 data-pressed:border-foreground data-pressed:bg-card"
             >
-              <SideChip side={s} />
-              <span className="truncate">{props[s].street}</span>
+              <SideChip side={p.side} />
+              <span className="truncate">{p.street}</span>
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
       </div>
 
-      {/* Keyed: each property's kit keeps none of the other's state. */}
-      <SideCopyPanel key={side} p={props[side]} kind={kind} />
+      {/* Keyed: each property's kit keeps none of another's state. */}
+      <SideCopyPanel key={current.side} p={current} kind={kind} />
     </div>
   );
 }
 
-/** Both homes' AI selling points in one list, colour-coded by property. */
-function SellingPoints({ a, b }: { a: CompareProperty; b: CompareProperty }) {
+/** Every home's AI selling points in one list, colour-coded by property. */
+function SellingPoints({ props }: { props: readonly CompareProperty[] }) {
+  // Fewer each with more homes, so the list stays readable.
+  const each = props.length > 3 ? 2 : props.length > 2 ? 3 : 4;
   const points = (p: CompareProperty) =>
-    (p.data.insights?.highlights ?? []).slice(0, 4).map((h) => ({
+    (p.data.insights?.highlights ?? []).slice(0, each).map((h) => ({
       side: p.side,
       ...h,
     }));
-  const list = interleave(points(a), points(b));
+  const list = interleave(props.map(points));
   return (
     <DashCard title="Selling points side by side" icon={MegaphoneIcon}>
       {list.length === 0 ? (
@@ -157,65 +159,79 @@ function SellingPoints({ a, b }: { a: CompareProperty; b: CompareProperty }) {
 }
 
 /**
- * For buyers deciding between the two: where each home has the edge (from
- * the same scores as the Overview), and what buyers may raise about each.
+ * For buyers deciding between the homes: where each has the edge (from the
+ * same scores as the Overview), and what buyers may raise about each.
  */
-function Positioning({ a, b }: { a: CompareProperty; b: CompareProperty }) {
+function Positioning({ props }: { props: readonly CompareProperty[] }) {
   const travel = useTravelMode();
-  const props = { a, b };
-  const tiles = {
-    a: sectionTiles(a.data, travel.mode),
-    b: sectionTiles(b.data, travel.mode),
-  };
-  const market = {
-    a: propertyMarketScore(a, travel.mode),
-    b: propertyMarketScore(b, travel.mode),
-  };
+  const bySide = Object.fromEntries(props.map((p) => [p.side, p])) as Record<
+    Side,
+    CompareProperty
+  >;
+  const tiles = props.map((p) => sectionTiles(p.data, travel.mode));
+  const market = props.map((p) => propertyMarketScore(p, travel.mode));
 
-  const edges = tiles.a.flatMap((ta, i) => {
-    const tb = tiles.b[i];
-    const w = winner(ta.score?.score, tb.score?.score, { tolerance: TIE });
+  const edges = tiles[0].flatMap((_, i) => {
+    const w = bestOf(
+      props.map((p, j) => [p.side, tiles[j][i].score?.score] as const),
+      { tolerance: TIE },
+    );
     if (!w) return [];
-    const win = w === "a" ? ta : tb;
-    const lose = w === "a" ? tb : ta;
+    const at = props.findIndex((p) => p.side === w);
+    const win = tiles[at][i];
+    const others = tiles
+      .filter((_, j) => j !== at)
+      .map((t) => t[i].score?.score.toFixed(1))
+      .filter((v): v is string => v != null);
     return [
       {
         side: w,
-        text: `${props[w].street} has the edge on ${win.label.toLowerCase()} (${win.score!.score.toFixed(1)} vs ${lose.score!.score.toFixed(1)}): ${win.caption}.`,
+        text: `${bySide[w].street} has the edge on ${win.label.toLowerCase()} (${win.score!.score.toFixed(1)} vs ${others.join(", ")}): ${win.caption}.`,
       },
     ];
   });
-  const level = tiles.a
+  const level = tiles[0]
     .filter(
-      (ta, i) =>
-        ta.score &&
-        tiles.b[i].score &&
-        !winner(ta.score.score, tiles.b[i].score!.score, { tolerance: TIE }),
+      (_, i) =>
+        tiles.filter((t) => t[i].score).length > 1 &&
+        !bestOf(
+          props.map((p, j) => [p.side, tiles[j][i].score?.score] as const),
+          { tolerance: TIE },
+        ),
     )
     .map((t) => t.label.toLowerCase());
   // By the one-decimal rating: 3.4 beats 3.2. Equal ratings tie.
-  const marketWinner = winner(market.a?.rating, market.b?.rating);
+  const marketWinner = bestOf(
+    props.map((p, i) => [p.side, market[i]?.rating] as const),
+  );
+  const marketAt = props.findIndex((p) => p.side === marketWinner);
+  const marketOthers = market
+    .filter((m, i) => m && i !== marketAt)
+    .map((m) => `${formatRating(m!.rating)}/5`);
 
   const concerns = (p: CompareProperty) =>
     (p.data.insights?.watchOuts ?? [])
       .slice(0, 2)
       .map((w) => ({ side: p.side, ...w }));
-  const watchOuts = interleave(concerns(a), concerns(b));
+  const watchOuts = interleave(props.map(concerns));
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
-      <DashCard title="Positioning the two" icon={PresentationIcon}>
+      <DashCard
+        title={props.length > 2 ? "Positioning the homes" : "Positioning the two"}
+        icon={PresentationIcon}
+      >
         <ul className="space-y-3">
-          {marketWinner && market.a && market.b && (
+          {marketWinner && marketOthers.length > 0 && (
             <li className="flex gap-3">
               <CrownedChip side={marketWinner} crowned className="mt-0.5" />
               <span className="text-sm text-pretty">
                 <span className="font-medium">
-                  {props[marketWinner].street}
+                  {bySide[marketWinner].street}
                 </span>{" "}
-                should be the easier sell: market ease{" "}
-                {formatRating(market[marketWinner]!.rating)}/5 against{" "}
-                {formatRating(market[marketWinner === "a" ? "b" : "a"]!.rating)}/5.
+                should be the {props.length > 2 ? "easiest" : "easier"} sell: market ease{" "}
+                {formatRating(market[marketAt]!.rating)}/5 against{" "}
+                {marketOthers.join(", ")}.
               </span>
             </li>
           )}

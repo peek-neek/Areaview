@@ -31,14 +31,14 @@ import { WIDGET } from "@/components/globals/report/widget-styles";
 import { CompareMap } from "./compare-map";
 import { sidePins } from "./compare-places";
 import {
+  best,
+  bestOf,
+  compareLayout,
   type CompareProperty,
   placeCell,
   SideChip,
-  sideState,
-  SIDES,
-  winner,
 } from "./compare-shared";
-import { type CompareRow, CompareTable } from "./compare-table";
+import { type CompareRow, CompareTable, statesOf } from "./compare-table";
 
 const REACH = 15;
 const KINDS = Object.keys(TRANSIT_KINDS) as TransitKind[];
@@ -48,24 +48,19 @@ const ALL_PER_KIND = 3;
 type Destination = CommuteData["destinations"][number];
 
 export function CompareCommute({
-  a,
-  b,
+  props,
 }: {
-  a: CompareProperty;
-  b: CompareProperty;
+  props: readonly CompareProperty[];
 }) {
   const travel = useTravelMode();
-  const props = { a, b };
-  const states = {
-    a: sideState(a.report, JOB_KINDS.commute, a.data.commute != null),
-    b: sideState(b.report, JOB_KINDS.commute, b.data.commute != null),
-  };
+  const layout = compareLayout(props.length);
+  const states = statesOf(props, JOB_KINDS.commute, (p) => p.data.commute);
 
   // Destinations: the same downtowns and airports, matched by name.
   const labels = [
     ...new Set(
-      SIDES.flatMap((s) =>
-        (props[s].data.commute?.destinations ?? []).map((d) => d.label),
+      props.flatMap((p) =>
+        (p.data.commute?.destinations ?? []).map((d) => d.label),
       ),
     ),
   ];
@@ -84,9 +79,11 @@ export function CompareCommute({
   // Destinations: all, or only downtowns / airports (when both kinds exist).
   const [destFilter, setDestFilter] = useState<DestinationKind | "all">("all");
   const kindOfLabel = (label: string): DestinationKind => {
-    const d = SIDES.map((s) =>
-      props[s].data.commute?.destinations.find((x) => x.label === label),
-    ).find(Boolean);
+    const d = props
+      .map((p) =>
+        p.data.commute?.destinations.find((x) => x.label === label),
+      )
+      .find(Boolean);
     return d ? destinationKind(d) : "downtown";
   };
   const destKinds = (
@@ -98,9 +95,8 @@ export function CompareCommute({
   const destinationRows: CompareRow[] = shownLabels.map((label) => {
     const find = (p: CompareProperty) =>
       p.data.commute?.destinations.find((d) => d.label === label);
-    const t = { a: trip(find(a)), b: trip(find(b)) };
-    const cell = (side: "a" | "b") => {
-      const x = t[side];
+    const trips = props.map((p) => trip(find(p)));
+    const cell = (x: ReturnType<typeof trip>) => {
       if (!x || x.best == null) return null;
       return {
         value:
@@ -113,14 +109,17 @@ export function CompareCommute({
             : undefined,
       };
     };
-    const airport = /airport/i.test(label) || find(a)?.kind === "airport";
+    const airport =
+      /airport/i.test(label) || props.some((p) => find(p)?.kind === "airport");
     return {
       id: label,
       label,
       icon: airport ? PlaneIcon : MapPinnedIcon,
-      a: cell("a"),
-      b: cell("b"),
-      winner: winner(t.a?.best, t.b?.best, { higher: false, tolerance: 2 }),
+      cells: trips.map(cell),
+      winner: bestOf(
+        props.map((p, i) => [p.side, trips[i]?.best] as const),
+        { higher: false, tolerance: 2 },
+      ),
     };
   });
 
@@ -130,11 +129,11 @@ export function CompareCommute({
       .sort((x, y) => travel.time(x).minutes - travel.time(y).minutes);
   const stopRows: CompareRow[] = KINDS.map((kind) => {
     const meta = TRANSIT_KINDS[kind];
-    const nearest = { a: stations(a, kind)[0], b: stations(b, kind)[0] };
+    const nearest = (p: CompareProperty) => stations(p, kind)[0];
     const count = (p: CompareProperty) =>
       stations(p, kind).filter((s) => travel.time(s).minutes <= REACH).length;
     const cell = (p: CompareProperty) => {
-      const n = nearest[p.side];
+      const n = nearest(p);
       if (!n) return p.data.commute ? { value: "None nearby" } : null;
       return placeCell(
         n,
@@ -143,7 +142,7 @@ export function CompareCommute({
       );
     };
     const mins = (p: CompareProperty) => {
-      const n = nearest[p.side];
+      const n = nearest(p);
       return n ? travel.time(n).minutes : p.data.commute ? 999 : null;
     };
     return {
@@ -151,14 +150,13 @@ export function CompareCommute({
       label: meta.label,
       icon: TRANSIT_ICONS[kind],
       iconColor: meta.color,
-      a: cell(a),
-      b: cell(b),
-      winner: winner(mins(a), mins(b), { higher: false, tolerance: 1 }),
+      cells: props.map(cell),
+      winner: best(props, mins, { higher: false, tolerance: 1 }),
     };
   });
 
   const firstKind =
-    KINDS.find((k) => stations(a, k).length + stations(b, k).length > 0) ??
+    KINDS.find((k) => props.some((p) => stations(p, k).length > 0)) ??
     "subway";
   // "All" (the nearest few of each kind) or one kind, like a single report.
   const [picked, setKind] = useState<TransitKind | "all" | null>(null);
@@ -172,8 +170,8 @@ export function CompareCommute({
       : stations(p, kind).slice(0, 8);
   const pins = useMemo(
     () =>
-      SIDES.flatMap((side) =>
-        sidePins(props[side], mapStops(props[side]), {
+      props.flatMap((p) =>
+        sidePins(p, mapStops(p), {
           icon: TrainFrontIcon,
           eyebrow: "Stop",
           iconFor: (stop) => TRANSIT_ICONS[stop.kind],
@@ -183,14 +181,14 @@ export function CompareCommute({
         }),
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuilt per kind, data and mode
-    [a.data.commute, b.data.commute, kind, travel.mode],
+    [props, kind, travel.mode],
   );
-  const departure =
-    a.data.commute?.departureLabel ?? b.data.commute?.departureLabel;
+  const departure = props.find((p) => p.data.commute?.departureLabel)?.data
+    .commute?.departureLabel;
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-12">
-      <div className="space-y-4 lg:col-span-7">
+    <div className={layout.grid}>
+      <div className={layout.main}>
         {destKinds.length > 1 && (
           <FilterChips
             label="Destination type"
@@ -207,8 +205,7 @@ export function CompareCommute({
         <CompareTable
           title="Trips"
           icon={RouteIcon}
-          a={a}
-          b={b}
+          props={props}
           rows={destinationRows}
           states={states}
           footer={
@@ -220,14 +217,13 @@ export function CompareCommute({
         <CompareTable
           title="Transit stops"
           icon={TrainFrontIcon}
-          a={a}
-          b={b}
+          props={props}
           rows={stopRows}
           states={states}
         />
       </div>
 
-      <div className="space-y-3 lg:sticky lg:top-32 lg:col-span-5">
+      <div className={layout.aside}>
         <ToggleGroup
           aria-label="Kind of stop on the map"
           value={[kind]}
@@ -261,8 +257,7 @@ export function CompareCommute({
         </ToggleGroup>
         <div className={cn(WIDGET, "overflow-hidden")}>
           <CompareMap
-            a={a}
-            b={b}
+            props={props}
             pins={pins}
             className="h-[24rem] lg:h-[30rem]"
           />
@@ -272,12 +267,12 @@ export function CompareCommute({
                 ? `The ${ALL_PER_KIND} nearest of each kind`
                 : TRANSIT_KINDS[kind].label}
             </span>
-            {SIDES.map((side) => (
-              <span key={side} className="flex items-center gap-1.5">
-                <SideChip side={side} className="size-4 text-[10px]" />
+            {props.map((p) => (
+              <span key={p.side} className="flex items-center gap-1.5">
+                <SideChip side={p.side} className="size-4 text-[10px]" />
                 {kind === "all"
-                  ? `${mapStops(props[side]).length} shown`
-                  : `${stations(props[side], kind).length} nearby`}
+                  ? `${mapStops(p).length} shown`
+                  : `${stations(p, kind).length} nearby`}
               </span>
             ))}
           </p>

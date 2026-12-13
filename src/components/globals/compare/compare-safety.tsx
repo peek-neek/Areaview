@@ -13,49 +13,43 @@ import {
 import { CRIME_TYPES, JOB_KINDS, type SafetyData } from "@/lib/report-sections";
 import { formatDistance } from "@/components/globals/report/report-format";
 import { FLOOD_BADGES } from "@/components/globals/report/safety-section";
-import { type CompareProperty, sideState, winner } from "./compare-shared";
-import { type CompareRow, CompareTable } from "./compare-table";
+import { bestOf, type CompareProperty } from "./compare-shared";
+import { type CompareRow, CompareTable, statesOf } from "./compare-table";
 
 const FLOOD_RANK = { clear: 0, nearby: 1, inside: 2, unknown: null } as const;
 /** "None nearby" counts as this far, so it beats any distance. */
 const FAR = 100_000;
 
 export function CompareSafety({
-  a,
-  b,
+  props,
 }: {
-  a: CompareProperty;
-  b: CompareProperty;
+  props: readonly CompareProperty[];
 }) {
-  const states = {
-    a: sideState(a.report, JOB_KINDS.safety, a.data.safety != null),
-    b: sideState(b.report, JOB_KINDS.safety, b.data.safety != null),
-  };
-  const sa = a.data.safety;
-  const sb = b.data.safety;
+  const states = statesOf(props, JOB_KINDS.safety, (p) => p.data.safety);
+  const safety = props.map((p) => p.data.safety);
+  /** A row's winner from each home's safety data, in props order. */
+  const bestBy = (
+    value: (s: SafetyData | null) => number | null,
+    opts?: { higher?: boolean; tolerance?: number },
+  ) => bestOf(props.map((p, i) => [p.side, value(safety[i])] as const), opts);
 
   const crimeRows: CompareRow[] = [];
-  if (
-    sa?.crime?.lowerRateThanShare != null ||
-    sb?.crime?.lowerRateThanShare != null
-  ) {
-    const share = (s: SafetyData | null) =>
-      s?.crime?.lowerRateThanShare ?? null;
-    const cell = (s: SafetyData | null) =>
-      share(s) != null
-        ? {
-            value: `Lower than ${Math.round(share(s)! * 100)}%`,
-            sub: `of Toronto areas · ${s!.crime!.neighbourhood}`,
-          }
-        : null;
+  const share = (s: SafetyData | null) => s?.crime?.lowerRateThanShare ?? null;
+  if (safety.some((s) => share(s) != null)) {
     crimeRows.push({
       id: "ranking",
       label: "Crime ranking",
       hint: "Toronto neighbourhoods, total rate",
       icon: ShieldCheckIcon,
-      a: cell(sa),
-      b: cell(sb),
-      winner: winner(share(sa), share(sb), { tolerance: 0.05 }),
+      cells: safety.map((s) =>
+        share(s) != null
+          ? {
+              value: `Lower than ${Math.round(share(s)! * 100)}%`,
+              sub: `of Toronto areas · ${s!.crime!.neighbourhood}`,
+            }
+          : null,
+      ),
+      winner: bestBy(share, { tolerance: 0.05 }),
     });
   }
   const csi = (
@@ -67,48 +61,43 @@ export function CompareSafety({
     ["violentCsi", "Violent crime severity"],
     ["nonViolentCsi", "Non-violent crime severity"],
   ] as const) {
-    if (csi(sa, key) == null && csi(sb, key) == null) continue;
-    const cell = (s: SafetyData | null) =>
-      csi(s, key) != null
-        ? {
-            value: Math.round(csi(s, key)!),
-            sub:
-              key === "csi"
-                ? `${s!.areaCrime!.service} · ${s!.areaCrime!.year}`
-                : undefined,
-          }
-        : null;
+    if (safety.every((s) => csi(s, key) == null)) continue;
     crimeRows.push({
       id: key,
       label,
       hint: key === "csi" ? "100 = Canada in 2006; lower is safer" : undefined,
       icon: GaugeIcon,
-      a: cell(sa),
-      b: cell(sb),
-      winner: winner(csi(sa, key), csi(sb, key), {
-        higher: false,
-        tolerance: 3,
-      }),
+      cells: safety.map((s) =>
+        csi(s, key) != null
+          ? {
+              value: Math.round(csi(s, key)!),
+              sub:
+                key === "csi"
+                  ? `${s!.areaCrime!.service} · ${s!.areaCrime!.year}`
+                  : undefined,
+            }
+          : null,
+      ),
+      winner: bestBy((s) => csi(s, key), { higher: false, tolerance: 3 }),
     });
   }
-  // Toronto offence rates, where both homes have them.
-  if (sa?.crime && sb?.crime) {
+  // Toronto offence rates, where two or more homes have them.
+  if (safety.filter((s) => s?.crime).length > 1) {
     for (const type of CRIME_TYPES) {
-      const rate = (s: SafetyData) =>
-        s.crime!.types.find((t) => t.id === type.id)?.rate ?? null;
-      const ra = rate(sa);
-      const rb = rate(sb);
-      if (ra == null && rb == null) continue;
+      const rate = (s: SafetyData | null) =>
+        s?.crime?.types.find((t) => t.id === type.id)?.rate ?? null;
+      if (safety.every((s) => rate(s) == null)) continue;
       crimeRows.push({
         id: type.id,
         label: type.label,
         hint: "Per 100,000 residents",
         icon: AlertTriangleIcon,
-        a:
-          ra != null ? { value: Math.round(ra).toLocaleString("en-CA") } : null,
-        b:
-          rb != null ? { value: Math.round(rb).toLocaleString("en-CA") } : null,
-        winner: winner(ra, rb, { higher: false, tolerance: 5 }),
+        cells: safety.map((s) =>
+          rate(s) != null
+            ? { value: Math.round(rate(s)!).toLocaleString("en-CA") }
+            : null,
+        ),
+        winner: bestBy(rate, { higher: false, tolerance: 5 }),
       });
     }
   }
@@ -137,98 +126,81 @@ export function CompareSafety({
       id: "flood",
       label: "Flood regulation",
       icon: WavesIcon,
-      a:
-        flood(sa) && flood(sa) !== "unknown"
+      cells: safety.map((s) =>
+        flood(s) && flood(s) !== "unknown"
           ? {
-              value: FLOOD_BADGES[flood(sa)!].label,
-              sub: sa!.flood.authority ?? undefined,
+              value: FLOOD_BADGES[flood(s)!].label,
+              sub: s!.flood.authority ?? undefined,
             }
           : null,
-      b:
-        flood(sb) && flood(sb) !== "unknown"
-          ? {
-              value: FLOOD_BADGES[flood(sb)!].label,
-              sub: sb!.flood.authority ?? undefined,
-            }
-          : null,
-      winner: winner(
-        flood(sa) ? FLOOD_RANK[flood(sa)!] : null,
-        flood(sb) ? FLOOD_RANK[flood(sb)!] : null,
-        { higher: false },
       ),
+      winner: bestBy((s) => (flood(s) ? FLOOD_RANK[flood(s)!] : null), {
+        higher: false,
+      }),
     },
     {
       id: "highway",
       label: "Nearest highway",
       hint: "Further is quieter",
       icon: TrafficConeIcon,
-      a: distanceCell(sa, "highway"),
-      b: distanceCell(sb, "highway"),
-      winner: winner(distance(sa, "highway"), distance(sb, "highway"), {
-        tolerance: 50,
-      }),
+      cells: safety.map((s) => distanceCell(s, "highway")),
+      winner: bestBy((s) => distance(s, "highway"), { tolerance: 50 }),
     },
     {
       id: "railway",
       label: "Nearest rail line",
       hint: "Further is quieter",
       icon: TrainTrackIcon,
-      a: distanceCell(sa, "railway"),
-      b: distanceCell(sb, "railway"),
-      winner: winner(distance(sa, "railway"), distance(sb, "railway"), {
-        tolerance: 50,
-      }),
+      cells: safety.map((s) => distanceCell(s, "railway")),
+      winner: bestBy((s) => distance(s, "railway"), { tolerance: 50 }),
     },
     {
       id: "airport",
       label: "Airport noise",
       icon: PlaneIcon,
-      a: sa
-        ? sa.noise.airport
-          ? {
-              value: `${sa.noise.airport.km.toFixed(1)} km`,
-              sub: sa.noise.airport.name,
-            }
-          : { value: "None nearby" }
-        : null,
-      b: sb
-        ? sb.noise.airport
-          ? {
-              value: `${sb.noise.airport.km.toFixed(1)} km`,
-              sub: sb.noise.airport.name,
-            }
-          : { value: "None nearby" }
-        : null,
-      winner: winner(airport(sa), airport(sb), { tolerance: 0.5 }),
+      cells: safety.map((s) =>
+        s
+          ? s.noise.airport
+            ? {
+                value: `${s.noise.airport.km.toFixed(1)} km`,
+                sub: s.noise.airport.name,
+              }
+            : { value: "None nearby" }
+          : null,
+      ),
+      winner: bestBy(airport, { tolerance: 0.5 }),
     },
     {
       id: "air",
       label: "Air quality",
       hint: "Index, higher is cleaner",
       icon: WindIcon,
-      a: sa?.airQuality
-        ? { value: sa.airQuality.aqi, sub: sa.airQuality.category }
-        : null,
-      b: sb?.airQuality
-        ? { value: sb.airQuality.aqi, sub: sb.airQuality.category }
-        : null,
-      winner: winner(aqi(sa), aqi(sb), { tolerance: 3 }),
+      cells: safety.map((s) =>
+        s?.airQuality
+          ? { value: s.airQuality.aqi, sub: s.airQuality.category }
+          : null,
+      ),
+      winner: bestBy(aqi, { tolerance: 3 }),
     },
   ];
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
+    <div
+      className={
+        props.length > 2
+          ? "grid items-start gap-4"
+          : "grid items-start gap-4 lg:grid-cols-2"
+      }
+    >
       <CompareTable
         title="Crime"
         icon={ShieldCheckIcon}
-        a={a}
-        b={b}
+        props={props}
         rows={crimeRows}
         states={states}
         footer={
           crimeRows.length === 0
-            ? (sa?.crimeNote ??
-              sb?.crimeNote ??
+            ? (safety.find((s) => s?.crimeNote)?.crimeNote ??
               "No crime figures for these areas.")
             : "Statistics Canada crime severity, and Toronto Police neighbourhood rates where available."
         }
@@ -236,8 +208,7 @@ export function CompareSafety({
       <CompareTable
         title="Environment"
         icon={WavesIcon}
-        a={a}
-        b={b}
+        props={props}
         rows={environmentRows}
         states={states}
       />

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AddressSearch } from "@/components/globals/homepage/address-search";
 import { FlashToast } from "@/components/globals/flash-toast";
 import { BillingRefusalDialog } from "@/components/globals/dashboard/billing-refusal-dialog";
+import { DashboardAddressSearch } from "@/components/globals/dashboard/dashboard-address-search";
 import { RecentReports } from "@/components/globals/dashboard/recent-reports";
 import { RotatingGreeting } from "@/components/globals/dashboard/rotating-greeting";
 import { legal } from "@/components/globals/homepage/content";
@@ -31,7 +32,11 @@ export default function DashboardPage({
           and we&apos;ll build the report while you get on with your day.
         </motion.p> */}
         <div className="mt-8">
-          <AddressSearch />
+          {/* Reads ?compareWith= (the sidebar's "Compare"); the plain search
+              stands in until the URL is known. */}
+          <Suspense fallback={<AddressSearch />}>
+            <DashboardAddressSearch />
+          </Suspense>
         </div>
         <RecentReports />
         {/* <motion.div variants={fadeIn} className="mt-6">

@@ -18,7 +18,7 @@ export function CompareVisual() {
         title={
           <span className="flex items-center gap-2">
             <ArrowLeftRightIcon aria-hidden className="size-4 text-primary" />
-            Compare two homes
+            Compare homes
           </span>
         }
         action={<ModeSwitch mode={mode} onChange={(m) => select(MODES.indexOf(m))} />}

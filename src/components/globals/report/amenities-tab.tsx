@@ -234,7 +234,7 @@ export function AmenitiesTab({
   const travel = useTravelMode();
   const photos = useGooglePhotos();
   const { readOnly } = useReportAccess();
-  const load = useLoadAmenityCategory(reportId);
+  const load = useLoadAmenityCategory();
   const places = (id: AmenityCategoryId) => amenities.categories[id] ?? [];
   const loaded = (id: AmenityCategoryId) => isAmenityLoaded(amenities, id);
   // Share-link viewers see what's been looked up; the owner sees every

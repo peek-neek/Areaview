@@ -3,7 +3,12 @@
 import { useTravelMode } from "@/components/globals/travel-mode";
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { useAuth } from "@clerk/nextjs";
-import { useMutation, useQueries, useQuery } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { TRPCClientError } from "@trpc/client";
 import {
   AlertCircleIcon,
@@ -12,6 +17,7 @@ import {
   FileTextIcon,
   MapPinIcon,
   MapPinnedIcon,
+  PlusIcon,
   XIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
@@ -49,13 +55,20 @@ import {
 } from "@/components/ui/item";
 import { Label } from "@/components/ui/label";
 import {
+  MAX_HOMES,
+  SIDE,
   SideChip,
   type Side,
+  sideAt,
 } from "@/components/globals/compare/compare-shared";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { LocationBanner } from "./location-banner";
 import { PinDropDialog } from "./pin-drop-dialog";
+import {
+  type ExistingReport,
+  ExistingReportDialog,
+} from "./existing-report-dialog";
 import {
   type Gate,
   ReportGateDialog,
@@ -114,15 +127,20 @@ const ADDRESS_INPUT_CLASS =
   "h-14 text-base placeholder:text-foreground/50 sm:h-16 md:text-base [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none";
 
 type AddressSearchProps = {
+  /**
+   * Opens in Compare mode with this analysis as property A (the sidebar's
+   * "Compare" on an analysis). Remount (key) to apply a new one.
+   */
+  compareWith?: { reportId: string; address: string } | null;
   className?: string;
   showExamples?: boolean;
   align?: "start" | "center";
 };
 
-export function AddressSearch({ className }: AddressSearchProps) {
+export function AddressSearch({ className, compareWith }: AddressSearchProps) {
   const id = useId();
   const anchorRef = useRef<HTMLDivElement>(null);
-  const [mode, setMode] = useState<Mode>("single");
+  const [mode, setMode] = useState<Mode>(compareWith ? "compare" : "single");
   // Set on submit until the report page loads (the browser navigates away).
   const [submitting, setSubmitting] = useState(false);
   // Back button restores this page from cache: make it usable again.
@@ -134,22 +152,37 @@ export function AddressSearch({ className }: AddressSearchProps) {
     return () => window.removeEventListener("pageshow", onShow);
   }, []);
   const [address, setAddress] = useState("");
-  // Compare mode: property A and B, each with the suggestion picked (if any).
-  const [compare, setCompare] = useState<[ComparePick, ComparePick]>([
-    EMPTY_PICK,
+  // Compare mode: properties A to E (two to start, up to five), each with
+  // the suggestion or analysis picked (if any).
+  const [compare, setCompare] = useState<ComparePick[]>(() => [
+    compareWith
+      ? {
+          address: compareWith.address,
+          placeId: "",
+          sessionToken: "",
+          reportId: compareWith.reportId,
+        }
+      : EMPTY_PICK,
     EMPTY_PICK,
   ]);
+  // A stable key per box, so removing C doesn't hand C's state to D.
+  const [keys, setKeys] = useState([0, 1]);
   const [swaps, setSwaps] = useState(0);
-  const [first, second] = compare;
-  const sameProperty =
-    first.address.trim() !== "" &&
-    (first.address.trim().toLowerCase() ===
-      second.address.trim().toLowerCase() ||
-      (first.placeId !== "" && first.placeId === second.placeId));
+  const [first] = compare;
+  const setPick = (index: number, pick: ComparePick) =>
+    setCompare((all) => all.map((p, i) => (i === index ? pick : p)));
+  const samePick = (x: ComparePick, y: ComparePick) =>
+    x.address.trim() !== "" &&
+    (x.address.trim().toLowerCase() === y.address.trim().toLowerCase() ||
+      (x.placeId !== "" && x.placeId === y.placeId) ||
+      (x.reportId !== "" && x.reportId === y.reportId));
+  const sameProperty = compare.some((x, i) =>
+    compare.slice(i + 1).some((y) => samePick(x, y)),
+  );
   const [showSame, setShowSame] = useState(false);
   const submitAddress =
     mode === "compare"
-      ? first.address.trim() && second.address.trim()
+      ? compare.every((p) => p.address.trim())
         ? first.address.trim()
         : ""
       : address.trim();
@@ -189,7 +222,7 @@ export function AddressSearch({ className }: AddressSearchProps) {
   // Comparing two existing reports makes no new report, so it never needs
   // an allowance.
   const needsAllowance =
-    mode === "single" || !first.reportId || !second.reportId;
+    mode === "single" || compare.some((p) => !p.reportId);
   // Nothing left (plan or free Basic report): the button dims, and
   // submitting explains the options.
   const outOfReports = billing?.blocked === true && needsAllowance;
@@ -210,6 +243,15 @@ export function AddressSearch({ className }: AddressSearchProps) {
   const formRef = useRef<HTMLFormElement>(null);
   // Set for one submit when the agent chose "Create anyway".
   const skipCheck = useRef(false);
+  // Single mode: an address they've analysed before opens a choice between
+  // that analysis (free) and a fresh one. The address and place last
+  // cleared (nothing found, or "Run a fresh one") skip the lookup.
+  const queryClient = useQueryClient();
+  const [lookingUp, setLookingUp] = useState(false);
+  const [existingReport, setExistingReport] = useState<ExistingReport | null>(
+    null,
+  );
+  const clearedKey = useRef<string | null>(null);
   const { coords } = useUserLocation();
   // The AI copy's travel times follow the app-wide walk / car choice.
   const { mode: travelMode } = useTravelMode();
@@ -254,7 +296,7 @@ export function AddressSearch({ className }: AddressSearchProps) {
         ? { center: { lat: coords.lat, lng: coords.lng }, zoom: 13 }
         : null;
   const checking = resolve.isPending;
-  const busy = submitting || checking;
+  const busy = submitting || checking || lookingUp;
 
   const submitControl = (
     <InputGroupButton
@@ -306,6 +348,40 @@ export function AddressSearch({ className }: AddressSearchProps) {
           if (mode === "compare" && sameProperty) {
             e.preventDefault();
             setShowSame(true);
+            return;
+          }
+          // Already analysed: offer to open it before anything is charged
+          // (so it works with no analyses left, too).
+          const key = `${submitAddress}|${placeId}`;
+          if (
+            mode === "single" &&
+            isSignedIn &&
+            !pin &&
+            clearedKey.current !== key
+          ) {
+            e.preventDefault();
+            setOpen(false);
+            setLookingUp(true);
+            const goOn = () => {
+              clearedKey.current = key;
+              formRef.current?.requestSubmit();
+            };
+            queryClient
+              .fetchQuery({
+                ...trpc.report.findExisting.queryOptions({
+                  address: submitAddress,
+                  placeId: placeId || undefined,
+                }),
+                staleTime: 0,
+              })
+              // A failed lookup never blocks a new analysis.
+              .catch(() => null)
+              .then((found) => {
+                // Not busy any more before the form submits again.
+                flushSync(() => setLookingUp(false));
+                if (found) setExistingReport(found);
+                else goOn();
+              });
             return;
           }
           // Plan gates come first, before the (paid) address lookup.
@@ -362,14 +438,14 @@ export function AddressSearch({ className }: AddressSearchProps) {
             if (!next) return;
             // Carry a typed address over as the first property to compare.
             if (next === "compare" && !first.address.trim()) {
-              setCompare(([, b]) => [
+              setCompare(([, ...rest]) => [
                 {
                   address,
                   placeId,
                   sessionToken: placeId ? pickedSessionToken : "",
                   reportId: "",
                 },
-                b,
+                ...rest,
               ]);
             }
             setResolution(null);
@@ -417,77 +493,133 @@ export function AddressSearch({ className }: AddressSearchProps) {
               transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
             >
               {mode === "compare" ? (
-                // A over B on one surface, like a directions box: each address
-                // gets the full width, a dotted rail joins the two chips, and
-                // swap + submit sit on the right. Both lists open under the card.
-                // dark:bg-muted is the same fill the single address box gets.
+                // A over B (and C to E) on one surface, like a directions
+                // box: each address gets the full width, a dotted rail joins
+                // the chips, and swap + submit sit on the right. Every list
+                // opens under the card. dark:bg-muted is the same fill the
+                // single address box gets.
                 <div className="flex items-stretch dark:bg-muted">
-                  {/* A in the usual report fields, B in their compare twins. */}
-                  <CompareHiddenFields pick={first} prefix="" />
-                  <CompareHiddenFields pick={second} prefix="compare" />
-                  <div className="relative min-w-0 flex-1">
-                    <span
-                      aria-hidden
-                      className="pointer-events-none absolute top-1/2 left-[27px] h-[33px] -translate-y-1/2 border-l-2 border-dotted border-foreground/25 sm:left-[31px] sm:h-[41px]"
-                    />
-                    <CompareAddressField
-                      id={`${id}-compare-first`}
-                      anchorRef={anchorRef}
-                      side="a"
-                      label="First property address"
-                      placeholder={active.placeholder}
-                      value={first.address}
-                      reportId={first.reportId}
-                      otherReportId={second.reportId}
-                      existing={existing}
-                      onPick={(pick) => {
-                        setShowSame(false);
-                        setCompare(([, b]) => [pick, b]);
-                      }}
-                      near={coords}
-                    />
-                    <div className="ml-10 h-px bg-border sm:ml-11 dark:bg-foreground/10" />
-                    <CompareAddressField
-                      id={`${id}-compare-second`}
-                      anchorRef={anchorRef}
-                      side="b"
-                      label="Second property address"
-                      placeholder="Second property address"
-                      value={second.address}
-                      reportId={second.reportId}
-                      otherReportId={first.reportId}
-                      existing={existing}
-                      onPick={(pick) => {
-                        setShowSame(false);
-                        setCompare(([a]) => [a, pick]);
-                      }}
-                      near={coords}
-                    />
+                  {/* A in the usual report fields, B in their compare twins,
+                      C to E as repeated extra… fields. */}
+                  <CompareHiddenFields pick={compare[0]} prefix="" />
+                  <CompareHiddenFields pick={compare[1]} prefix="compare" />
+                  {compare.slice(2).map((pick, i) => (
+                    <CompareHiddenFields key={i} pick={pick} prefix="extra" />
+                  ))}
+                  <div className="min-w-0 flex-1">
+                    {compare.map((pick, i) => {
+                      const side = sideAt(i);
+                      return (
+                        <div key={keys[i]}>
+                          {i > 0 && (
+                            <div className="ml-10 h-px bg-border sm:ml-11 dark:bg-foreground/10" />
+                          )}
+                          <div className="relative">
+                            {/* The rail up to the chip above. */}
+                            {i > 0 && (
+                              <span
+                                aria-hidden
+                                className="pointer-events-none absolute bottom-[calc(50%+12px)] left-[27px] h-[33px] border-l-2 border-dotted border-foreground/25 sm:left-[31px] sm:h-[41px]"
+                              />
+                            )}
+                            <CompareAddressField
+                              id={`${id}-compare-${side}`}
+                              anchorRef={anchorRef}
+                              side={side}
+                              label={`Property ${SIDE[side].letter} address`}
+                              placeholder={
+                                i === 0
+                                  ? active.placeholder
+                                  : i === 1
+                                    ? "Second property address"
+                                    : `Property ${SIDE[side].letter} address`
+                              }
+                              value={pick.address}
+                              reportId={pick.reportId}
+                              otherReportIds={compare
+                                .filter((_, j) => j !== i)
+                                .map((p) => p.reportId)
+                                .filter(Boolean)}
+                              existing={existing}
+                              onPick={(next) => {
+                                setShowSame(false);
+                                setPick(i, next);
+                              }}
+                              // From the sidebar's "Compare": A is filled,
+                              // so B is next.
+                              autoFocus={Boolean(compareWith) && i === 1}
+                              onRemove={
+                                i >= 2
+                                  ? () => {
+                                      setShowSame(false);
+                                      setCompare((all) =>
+                                        all.filter((_, j) => j !== i),
+                                      );
+                                      setKeys((all) =>
+                                        all.filter((_, j) => j !== i),
+                                      );
+                                    }
+                                  : undefined
+                              }
+                              near={coords}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {/* Room for up to five homes. */}
+                    {compare.length < MAX_HOMES && (
+                      <>
+                        <div className="ml-10 h-px bg-border sm:ml-11 dark:bg-foreground/10" />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          onClick={() => {
+                            setCompare((all) => [...all, EMPTY_PICK]);
+                            setKeys((all) => [...all, Math.max(...all) + 1]);
+                          }}
+                          className="h-11 w-full justify-start gap-3 rounded-none pl-4 text-sm text-foreground/60 hover:bg-transparent hover:text-foreground sm:pl-5"
+                        >
+                          <span className="grid size-6 place-items-center border border-dashed border-foreground/30">
+                            <PlusIcon className="size-3.5" />
+                          </span>
+                          Add property
+                          <span className="text-xs text-foreground/45 tabular-nums">
+                            {compare.length}/{MAX_HOMES}
+                          </span>
+                        </Button>
+                      </>
+                    )}
                   </div>
                   <div className="flex items-center gap-1 pr-2 pl-2 sm:gap-2">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label="Swap addresses"
-                      onClick={() => {
-                        setCompare(([a, b]) => [b, a]);
-                        setSwaps((n) => n + 1);
-                      }}
-                      className="rounded-full text-foreground/60 hover:text-foreground"
-                    >
-                      <motion.span
-                        animate={{ rotate: swaps * 180 }}
-                        transition={{
-                          type: "spring",
-                          bounce: 0.2,
-                          visualDuration: 0.35,
+                    {/* Two homes: swap them. With more, each extra has its own
+                        remove button instead. */}
+                    {compare.length === 2 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Swap addresses"
+                        onClick={() => {
+                          setCompare(([a, b]) => [b, a]);
+                          setKeys(([a, b]) => [b, a]);
+                          setSwaps((n) => n + 1);
                         }}
-                        className="grid place-items-center"
+                        className="rounded-full text-foreground/60 hover:text-foreground"
                       >
-                        <ArrowUpDownIcon />
-                      </motion.span>
-                    </Button>
+                        <motion.span
+                          animate={{ rotate: swaps * 180 }}
+                          transition={{
+                            type: "spring",
+                            bounce: 0.2,
+                            visualDuration: 0.35,
+                          }}
+                          className="grid place-items-center"
+                        >
+                          <ArrowUpDownIcon />
+                        </motion.span>
+                      </Button>
+                    )}
                     {submitControl}
                   </div>
                 </div>
@@ -586,7 +718,9 @@ export function AddressSearch({ className }: AddressSearchProps) {
           role="alert"
           className="mt-2 bg-card px-4 py-3 text-sm text-destructive"
         >
-          These are the same property. Pick two different addresses to compare.
+          {compare.length === 2
+            ? "These are the same property. Pick two different addresses to compare."
+            : "Two of these are the same property. Pick a different address for each."}
         </p>
       )}
 
@@ -611,6 +745,17 @@ export function AddressSearch({ className }: AddressSearchProps) {
           onDismiss={() => setResolution(null)}
         />
       )}
+
+      <ExistingReportDialog
+        report={existingReport}
+        freeLeft={billing?.reportsLeft}
+        onClose={() => setExistingReport(null)}
+        onFresh={() => {
+          clearedKey.current = `${submitAddress}|${placeId}`;
+          flushSync(() => setExistingReport(null));
+          formRef.current?.requestSubmit();
+        }}
+      />
 
       <PinDropDialog
         key={pinKey}
@@ -797,7 +942,7 @@ const EMPTY_PICK: ComparePick = {
 };
 
 /** One of the agent's reports, as a choice in a compare field. */
-type ReportOption = {
+export type ReportOption = {
   id: string;
   /** The custom name, else the street. */
   title: string;
@@ -817,7 +962,9 @@ type ReportListItem = {
 };
 
 /** The agent's reports as compare choices, newest first (pins don't matter here). */
-function toReportOptions(list: ReportListItem[] | undefined): ReportOption[] {
+export function toReportOptions(
+  list: ReportListItem[] | undefined,
+): ReportOption[] {
   return (
     (list ?? [])
       .map((r) => {
@@ -864,17 +1011,33 @@ const optionLabel = (o: CompareOption) =>
 
 /**
  * One property's hidden form fields in compare mode: `address`, `placeId`
- * and `sessionToken`, or with `prefix="compare"` their compare twins.
+ * and `sessionToken`, or with `prefix="compare"` their compare twins. With
+ * `prefix="extra"` (properties C to E) every field is always sent, empty
+ * when unused, so the repeated fields line up by position.
  */
 function CompareHiddenFields({
   pick,
   prefix,
 }: {
   pick: ComparePick;
-  prefix: "" | "compare";
+  prefix: "" | "compare" | "extra";
 }) {
   const name = (field: "address" | "placeId" | "sessionToken" | "reportId") =>
     prefix ? `${prefix}${field[0].toUpperCase()}${field.slice(1)}` : field;
+  if (prefix === "extra") {
+    return (
+      <>
+        <input type="hidden" name={name("address")} value={pick.address.trim()} />
+        <input type="hidden" name={name("placeId")} value={pick.placeId} />
+        <input
+          type="hidden"
+          name={name("sessionToken")}
+          value={pick.placeId ? pick.sessionToken : ""}
+        />
+        <input type="hidden" name={name("reportId")} value={pick.reportId} />
+      </>
+    );
+  }
   return (
     <>
       <input type="hidden" name={name("address")} value={pick.address.trim()} />
@@ -896,7 +1059,7 @@ function CompareHiddenFields({
 }
 
 /**
- * One of the two address boxes in compare mode. When signed in, its list
+ * One of the address boxes in compare mode (A to E). When signed in, its list
  * has two sources, switched at the top: a new address (suggestions; makes a
  * report) or one of the agent's existing reports (compared as it is, free).
  */
@@ -908,9 +1071,11 @@ function CompareAddressField({
   placeholder,
   value,
   reportId,
-  otherReportId,
+  otherReportIds,
   existing,
   onPick,
+  onRemove,
+  autoFocus,
   near,
 }: {
   id: string;
@@ -922,12 +1087,15 @@ function CompareAddressField({
   value: string;
   /** The existing report in this box, if one was picked. */
   reportId: string;
-  /** The other box's report, left out of this list. */
-  otherReportId: string;
+  /** The other boxes' reports, left out of this list. */
+  otherReportIds: string[];
   /** The agent's reports; null when signed out (no Existing source). */
   existing: ReportOption[] | null;
   /** The typed address, plus the suggestion's place or report when picked. */
   onPick: (pick: ComparePick) => void;
+  /** Takes this box out (properties C to E). */
+  onRemove?: () => void;
+  autoFocus?: boolean;
   near: Coords | null;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -946,7 +1114,7 @@ function CompareAddressField({
     ? existing
         .filter(
           (r) =>
-            r.id !== otherReportId &&
+            !otherReportIds.includes(r.id) &&
             (!term ||
               `${r.title} ${r.subtitle} ${r.address}`
                 .toLowerCase()
@@ -1051,6 +1219,7 @@ function CompareAddressField({
             ref={inputRef}
             id={id}
             required
+            autoFocus={autoFocus}
             placeholder={placeholder}
             {...NO_AUTOFILL}
             render={<InputGroupInput className={ADDRESS_INPUT_CLASS} />}
@@ -1084,6 +1253,20 @@ function CompareAddressField({
                   Clear
                 </span>
               </Badge>
+            </InputGroupAddon>
+          )}
+          {onRemove && (
+            <InputGroupAddon align="inline-end" className="pr-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Remove property ${SIDE[side].letter}`}
+                onClick={onRemove}
+                className="text-foreground/50 hover:text-foreground"
+              >
+                <XIcon />
+              </Button>
             </InputGroupAddon>
           )}
         </InputGroup>

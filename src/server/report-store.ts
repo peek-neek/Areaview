@@ -270,10 +270,39 @@ export const reportStore = {
     await db.report.updateMany({ where: { id, userId }, data: { lastOpenedAt: null } });
   },
 
-  /** Deletes a report (jobs and sections cascade). Returns false if not found. */
+  /**
+   * Deletes a report (jobs and sections cascade). It leaves every comparison
+   * it was in; one left with fewer than two properties goes too. Returns
+   * false if not found.
+   */
   async deleteForUser(id: string, userId: string) {
-    const { count } = await db.report.deleteMany({ where: { id, userId } });
-    return count > 0;
+    return db.$transaction(async (tx) => {
+      const inComparisons = await tx.comparisonReport.findMany({
+        where: { reportId: id, comparison: { userId } },
+        select: { comparisonId: true },
+      });
+      const { count } = await tx.report.deleteMany({ where: { id, userId } });
+      if (count === 0) return false;
+      // Close the gap the report left, so the columns stay A, B, C…
+      for (const { comparisonId } of inComparisons) {
+        const left = await tx.comparisonReport.findMany({
+          where: { comparisonId },
+          orderBy: { position: "asc" },
+          select: { reportId: true },
+        });
+        if (left.length < 2) {
+          await tx.comparison.delete({ where: { id: comparisonId } });
+          continue;
+        }
+        for (const [position, { reportId }] of left.entries()) {
+          await tx.comparisonReport.update({
+            where: { comparisonId_reportId: { comparisonId, reportId } },
+            data: { position },
+          });
+        }
+      }
+      return true;
+    });
   },
 
   async findById(id: string) {

@@ -22,9 +22,9 @@ import { notify } from "@/lib/notify";
 export type ReportToDelete = {
   id: string;
   label: string;
-  /** A comparison: only it is deleted, never the two reports. */
+  /** A comparison: only it is deleted, never its reports. */
   kind?: "report" | "comparison";
-  /** A report: how many comparisons it's in (deleted along with it). */
+  /** A report: how many comparisons it's in (it's taken out of them). */
   comparisons?: number;
 };
 
@@ -50,8 +50,8 @@ export function DeleteReportDialog({
         queryClient.setQueryData(trpc.report.list.queryKey(), (old) =>
           old?.filter((r) => r.id !== id),
         );
-        // Comparisons that included it are deleted with it.
-        void queryClient.invalidateQueries(trpc.comparison.list.queryFilter());
+        // Comparisons lose it (one left with a single home is deleted).
+        void queryClient.invalidateQueries(trpc.comparison.pathFilter());
         onClose();
       },
     }),
@@ -94,10 +94,10 @@ export function DeleteReportDialog({
           <AlertDialogDescription>
             <span className="font-medium text-foreground">{shown?.label}</span>{" "}
             {isComparison
-              ? "will be deleted. Both property analyses stay in your history."
+              ? "will be deleted. The property analyses stay in your history."
               : `and everything generated for it will be permanently deleted${
                   shown?.comparisons
-                    ? `, along with the ${shown.comparisons === 1 ? "comparison" : `${shown.comparisons} comparisons`} it's part of`
+                    ? `. It's taken out of the ${shown.comparisons === 1 ? "comparison" : `${shown.comparisons} comparisons`} it's in, and a comparison left with one home is deleted`
                     : ""
                 }. This can't be undone.`}
           </AlertDialogDescription>

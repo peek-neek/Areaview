@@ -45,7 +45,7 @@ const QUESTIONS = [
     accent: SECTION_ACCENT.amenities,
     tag: "Buyer agents",
     q: "Is it a good buy for my client?",
-    a: "The watch-outs up front: crime compared with the province, the nearest highway and rail line, flood regulation in Ontario and what's being built nearby. Then affordability, closing costs and rent vs buy, or two homes side by side.",
+    a: "The watch-outs up front: crime compared with the province, the nearest highway and rail line, flood regulation in Ontario and what's being built nearby. Then affordability, closing costs and rent vs buy, or up to five homes side by side.",
     href: "/for/buyer-agents",
     cta: "Analysis for buyer agents",
   },

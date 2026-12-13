@@ -70,7 +70,7 @@ const FEATURES: { group: string; rows: [string, Cell, Cell, Cell][] }[] = [
         String(PLANS[2].newAreasPer30Days),
       ],
       ["AI chat messages", chatCell(PLANS[0].chat), chatCell(PLANS[1].chat), chatCell(PLANS[2].chat)],
-      ["Compare two homes side by side", true, true, true],
+      ["Compare up to five homes side by side", true, true, true],
       ["Mark homes you've toured, rate them 1 to 5, and pick up where you left off", true, true, true],
       ["Personal fit score: every home weighed by what matters to you", true, true, true],
       ["Condo fee check: the fee per square foot and what it covers", true, true, true],

@@ -10,14 +10,25 @@ export async function GET(request: NextRequest) {
   const { userId, redirectToSignIn } = await auth();
   if (!userId) return redirectToSignIn({ returnBackUrl: request.url });
 
-  const parsed = createComparisonInput.safeParse(
-    Object.fromEntries(request.nextUrl.searchParams),
-  );
+  // Properties C to E come as repeated extra… fields, one of each per
+  // property in order (empty when unused), so they line up by position.
+  const params = request.nextUrl.searchParams;
+  const column = (name: string) => params.getAll(name);
+  const extras = column("extraAddress").map((address, i) => ({
+    address,
+    placeId: column("extraPlaceId")[i] || undefined,
+    sessionToken: column("extraSessionToken")[i] || undefined,
+    reportId: column("extraReportId")[i] || undefined,
+  }));
+  const parsed = createComparisonInput.safeParse({
+    ...Object.fromEntries(params),
+    extras,
+  });
   if (!parsed.success) redirect("/dashboard");
 
-  let comparisonId: string;
+  let comparison: { id: string; existing: boolean };
   try {
-    comparisonId = (await caller.comparison.create(parsed.data)).id;
+    comparison = await caller.comparison.create(parsed.data);
   } catch (error) {
     // No plan, or not enough reports left for both properties: back to the
     // dashboard, which explains why and offers the fix.
@@ -30,5 +41,8 @@ export async function GET(request: NextRequest) {
     }
     throw error;
   }
-  redirect(`/compare/${comparisonId}`);
+  // The same homes as one they already compare: open that one, and say so.
+  redirect(
+    `/compare/${comparison.id}${comparison.existing ? "?existing=1" : ""}`,
+  );
 }

@@ -14,30 +14,68 @@ import {
   isJobActive,
 } from "@/components/globals/report/report-hooks";
 
-export type Side = "a" | "b";
-export const SIDES = ["a", "b"] as const satisfies readonly Side[];
+export type Side = "a" | "b" | "c" | "d" | "e";
+/** Every letter a comparison can use, in order (up to five homes). */
+export const SIDES = ["a", "b", "c", "d", "e"] as const satisfies readonly Side[];
+
+/** A comparison holds up to this many homes (the server checks too). */
+export const MAX_HOMES = 5;
+
+/** The letter for the property at `index` (0 → "a"). */
+export const sideAt = (index: number): Side => SIDES[index] ?? "e";
 
 /**
- * Each property's colour everywhere in a comparison: A black, B blue
- * (theme tokens, so A turns white on a dark page). `onColor` is text or an
- * icon drawn on top of the colour.
+ * Each property's colour everywhere in a comparison: A black, B blue,
+ * C emerald, D orange, E fuchsia (theme tokens, so A turns white on a dark
+ * page). `onColor` is text or an icon drawn on top of the colour.
  */
 export const SIDE = {
   a: {
     letter: "A",
     color: "var(--compare-a)",
     onColor: "var(--background)",
-    text: "text-compare-a",
     tint: "bg-compare-a/[0.06]",
   },
   b: {
     letter: "B",
     color: "var(--compare-b)",
     onColor: "#fff",
-    text: "text-compare-b",
     tint: "bg-compare-b/[0.08]",
   },
-} as const;
+  c: {
+    letter: "C",
+    color: "var(--compare-c)",
+    onColor: "var(--compare-on)",
+    tint: "bg-compare-c/[0.08]",
+  },
+  d: {
+    letter: "D",
+    color: "var(--compare-d)",
+    onColor: "var(--compare-on)",
+    tint: "bg-compare-d/[0.08]",
+  },
+  e: {
+    letter: "E",
+    color: "var(--compare-e)",
+    onColor: "var(--compare-on)",
+    tint: "bg-compare-e/[0.08]",
+  },
+} as const satisfies Record<Side, unknown>;
+
+/**
+ * Layout for a tab's table and map: with two homes the table and the map
+ * sit side by side (map sticky); with more, the table needs the full width
+ * for its columns, so the map goes underneath.
+ */
+export function compareLayout(count: number) {
+  const wide = count > 2;
+  return {
+    wide,
+    grid: wide ? "grid items-start gap-4" : "grid items-start gap-4 lg:grid-cols-12",
+    main: wide ? "min-w-0 space-y-4" : "min-w-0 space-y-4 lg:col-span-7",
+    aside: wide ? "space-y-3" : "space-y-3 lg:sticky lg:top-32 lg:col-span-5",
+  };
+}
 
 /** One side of a comparison: the report and what's read from it. */
 export type CompareProperty = {
@@ -145,20 +183,40 @@ export function CrownedChip({
 }
 
 /**
- * Which side wins a number, or null for a tie (within `tolerance`) or when
- * either is missing. `higher`: bigger is better (else smaller is).
+ * Which property wins a number, or null when fewer than two have one or the
+ * best is within `tolerance` of the runner-up (a tie). `higher`: bigger is
+ * better (else smaller is).
  */
-export function winner(
-  a: number | null | undefined,
-  b: number | null | undefined,
+export function bestOf(
+  entries: readonly (readonly [Side, number | null | undefined])[],
   {
     higher = true,
     tolerance = 0,
   }: { higher?: boolean; tolerance?: number } = {},
 ): Side | null {
-  if (a == null || b == null || Math.abs(a - b) <= tolerance) return null;
-  return a > b === higher ? "a" : "b";
+  const known = entries
+    .filter((e): e is readonly [Side, number] => e[1] != null)
+    .sort((x, y) => (higher ? y[1] - x[1] : x[1] - y[1]));
+  if (known.length < 2) return null;
+  if (Math.abs(known[0][1] - known[1][1]) <= tolerance) return null;
+  return known[0][0];
 }
+
+/** The property that wins `value` among `props` (see bestOf). */
+export function best(
+  props: readonly CompareProperty[],
+  value: (p: CompareProperty) => number | null | undefined,
+  opts?: { higher?: boolean; tolerance?: number },
+): Side | null {
+  return bestOf(
+    props.map((p) => [p.side, value(p)] as const),
+    opts,
+  );
+}
+
+/** "12 Main St vs 4 Elm Ave vs 9 Oak Rd" */
+export const streetsLine = (props: readonly CompareProperty[]) =>
+  props.map((p) => p.street).join(" vs ");
 
 export type SideState = "ready" | "pending" | "failed" | "empty";
 

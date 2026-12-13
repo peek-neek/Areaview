@@ -23,13 +23,12 @@ import { WIDGET } from "@/components/globals/report/widget-styles";
 import { CompareMap } from "./compare-map";
 import { sidePins } from "./compare-places";
 import {
+  best,
+  compareLayout,
   type CompareProperty,
   SideChip,
-  sideState,
-  SIDES,
-  winner,
 } from "./compare-shared";
-import { type CompareRow, CompareTable } from "./compare-table";
+import { type CompareRow, CompareTable, statesOf } from "./compare-table";
 
 /** Places this many minutes away or less count as "within reach". */
 const REACH = 15;
@@ -37,38 +36,31 @@ const REACH = 15;
 const ALL_PER_CATEGORY = 3;
 
 export function CompareAmenities({
-  a,
-  b,
+  props,
 }: {
-  a: CompareProperty;
-  b: CompareProperty;
+  props: readonly CompareProperty[];
 }) {
   const travel = useTravelMode();
+  const layout = compareLayout(props.length);
   // "All" (the nearest few of each kind) or one kind, like a single report.
   const [category, setCategory] = useState<AmenityFilter>("groceries");
-  // On-demand categories are looked up for a home the first time they're
-  // picked (see AmenitiesTab).
-  const loadA = useLoadAmenityCategory(a.report.id);
-  const loadB = useLoadAmenityCategory(b.report.id);
+  // On-demand categories are looked up for each home the first time
+  // they're picked (see AmenitiesTab).
+  const load = useLoadAmenityCategory();
   const loadedOn = (p: CompareProperty, id: AmenityCategoryId) =>
     p.data.amenities != null && isAmenityLoaded(p.data.amenities, id);
   const choose = (next: AmenityFilter) => {
     setCategory(next);
     if (next === "all") return;
-    for (const [p, load] of [
-      [a, loadA],
-      [b, loadB],
-    ] as const) {
-      if (p.data.amenities && !loadedOn(p, next) && !load.isPending) {
+    // Already on its way (a second click while it loads).
+    if (load.isPending && load.variables?.category === next) return;
+    for (const p of props) {
+      if (p.data.amenities && !loadedOn(p, next)) {
         load.mutate({ id: p.report.id, category: next });
       }
     }
   };
-  const props = { a, b };
-  const states = {
-    a: sideState(a.report, JOB_KINDS.amenities, a.data.amenities != null),
-    b: sideState(b.report, JOB_KINDS.amenities, b.data.amenities != null),
-  };
+  const states = statesOf(props, JOB_KINDS.amenities, (p) => p.data.amenities);
 
   /** A category's places for one side, quickest first in the travel mode. */
   const places = (p: CompareProperty, id: string) =>
@@ -78,64 +70,56 @@ export function CompareAmenities({
   const inReach = (p: CompareProperty, id: string) =>
     places(p, id).filter((x) => travel.time(x).minutes <= REACH).length;
 
-  // Core categories, plus on-demand ones looked up for either home.
+  // Core categories, plus on-demand ones looked up for any home.
   const shown = AMENITY_CATEGORIES.filter(
-    (c) => !ON_DEMAND_AMENITY_IDS.has(c.id) || loadedOn(a, c.id) || loadedOn(b, c.id),
+    (c) =>
+      !ON_DEMAND_AMENITY_IDS.has(c.id) || props.some((p) => loadedOn(p, c.id)),
   );
   const rows: CompareRow[] = shown.map((c) => {
-    const nearest = { a: places(a, c.id)[0], b: places(b, c.id)[0] };
-    const both = loadedOn(a, c.id) && loadedOn(b, c.id);
+    const nearest = (p: CompareProperty) => places(p, c.id)[0];
     const cell = (p: CompareProperty) => {
       if (p.data.amenities && !loadedOn(p, c.id)) return { value: "Not looked up" };
-      const n = nearest[p.side];
+      const n = nearest(p);
       if (!n) return p.data.amenities ? { value: "None nearby" } : null;
       return {
         value: `${travel.minutes(n)} ${travel.verb}`,
         sub: `${n.name} · ${inReach(p, c.id)} within ${REACH} min`,
       };
     };
+    // Only homes where this kind was looked up take part.
     return {
       id: c.id,
       label: c.label,
       icon: AMENITY_ICONS[c.id],
       iconColor: c.color,
-      a: cell(a),
-      b: cell(b),
-      winner: !both ? null : winner(
-        nearest.a
-          ? travel.time(nearest.a).minutes
-          : a.data.amenities
-            ? 999
-            : null,
-        nearest.b
-          ? travel.time(nearest.b).minutes
-          : b.data.amenities
-            ? 999
-            : null,
+      cells: props.map(cell),
+      winner: best(
+        props,
+        (p) => {
+          if (!loadedOn(p, c.id)) return null;
+          const n = nearest(p);
+          return n ? travel.time(n).minutes : 999;
+        },
         { higher: false, tolerance: 1 },
       ),
     };
   });
   // Over the core categories, which every analysis has.
-  const totals = {
-    a: CORE_AMENITY_CATEGORIES.filter((c) => inReach(a, c.id) > 0).length,
-    b: CORE_AMENITY_CATEGORIES.filter((c) => inReach(b, c.id) > 0).length,
-  };
+  const total = (p: CompareProperty) =>
+    p.data.amenities
+      ? CORE_AMENITY_CATEGORIES.filter((c) => inReach(p, c.id) > 0).length
+      : null;
   rows.unshift({
     id: "reach",
     label: `Categories within ${REACH} min`,
     hint: "Of every kind of place we look for",
     icon: StoreIcon,
-    a: a.data.amenities
-      ? { value: `${totals.a} of ${CORE_AMENITY_CATEGORIES.length}` }
-      : null,
-    b: b.data.amenities
-      ? { value: `${totals.b} of ${CORE_AMENITY_CATEGORIES.length}` }
-      : null,
-    winner: winner(
-      a.data.amenities ? totals.a : null,
-      b.data.amenities ? totals.b : null,
+    cells: props.map((p) =>
+      total(p) != null
+        ? { value: `${total(p)} of ${CORE_AMENITY_CATEGORIES.length}` }
+        : null,
     ),
+    winner: best(props, total),
   });
 
   const meta =
@@ -163,8 +147,8 @@ export function CompareAmenities({
     AMENITY_CATEGORIES.find((c) => c.id === id)!.label;
   const pins = useMemo(
     () =>
-      SIDES.flatMap((side) =>
-        sidePins(props[side], mapPlaces(props[side]), {
+      props.flatMap((p) =>
+        sidePins(p, mapPlaces(p), {
           icon: StoreIcon,
           eyebrow: "Place",
           iconFor: (place) => AMENITY_ICONS[place.kind],
@@ -175,23 +159,22 @@ export function CompareAmenities({
         }),
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuilt per category, data and mode
-    [a.data.amenities, b.data.amenities, category, travel.mode],
+    [props, category, travel.mode],
   );
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-12">
+    <div className={layout.grid}>
       <CompareTable
         title="Nearest of each"
         icon={StoreIcon}
-        a={a}
-        b={b}
+        props={props}
         rows={rows}
         states={states}
-        className="lg:col-span-7"
+        className={layout.wide ? undefined : "lg:col-span-7"}
       />
 
-      {/* One map: pick a kind of place to see it around both homes. */}
-      <div className="space-y-3 lg:sticky lg:top-32 lg:col-span-5">
+      {/* One map: pick a kind of place to see it around every home. */}
+      <div className={layout.aside}>
         <ToggleGroup
           aria-label="Kind of place on the map"
           value={[category]}
@@ -227,8 +210,7 @@ export function CompareAmenities({
         </ToggleGroup>
         <div className={cn(WIDGET, "overflow-hidden")}>
           <CompareMap
-            a={a}
-            b={b}
+            props={props}
             pins={pins}
             className="h-[24rem] lg:h-[30rem]"
           />
@@ -238,10 +220,10 @@ export function CompareAmenities({
                 ? meta.label
                 : `The ${ALL_PER_CATEGORY} nearest of each kind`}
             </span>
-            {SIDES.map((side) => (
-              <span key={side} className="flex items-center gap-1.5">
-                <SideChip side={side} className="size-4 text-[10px]" />
-                {mapPlaces(props[side]).length} {meta ? "nearby" : "shown"}
+            {props.map((p) => (
+              <span key={p.side} className="flex items-center gap-1.5">
+                <SideChip side={p.side} className="size-4 text-[10px]" />
+                {mapPlaces(p).length} {meta ? "nearby" : "shown"}
               </span>
             ))}
           </p>

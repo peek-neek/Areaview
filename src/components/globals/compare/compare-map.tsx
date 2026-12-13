@@ -14,33 +14,35 @@ import {
   type Side,
 } from "./compare-shared";
 
-type Shown = Side | "both";
+type Shown = Side | "all";
 
 /**
- * One map with both homes (A and B in their colours) and any pins. An
- * A / Both / B switch on the map shows one property's home and places, or
- * both. Pin ids start with their side ("a:…", "b:…").
+ * One map with every home (each in its colour) and any pins. An
+ * All / A / B… switch on the map shows one property's home and places, or
+ * all of them. Pin ids start with their side ("a:…", "b:…").
  */
 export function CompareMap({
-  a,
-  b,
+  props,
   pins = [],
   className,
 }: {
-  a: CompareProperty;
-  b: CompareProperty;
+  props: readonly CompareProperty[];
   pins?: MapPin[];
   className?: string;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   // Per map: the selection underline slides between this map's options.
   const underlineId = `${useId()}-shown`;
-  // Starts on both; the switch narrows it to one home and its places.
-  const [shown, setShown] = useState<Shown>("both");
+  // Starts on all; the switch narrows it to one home and its places.
+  const [picked, setShown] = useState<Shown>("all");
+  // A home taken out of the comparison: back to all.
+  const shown =
+    picked === "all" || props.some((p) => p.side === picked) ? picked : "all";
+  const located = props.filter((p) => p.home);
   const homes = useMemo(
     () =>
-      [a, b].flatMap((p) =>
-        p.home && (shown === "both" || shown === p.side)
+      props.flatMap((p) =>
+        p.home && (shown === "all" || shown === p.side)
           ? [
               {
                 ...p.home,
@@ -51,17 +53,17 @@ export function CompareMap({
             ]
           : [],
       ),
-    [a, b, shown],
+    [props, shown],
   );
   const visiblePins = useMemo(
     () =>
-      shown === "both"
+      shown === "all"
         ? pins
         : pins.filter((pin) => pin.id.startsWith(`${shown}:`)),
     [pins, shown],
   );
 
-  if (!a.home && !b.home) {
+  if (located.length === 0) {
     return (
       <div className="grid h-64 place-items-center bg-muted text-sm text-foreground/55">
         The map appears once the addresses are located.
@@ -73,15 +75,15 @@ export function CompareMap({
   return (
     <div className="relative">
       <InteractiveMap
-        home={(framed ?? [])[0] ?? (a.home ?? b.home)!}
+        home={(framed ?? [])[0] ?? located[0].home!}
         homes={framed ?? undefined}
         pins={visiblePins}
         selectedId={selected}
         onSelect={setSelected}
         className={className}
       />
-      {/* Which property: whenever both homes are on the map. */}
-      {a.home && b.home && (
+      {/* Which property: whenever two or more homes are on the map. */}
+      {located.length > 1 && (
         <ToggleGroup
           aria-label="Show on the map"
           value={[shown]}
@@ -94,20 +96,20 @@ export function CompareMap({
           spacing={0}
           className="absolute top-3 left-3 z-10 border bg-card p-0.5 shadow-sm"
         >
-          {(["a", "both", "b"] as const).map((v) => (
+          {(["all", ...located.map((p) => p.side)] as const).map((v) => (
             <ToggleGroupItem
               key={v}
               value={v}
               aria-label={
-                v === "both"
-                  ? "Both properties"
+                v === "all"
+                  ? "All properties"
                   : `Property ${SIDE[v].letter} only`
               }
               // Selected: an underline (no fill), sliding between options.
               className="relative h-7 gap-1.5 rounded-none px-2 text-xs text-foreground/60 hover:bg-transparent hover:text-foreground aria-pressed:bg-transparent aria-pressed:text-foreground data-pressed:bg-transparent"
             >
-              {v === "both" ? (
-                "Both"
+              {v === "all" ? (
+                located.length === 2 ? "Both" : "All"
               ) : (
                 <SideChip side={v} className="size-4 text-[10px]" />
               )}

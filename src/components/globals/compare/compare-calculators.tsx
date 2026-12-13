@@ -16,11 +16,10 @@ import { SECTION_KEYS } from "@/lib/report-sections";
 import { formatPrice } from "@/components/globals/report/report-format";
 import { getSection } from "@/components/globals/report/report-hooks";
 import {
+  bestOf,
   type CompareProperty,
   SideChip,
   type Side,
-  SIDES,
-  winner,
 } from "./compare-shared";
 import { type CompareRow, CompareTable } from "./compare-table";
 
@@ -110,16 +109,14 @@ function scenario(p: CompareProperty) {
 const money = (v: number) => formatPrice(Math.round(v));
 
 export function CompareCalculators({
-  a,
-  b,
+  props,
   onOpen,
 }: {
-  a: CompareProperty;
-  b: CompareProperty;
+  props: readonly CompareProperty[];
   /** Opens one property's own Calculators tab. */
   onOpen: (side: Side) => void;
 }) {
-  const s = { a: scenario(a), b: scenario(b) };
+  const s = props.map(scenario);
   const row = (
     id: string,
     label: string,
@@ -130,16 +127,19 @@ export function CompareCalculators({
       lowerWins?: boolean;
     } = {},
   ): CompareRow => {
-    const va = get(s.a);
-    const vb = get(s.b);
+    const values = s.map(get);
     return {
       id,
       label,
       hint: opts.hint,
-      a: va != null ? { value: money(va), sub: opts.sub?.(s.a) } : null,
-      b: vb != null ? { value: money(vb), sub: opts.sub?.(s.b) } : null,
+      cells: values.map((v, i) =>
+        v != null ? { value: money(v), sub: opts.sub?.(s[i]) } : null,
+      ),
       winner: opts.lowerWins
-        ? winner(va, vb, { higher: false, tolerance: 1 })
+        ? bestOf(props.map((p, i) => [p.side, values[i]] as const), {
+            higher: false,
+            tolerance: 1,
+          })
         : null,
     };
   };
@@ -195,35 +195,39 @@ export function CompareCalculators({
 
   return (
     <div className="space-y-4">
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div
+        className={
+          props.length > 2
+            ? "grid items-start gap-4"
+            : "grid items-start gap-4 lg:grid-cols-2"
+        }
+      >
         <CompareTable
           title="Buying"
           icon={WalletIcon}
-          a={a}
-          b={b}
+          props={props}
           rows={buying}
         />
         <CompareTable
           title="Owning, per month"
           icon={CalculatorIcon}
-          a={a}
-          b={b}
+          props={props}
           rows={monthly}
           footer="Each property uses its own Calculators inputs: list price, rate and down payment, or the figures you saved there."
         />
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm text-foreground/60">Change the numbers:</span>
-        {SIDES.map((side) => (
+        {props.map((p) => (
           <Button
-            key={side}
+            key={p.side}
             variant="outline"
             size="sm"
-            onClick={() => onOpen(side)}
-            className="bg-card"
+            onClick={() => onOpen(p.side)}
+            className="max-w-full bg-card"
           >
-            <SideChip side={side} className="size-4 text-[10px]" />
-            {(side === "a" ? a : b).street} calculators
+            <SideChip side={p.side} className="size-4 text-[10px]" />
+            <span className="truncate">{p.street}</span> calculators
             <ArrowRightIcon data-icon="inline-end" />
           </Button>
         ))}

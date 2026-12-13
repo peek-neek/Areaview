@@ -125,8 +125,8 @@ const CHAPTERS = [
     id: "compare",
     bleed: true,
     name: "Compare",
-    title: "Two homes, side by side.",
-    body: "Every section lined up, with the better side marked.",
+    title: "Up to five homes, side by side.",
+    body: "Every section lined up, with the best home marked on each row.",
     visual: (
       <FilmPlayer
         src="/videos/homepage/areaview-compare.mp4"

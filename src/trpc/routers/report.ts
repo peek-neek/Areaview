@@ -18,6 +18,7 @@ import {
   queueVideoRender,
 } from "@/server/jobs";
 import { brandingVersion } from "@/server/branding";
+import { comparisonStore } from "@/server/comparison-store";
 import { db } from "@/server/db";
 import { leadsForReport } from "@/server/leads";
 import { LEAD_STATUSES } from "@/lib/lead-status";
@@ -220,6 +221,28 @@ export const reportRouter = createTRPCRouter({
   create: protectedProcedure
     .input(createReportInput)
     .mutation(({ ctx, input }) => startReport(ctx.userId, input)),
+
+  /**
+   * The agent's latest analysis of this address (any age), so the Single
+   * form can offer to open it (free) before running a fresh one. Null when
+   * they have none.
+   */
+  findExisting: protectedProcedure
+    .input(createReportInput.pick({ address: true, placeId: true }))
+    .query(async ({ ctx, input }) => {
+      const report = await comparisonStore.findReusableReport(
+        ctx.userId,
+        input,
+        null,
+      );
+      if (!report) return null;
+      return {
+        id: report.id,
+        name: report.name,
+        address: report.property?.formattedAddress ?? report.inputAddress,
+        createdAt: report.createdAt,
+      };
+    }),
 
   /** Report history for the dashboard sidebar. */
   list: protectedProcedure.query(({ ctx }) =>
