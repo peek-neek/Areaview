@@ -6,14 +6,12 @@ import {
   RouteIcon,
   GlobeIcon,
   GraduationCapIcon,
-  InfoIcon,
   LayoutGridIcon,
   UsersIcon,
 } from "lucide-react";
 import { cn } from "cn";
 import { motion } from "motion/react";
 import { useRef, useState } from "react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
@@ -23,6 +21,7 @@ import {
   type SchoolsData,
 } from "@/lib/report-sections";
 import { MapsLink, Thumb } from "./amenities-tab";
+import { CatchmentCard } from "./catchment-card";
 import { InteractiveMap, type MapPin } from "./interactive-map";
 import { formatDistance, googleMapsUrl } from "./report-format";
 import { SharedFromNotice } from "./shared-from-notice";
@@ -215,10 +214,14 @@ export function SchoolsTab({
   reportId,
   schools,
   home,
+  city,
+  province,
 }: {
   reportId: string;
   schools: SchoolsData;
   home: { lat: number; lng: number };
+  city?: string | null;
+  province?: string | null;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -263,12 +266,13 @@ export function SchoolsTab({
     level,
     schools: shown.filter((s) => s.level === level),
   }));
+  // Each board once, for the catchment card's school finders.
   const boards = [
     ...new Map(
       everything
-        .filter((s) => s.boardWebsite)
-        .map((s) => [s.board, s.boardWebsite!]),
-    ),
+        .filter((s) => s.board)
+        .map((s) => [s.board, { name: s.board, website: s.boardWebsite ?? null }]),
+    ).values(),
   ];
   const average = schools.provincialAverage;
   const nearby = schools.coverage === "nearby";
@@ -341,6 +345,8 @@ export function SchoolsTab({
         })}
       </ToggleGroup>
 
+      <CatchmentCard home={home} boards={boards} city={city} province={province} />
+
       {!nearby && !canada && scoreRows.length >= 2 && (
         <SchoolScoresChart rows={scoreRows} average={ontarioAverage} />
       )}
@@ -363,31 +369,6 @@ export function SchoolsTab({
                 Numbers match the cards, nearest first. Click a pin for details.
               </p>
             </div>
-            <Alert className="border-foreground/15 bg-card">
-              <InfoIcon />
-              <AlertTitle>Nearest isn&apos;t always assigned</AlertTitle>
-              <AlertDescription className="text-foreground/65">
-                {nearby || canada
-                  ? "Confirm catchment with the local school district or board."
-                  : "Confirm catchment with each board\u2019s school locator."}
-                {boards.length > 0 && (
-                  <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-                    {boards.map(([board, url]) => (
-                      <a
-                        key={board}
-                        href={url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 font-medium text-foreground hover:text-primary"
-                      >
-                        {board}
-                        <ExternalLinkIcon aria-hidden className="size-3" />
-                      </a>
-                    ))}
-                  </span>
-                )}
-              </AlertDescription>
-            </Alert>
           </div>
         </div>
 

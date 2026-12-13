@@ -46,9 +46,11 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
   isPdfSectionId,
+  isSellerPdfSection,
   PDF_SECTIONS,
   type PdfSectionId,
 } from "@/lib/pdf-sections";
+import { useSellerTools } from "./seller-tools";
 import {
   SegmentedChoice,
   SegmentedTabsList,
@@ -163,7 +165,13 @@ export function DownloadPdfButton({
   const ticker = useRef<ReturnType<typeof setInterval>>(undefined);
   useEffect(() => () => clearInterval(ticker.current), []);
 
-  const included = PDF_SECTIONS.filter((s) => !excluded.has(s.id));
+  // Marketing, campaign and playbook are Pro: not offered without it.
+  const seller = useSellerTools() === true;
+  const offered = seller
+    ? PDF_SECTIONS
+    : PDF_SECTIONS.filter((s) => !isSellerPdfSection(s.id));
+  const tiles = SECTION_TILES.filter((t) => offered.some((s) => s.id === t.id));
+  const included = offered.filter((s) => !excluded.has(s.id));
 
   const openDialog = () => {
     // Read on open (not during render): storage only exists in the browser.
@@ -315,11 +323,11 @@ export function DownloadPdfButton({
               <ToggleTiles
                 label="Sections in the PDF"
                 density="compact"
-                items={SECTION_TILES}
+                items={tiles}
                 value={included.map((s) => s.id)}
                 onChange={(ids) => {
                   const on = new Set(ids);
-                  setExcluded(new Set(PDF_SECTIONS.filter((s) => !on.has(s.id)).map((s) => s.id)));
+                  setExcluded(new Set(offered.filter((s) => !on.has(s.id)).map((s) => s.id)));
                 }}
                 className="grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3"
               />
@@ -340,7 +348,7 @@ export function DownloadPdfButton({
 
               <div className="flex items-center gap-1 text-xs text-foreground/60">
                 <span className="mr-auto">
-                  {included.length} of {PDF_SECTIONS.length} sections
+                  {included.length} of {offered.length} sections
                 </span>
                 <Button
                   variant="ghost"
@@ -354,7 +362,7 @@ export function DownloadPdfButton({
                   variant="ghost"
                   size="xs"
                   onClick={() =>
-                    setExcluded(new Set(PDF_SECTIONS.map((s) => s.id)))
+                    setExcluded(new Set(offered.map((s) => s.id)))
                   }
                   disabled={included.length === 0}
                 >

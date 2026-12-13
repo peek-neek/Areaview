@@ -18,7 +18,9 @@ import {
   TrafficConeIcon,
   WavesIcon,
   BuildingIcon,
+  Building2Icon,
 } from "lucide-react";
+import { type CondoFeeCheck, condoFeeCheck, formatFeePerSqFt } from "@/lib/condo-fee";
 import { motion } from "motion/react";
 import { useTravelMode } from "@/components/globals/travel-mode";
 import { eqaoMean } from "@/lib/section-scores";
@@ -195,6 +197,26 @@ const takeCell = ({ report }: CompareProperty) => ({
   sub: report.touredAt ? `Toured ${formatTouredDay(report.touredAt)}` : "Not toured yet",
 });
 
+/** A side's condo fee check, or null without a fee. */
+const fee = (p: CompareProperty) =>
+  condoFeeCheck({
+    fee: p.data.listing?.condoFee,
+    squareFeet: p.data.listing?.squareFeet,
+    covers: p.data.listing?.condoFeeIncludes,
+  });
+
+function feeCell(c: CondoFeeCheck | null): CompareRow["a"] {
+  if (!c) return null;
+  const parts = [
+    c.perSqFt != null && c.band && `${formatFeePerSqFt(c.perSqFt)} · ${c.band.label.toLowerCase()}`,
+    c.included.length > 0 && `Covers ${c.included.join(", ").toLowerCase()}`,
+  ].filter(Boolean);
+  return {
+    value: `${formatPrice(c.fee)}/mo`,
+    sub: parts.length ? parts.join(" · ") : undefined,
+  };
+}
+
 function homeRows(a: CompareProperty, b: CompareProperty): CompareRow[] {
   const la = a.data.listing;
   const lb = b.data.listing;
@@ -261,6 +283,23 @@ function homeRows(a: CompareProperty, b: CompareProperty): CompareRow[] {
       b: perBed(b) ? { value: formatPrice(perBed(b)!) } : null,
       winner: winner(perBed(a), perBed(b), { higher: false }),
     },
+    // Condo fees, when either home has one: the fee, per sq ft and its band.
+    ...([fee(a), fee(b)].some(Boolean)
+      ? [
+          {
+            id: "condoFee",
+            label: "Condo fee",
+            icon: Building2Icon,
+            a: feeCell(fee(a)),
+            b: feeCell(fee(b)),
+            // Cheaper per sq ft when both have a size; else the lower fee.
+            winner:
+              fee(a)?.perSqFt != null && fee(b)?.perSqFt != null
+                ? winner(fee(a)!.perSqFt, fee(b)!.perSqFt, { higher: false })
+                : winner(fee(a)?.fee, fee(b)?.fee, { higher: false }),
+          },
+        ]
+      : []),
     // Their own take, once they've toured or rated either home.
     ...([a, b].some((p) => p.report.touredAt || p.report.rating != null)
       ? [

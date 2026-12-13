@@ -62,6 +62,7 @@ export function PaymentEstimate({
       city: report.property?.city ?? null,
       province: report.property?.province ?? null,
       propertyType: listing?.propertyType ?? null,
+      condoFee: listing?.condoFee,
     }),
     saved,
   );

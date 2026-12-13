@@ -1,3 +1,4 @@
+import { condoFeeCheck, formatFeePerSqFt } from "@/lib/condo-fee";
 import { formatPerSqFt, formatSqFt, pricePerSqFt } from "@/lib/finance/size";
 import { formatOpenHouse, upcomingOpenHouses } from "@/lib/open-house";
 import { Image, Link, Path, Svg, Text, View } from "@react-pdf/renderer";
@@ -97,10 +98,20 @@ export function MapFrame({
       {/* eslint-disable-next-line jsx-a11y/alt-text -- PDF image, no alt prop */}
       <Image
         src={map.image}
-        style={{ position: "absolute", top: 0, left: 0, width: "100%", height, objectFit: "cover" }}
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          width: "100%",
+          height,
+          objectFit: "cover",
+        }}
       />
       {map.pins.map((p, i) => (
-        <View key={i} style={[square(p.x, p.y, PIN), { backgroundColor: p.color }]}>
+        <View
+          key={i}
+          style={[square(p.x, p.y, PIN), { backgroundColor: p.color }]}
+        >
           <Icon icon={p.icon} size={7.5} color="#ffffff" strokeWidth={2.25} />
           {p.label && (
             <View
@@ -118,7 +129,14 @@ export function MapFrame({
                 justifyContent: "center",
               }}
             >
-              <Text style={{ fontSize: 5, fontWeight: 700, color: C.ink, lineHeight: 1 }}>
+              <Text
+                style={{
+                  fontSize: 5,
+                  fontWeight: 700,
+                  color: C.ink,
+                  lineHeight: 1,
+                }}
+              >
                 {p.label}
               </Text>
             </View>
@@ -129,11 +147,17 @@ export function MapFrame({
       <View
         style={[
           square(map.home.x, map.home.y, homeSize),
-          { backgroundColor: C.pin, borderWidth: homeSize > HOME_PIN ? 2 : 1.5 },
+          {
+            backgroundColor: C.pin,
+            borderWidth: homeSize > HOME_PIN ? 2 : 1.5,
+          },
         ]}
       >
         {/* Areaview's mark: red pin, white house (on the ink square). */}
-        <Svg viewBox="0 0 24 24" style={{ width: homeSize * 0.66, height: homeSize * 0.66 }}>
+        <Svg
+          viewBox="0 0 24 24"
+          style={{ width: homeSize * 0.66, height: homeSize * 0.66 }}
+        >
           {AREAVIEW.markPaths.map(({ d, tone }) => (
             <Path
               key={d}
@@ -151,13 +175,7 @@ export function MapFrame({
   );
 }
 
-export function MapImage({
-  map,
-  caption,
-}: {
-  map?: PdfMap;
-  caption: string;
-}) {
+export function MapImage({ map, caption }: { map?: PdfMap; caption: string }) {
   if (!map) return null;
   return (
     <View
@@ -185,6 +203,11 @@ export function MapImage({
 export function CoverPage({ d, images }: { d: PdfData; images: PdfImages }) {
   const l = d.listing;
   const p = d.property;
+  const fee = condoFeeCheck({
+    fee: l?.condoFee,
+    squareFeet: l?.squareFeet,
+    covers: l?.condoFeeIncludes,
+  });
   const details = [
     { label: "Address", value: d.street },
     {
@@ -205,7 +228,22 @@ export function CoverPage({ d, images }: { d: PdfData; images: PdfImages }) {
       }`,
     },
     l?.listPrice != null && { label: "List price", value: money(l.listPrice) },
-    ...upcomingOpenHouses(l?.openHouses).map((slot, i, all) => ({
+    fee && {
+      label: "Condo fee",
+      value: [
+        `${money(fee.fee)}/mo`,
+        fee.perSqFt != null && fee.band
+          ? `(${formatFeePerSqFt(fee.perSqFt)}, ${fee.band.label.toLowerCase()})`
+          : null,
+        fee.included.length > 0
+          ? `· covers ${fee.included.join(", ").toLowerCase()}`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" "),
+    },
+    // Open houses are selling content (Pro).
+    ...(d.seller ? upcomingOpenHouses(l?.openHouses) : []).map((slot, i, all) => ({
       label: all.length > 1 ? `Open house ${i + 1}` : "Open house",
       value: formatOpenHouse(slot),
     })),
@@ -215,7 +253,12 @@ export function CoverPage({ d, images }: { d: PdfData; images: PdfImages }) {
   const cover = images.maps.cover;
 
   return (
-    <ReportPage section="Property analysis" bookmark="Cover" address={d.address} brand={d.brand}>
+    <ReportPage
+      section="Property analysis"
+      bookmark="Cover"
+      address={d.address}
+      brand={d.brand}
+    >
       <View id="cover" style={[s.row, { alignItems: "center", gap: 6 }]}>
         <View style={{ width: 18, height: 3, backgroundColor: C.accent }} />
         <Text style={s.eyebrow}>Property analysis</Text>
@@ -320,31 +363,76 @@ export function ContentsPage({
                 borderBottomColor: C.line,
               }}
             >
-              <Text style={{ width: 16, fontSize: 9, fontWeight: 700, color: C.accent, paddingTop: 2.5 }}>
+              <Text
+                style={{
+                  width: 16,
+                  fontSize: 9,
+                  fontWeight: 700,
+                  color: C.accent,
+                  paddingTop: 2.5,
+                }}
+              >
                 {String(i + 1).padStart(2, "0")}
               </Text>
               <IconChip icon={e.icon} color={C.ink} size={16} />
               <View style={{ flex: 1 }}>
                 <Link src={`#${e.id}`} style={{ textDecoration: "none" }}>
-                  <View style={[s.row, { alignItems: "center", minHeight: 16 }]}>
-                    <Text style={{ flex: 1, fontSize: 10, fontWeight: 600, color: C.ink, lineHeight: 1.2 }}>{e.title}</Text>
-                    <Text style={{ fontSize: 9, fontWeight: 600, color: C.ink }}>
+                  <View
+                    style={[s.row, { alignItems: "center", minHeight: 16 }]}
+                  >
+                    <Text
+                      style={{
+                        flex: 1,
+                        fontSize: 10,
+                        fontWeight: 600,
+                        color: C.ink,
+                        lineHeight: 1.2,
+                      }}
+                    >
+                      {e.title}
+                    </Text>
+                    <Text
+                      style={{ fontSize: 9, fontWeight: 600, color: C.ink }}
+                    >
                       {pages[e.id] ? String(pages[e.id]) : "—"}
                     </Text>
                   </View>
                 </Link>
                 {list.length > 0 ? (
-                  <View style={[s.row, { flexWrap: "wrap", columnGap: 12, rowGap: 2, marginTop: 1 }]}>
+                  <View
+                    style={[
+                      s.row,
+                      {
+                        flexWrap: "wrap",
+                        columnGap: 12,
+                        rowGap: 2,
+                        marginTop: 1,
+                      },
+                    ]}
+                  >
                     {list.map((x) => (
-                      <Link key={x.id} src={`#${x.id}`} style={{ textDecoration: "none" }}>
-                        <Text style={{ fontSize: 7.3, color: C.body, lineHeight: 1.3 }}>
-                          {x.title} <Text style={{ color: C.faint }}>{x.page}</Text>
+                      <Link
+                        key={x.id}
+                        src={`#${x.id}`}
+                        style={{ textDecoration: "none" }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 7.3,
+                            color: C.body,
+                            lineHeight: 1.3,
+                          }}
+                        >
+                          {x.title}{" "}
+                          <Text style={{ color: C.faint }}>{x.page}</Text>
                         </Text>
                       </Link>
                     ))}
                   </View>
                 ) : (
-                  <Text style={[s.small, { marginTop: 1 }]}>{e.description}</Text>
+                  <Text style={[s.small, { marginTop: 1 }]}>
+                    {e.description}
+                  </Text>
                 )}
               </View>
             </View>
@@ -363,7 +451,11 @@ export function StoryPage({ d, n }: { d: PdfData; n: number }) {
   const i = d.insights;
   if (!i) return null;
   return (
-    <ReportPage section="Neighbourhood story" address={d.address} brand={d.brand}>
+    <ReportPage
+      section="Neighbourhood story"
+      address={d.address}
+      brand={d.brand}
+    >
       <SectionHead
         record={d.recordPage}
         id="story"
@@ -377,38 +469,52 @@ export function StoryPage({ d, n }: { d: PdfData; n: number }) {
         </Text>
       </Card>
 
-
-      <H2 nav={{ section: "story", record: d.recordSub }}>A day in the neighbourhood</H2>
+      <H2 nav={{ section: "story", record: d.recordSub }}>
+        A day in the neighbourhood
+      </H2>
       <Para>{i.dayInTheLife}</Para>
 
-      <H2 nav={{ section: "story", record: d.recordSub }} icon={CheckIcon} color={C.good}>
-        Selling points
-      </H2>
-      <Grid columns={2}>
-        {i.highlights.map((h, k) => (
-          <Card key={k} style={{ minHeight: 70 }}>
-            <View style={[s.row, { gap: 6, alignItems: "flex-start" }]}>
-              <Text
-                style={{
-                  fontSize: 8,
-                  fontWeight: 700,
-                  color: C.white,
-                  backgroundColor: C.good,
-                  paddingHorizontal: 4,
-                  paddingVertical: 1.5,
-                }}
-              >
-                {k + 1}
-              </Text>
-              <Text style={[s.h3, { flex: 1 }]}>{h.title}</Text>
-            </View>
-            <Text style={[s.p, { fontSize: 8.2 }]}>{h.detail}</Text>
-          </Card>
-        ))}
-      </Grid>
+      {/* Selling is Pro: without it, the facts to look into, no scripts. */}
+      {d.seller && (
+        <>
+          <H2
+            nav={{ section: "story", record: d.recordSub }}
+            icon={CheckIcon}
+            color={C.good}
+          >
+            Selling points
+          </H2>
+          <Grid columns={2}>
+            {i.highlights.map((h, k) => (
+              <Card key={k} style={{ minHeight: 70 }}>
+                <View style={[s.row, { gap: 6, alignItems: "flex-start" }]}>
+                  <Text
+                    style={{
+                      fontSize: 8,
+                      fontWeight: 700,
+                      color: C.white,
+                      backgroundColor: C.good,
+                      paddingHorizontal: 4,
+                      paddingVertical: 1.5,
+                    }}
+                  >
+                    {k + 1}
+                  </Text>
+                  <Text style={[s.h3, { flex: 1 }]}>{h.title}</Text>
+                </View>
+                <Text style={[s.p, { fontSize: 8.2 }]}>{h.detail}</Text>
+              </Card>
+            ))}
+          </Grid>
+        </>
+      )}
 
-      <H2 nav={{ section: "story", record: d.recordSub }} icon={AlertTriangleIcon} color={C.warn}>
-        What buyers may ask about
+      <H2
+        nav={{ section: "story", record: d.recordSub }}
+        icon={AlertTriangleIcon}
+        color={C.warn}
+      >
+        {d.seller ? "What buyers may ask about" : "Worth looking into"}
       </H2>
       <View style={{ gap: 7 }}>
         {i.watchOuts.map((w, k) => (
@@ -416,20 +522,22 @@ export function StoryPage({ d, n }: { d: PdfData; n: number }) {
             <Card accent={C.warn}>
               <Text style={s.h3}>{w.title}</Text>
               <Text style={s.p}>{w.detail}</Text>
-              <View
-                style={{
-                  marginTop: 5,
-                  backgroundColor: tint(C.good, 0.07),
-                  padding: 6,
-                }}
-              >
-                <Text style={[s.p, { fontSize: 8.2 }]}>
-                  <Text style={[s.strong, { color: C.good }]}>
-                    How to address it:{" "}
+              {d.seller && (
+                <View
+                  style={{
+                    marginTop: 5,
+                    backgroundColor: tint(C.good, 0.07),
+                    padding: 6,
+                  }}
+                >
+                  <Text style={[s.p, { fontSize: 8.2 }]}>
+                    <Text style={[s.strong, { color: C.good }]}>
+                      How to address it:{" "}
+                    </Text>
+                    {w.reframe}
                   </Text>
-                  {w.reframe}
-                </Text>
-              </View>
+                </View>
+              )}
             </Card>
           </View>
         ))}

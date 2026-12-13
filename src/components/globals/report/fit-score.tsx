@@ -16,6 +16,11 @@ import {
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useFitPriorities } from "@/hooks/use-fit-priorities";
 import { useTravelMode } from "@/components/globals/travel-mode";
 import {
@@ -78,29 +83,38 @@ export function FitFact({
 
   return (
     <li className="flex shrink-0 items-center">
-      <Button
-        variant="ghost"
-        size="xs"
-        onClick={() => setOpen(true)}
-        className="-mx-1 h-auto gap-1.5 px-1 py-0 text-sm font-normal text-foreground/60 tabular-nums underline decoration-foreground/25 decoration-dotted underline-offset-4 hover:text-foreground max-sm:mx-0 max-sm:h-7 max-sm:border max-sm:border-border max-sm:bg-card max-sm:px-2 max-sm:text-[13px] max-sm:no-underline"
-        aria-label={`${fit.percent}% fit for your priorities (${fit.label}). Show the breakdown`}
-      >
-        <TargetIcon
-          aria-hidden
-          data-icon="inline-start"
-          className="size-3.5 text-foreground"
-        />
-        <span className="font-medium" style={{ color: fit.color }}>
-          {fit.percent}%
-        </span>
-        fit
-        {fit.missed.length > 0 && (
-          <CircleAlertIcon
+      {/* Just the percentage on the line; the tooltip says what it is. */}
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => setOpen(true)}
+              className="-mx-1 h-auto gap-1.5 px-1 py-0 text-sm font-normal text-foreground/60 tabular-nums underline decoration-foreground/25 decoration-dotted underline-offset-4 hover:text-foreground max-sm:mx-0 max-sm:h-7 max-sm:border max-sm:border-border max-sm:bg-card max-sm:px-2 max-sm:text-[13px] max-sm:no-underline"
+              aria-label={`${fit.percent}% fit for your priorities (${fit.label}). Show the breakdown`}
+            />
+          }
+        >
+          <TargetIcon
             aria-hidden
-            className="size-3.5 text-amber-600 dark:text-amber-400"
+            data-icon="inline-start"
+            className="size-3.5 text-foreground"
           />
-        )}
-      </Button>
+          <span className="font-medium" style={{ color: fit.color }}>
+            {fit.percent}%
+          </span>
+          {fit.missed.length > 0 && (
+            <CircleAlertIcon
+              aria-hidden
+              className="size-3.5 text-amber-600 dark:text-amber-400"
+            />
+          )}
+        </TooltipTrigger>
+        <TooltipContent>
+          Your fit: {fit.label} · click for the breakdown
+        </TooltipContent>
+      </Tooltip>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-2xl">

@@ -14,8 +14,9 @@ import {
 import { cn } from "cn";
 import { isGroup, mainNav, type NavGroup, type NavLink } from "./nav";
 
+// Small laptops drop the item icons so every link and the buttons fit.
 const TRIGGER =
-  "h-9 gap-1.5 rounded-none bg-transparent px-3 font-normal text-foreground/75 hover:bg-foreground/[0.04] hover:text-foreground data-popup-open:bg-foreground/[0.04] data-popup-open:text-foreground [&>svg:first-child]:size-4 [&>svg:first-child]:text-foreground/45";
+  "h-9 gap-1.5 rounded-none bg-transparent px-3 font-normal text-foreground/75 hover:bg-foreground/[0.04] hover:text-foreground data-popup-open:bg-foreground/[0.04] data-popup-open:text-foreground [&>svg:first-child]:size-4 [&>svg:first-child]:text-foreground/45 max-xl:px-2.5 max-xl:[&>svg:first-child]:hidden";
 
 function MenuLink({ link }: { link: NavLink }) {
   const Icon = link.icon;

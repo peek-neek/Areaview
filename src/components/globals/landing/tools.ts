@@ -401,6 +401,47 @@ export const TOOLS: Tool[] = [
     ],
   },
   {
+    slug: "condo-fee-calculator",
+    calculator: "condoFee",
+    name: "Condo fee check",
+    metaTitle: "Condo Fee Calculator: Fee per Square Foot (Canada)",
+    metaDescription:
+      "Is a condo fee high? Work out the monthly fee per square foot, see where it sits against the usual Canadian range, and what it covers and what you'd pay on top. Free, no sign-up.",
+    h1: "Condo fee calculator",
+    intro:
+      "Enter the monthly condo fee and the unit's size to see the fee per square foot, whether it's low, typical or high for a Canadian condo, and what you'd still pay on top once you know what it covers.",
+    covers: [
+      "Condo fee per square foot, each month and each year",
+      "Low, typical, high or very high against the usual range",
+      "What the fee covers: heat, hydro, water, parking and more",
+      "What you'd pay on top of the fee",
+      "The document to ask for in your province before you firm up",
+    ],
+    audience: "everyone",
+    group: "buying",
+    // An example unit so the check shows on arrival; visitors replace it.
+    preset: { afford: { condoFees: 650 }, size: { squareFeet: 750 } },
+    faqs: [
+      {
+        q: "How do you calculate condo fees per square foot?",
+        a: "Divide the monthly fee by the unit's size in square feet. A $650 fee on a 750 square foot unit is about $0.87 per square foot a month.",
+      },
+      {
+        q: "What is a normal condo fee per square foot in Canada?",
+        a: "As a rule of thumb, about $0.50 to $0.85 per square foot a month. Newer buildings with few amenities sit lower; older buildings, full amenities and fees that include heat and hydro sit higher. Compare buildings of a similar age and with the same things included.",
+      },
+      {
+        q: "What do condo fees usually cover?",
+        a: "Common areas, building insurance, upkeep and the reserve fund for big repairs, and often water and heat. Some include hydro, parking, a locker or internet. Anything not included, you pay on top.",
+      },
+      {
+        q: "Are low condo fees a good sign?",
+        a: "Not always. Fees kept too low can leave the reserve fund short, which can mean a special assessment later. Before you firm up, read the status certificate in Ontario (the Form B in BC, the estoppel certificate in most other provinces) for the reserve fund and any planned increases.",
+      },
+      { q: "Is this financial advice?", a: ESTIMATE },
+    ],
+  },
+  {
     slug: "cmhc-mortgage-insurance-calculator",
     calculator: "payment",
     name: "CMHC insurance",

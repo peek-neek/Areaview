@@ -22,6 +22,7 @@ import {
 import { videoStats } from "@/lib/video-stats";
 import { AMENITY_ICONS } from "./amenity-icons";
 import { DashCard, IconTile } from "./dash-card";
+import { ParagraphSkeleton } from "./report-skeletons";
 import { SECTION_ACCENT } from "./section-theme";
 import type { ReportSectionsData } from "./overview-tab";
 import { allSchools } from "./report-insights";
@@ -213,13 +214,28 @@ export function FastFactsCard({
 /** The report's neighbourhood write-up: the gist, the rest on request. */
 export function NeighbourhoodTourCard({
   insights,
+  loading = false,
   className,
 }: {
   insights: InsightsData | null;
+  /** Still being written: a placeholder in its place. */
+  loading?: boolean;
   className?: string;
 }) {
   const [more, setMore] = useState(false);
-  if (!insights) return null;
+  if (!insights) {
+    if (!loading) return null;
+    return (
+      <DashCard
+        title="A day in the neighbourhood"
+        icon={FootprintsIcon}
+        accent={SECTION_ACCENT.neighbourhood}
+        className={className}
+      >
+        <ParagraphSkeleton lines={4} />
+      </DashCard>
+    );
+  }
   return (
     <DashCard
       title="A day in the neighbourhood"

@@ -1,8 +1,9 @@
 import { auth } from "@clerk/nextjs/server";
-import { parsePdfSections } from "@/lib/pdf-sections";
+import { parsePdfSections, withoutSellerSections } from "@/lib/pdf-sections";
 import { parseTravelMode } from "@/lib/travel";
 import { pdfBrand } from "@/server/pdf/brand";
 import { pdfFileName, renderReportPdf } from "@/server/pdf/render";
+import { hasSellerTools } from "@/server/entitlements";
 import { reportStore } from "@/server/report-store";
 
 // Fetching photos and maps, then laying out every page, takes a few seconds.
@@ -23,7 +24,11 @@ export async function GET(
   const query = new URL(request.url).searchParams;
   const mode = parseTravelMode(query.get("mode"));
   // ?sections=a,b,c: only those (the download dialog); absent: everything.
-  const sections = parsePdfSections(query.get("sections"));
+  const chosen = parsePdfSections(query.get("sections"));
+  // Marketing, campaign and playbook are Pro: left out without it (copy
+  // written while on Pro stays saved, but isn't printed).
+  const seller = await hasSellerTools(userId);
+  const sections = seller ? chosen : withoutSellerSections(chosen);
   // ?theme=dark: dark pages and maps (the agent's app is in dark mode).
   const theme = query.get("theme") === "dark" ? "dark" : "light";
   if (sections?.size === 0) {
@@ -36,6 +41,7 @@ export async function GET(
       sections,
       await pdfBrand(userId),
       theme,
+      seller,
     );
     const street = (
       report.property?.formattedAddress ?? report.inputAddress

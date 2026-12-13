@@ -152,7 +152,7 @@ export function FreeTools() {
             >
               <IconTile icon={CalculatorIcon} accent={SECTION_ACCENT.calculators} size="lg" solid />
               <span className="mt-5 font-semibold tracking-tight">
-                15 calculators in every analysis
+                16 calculators in every analysis
               </span>
               <span className="mt-1.5 text-sm leading-relaxed text-white/80 text-pretty">
                 Inside an analysis they start from the home&apos;s list price,

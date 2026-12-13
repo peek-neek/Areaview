@@ -260,6 +260,8 @@ export type ScenarioContext = {
   rent?: number | null;
   /** The home's living area from its details, when given. */
   squareFeet?: number | null;
+  /** The condo fee from its details, when given (else a typical one for condos). */
+  condoFee?: number | null;
 };
 
 /** The starting inputs for a report (before any saved changes). */
@@ -270,6 +272,7 @@ export function defaultInputs({
   propertyType,
   rent: areaRent,
   squareFeet,
+  condoFee,
 }: ScenarioContext): CalculatorInputs {
   const price = listPrice ?? EXAMPLE_PRICE;
   // CMHC's rent for the area when we have it; else ~0.45% of the price a month.
@@ -289,7 +292,8 @@ export function defaultInputs({
   const maintenanceRate = condo
     ? TYPICAL.maintenanceCondo
     : TYPICAL.maintenanceHouse;
-  const condoFees = condo ? DEFAULTS.condoFees : 0;
+  // The home's own fee when entered; else a typical one for a condo.
+  const condoFees = condoFee ?? (condo ? DEFAULTS.condoFees : 0);
 
   return {
     purchase: {

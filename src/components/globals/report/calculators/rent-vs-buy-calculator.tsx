@@ -25,6 +25,7 @@ import {
   money,
   useCalcFit,
 } from "./calc-ui";
+import { RateHint } from "./rate-hint";
 import type { PurchaseState, RentVsBuyState } from "./calculators-tab";
 
 const chartConfig = {
@@ -98,6 +99,7 @@ export function RentVsBuyCalculator({
               label="Mortgage rate"
               value={purchase.rate}
               onChange={(v) => setPurchase({ rate: v })}
+              hint={<RateHint termYears={purchase.termYears} rateType={purchase.rateType} />}
             />
             <MoneyField
               label="Rent instead (per month)"

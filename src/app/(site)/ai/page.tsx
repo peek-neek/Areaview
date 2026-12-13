@@ -33,6 +33,9 @@ const TOOLS = [
   ["mortgage_affordability", "The most a household qualifies for under the stress test and the GDS / TDS limits."],
   ["income_needed_to_buy", "The household income a buyer needs at a price: how wide the buyer pool is."],
   ["rental_property_cash_flow", "Monthly cash flow, cap rate and cash-on-cash return for a rental."],
+  ["new_home_prices", "New-home prices and housing starts for 36 Canadian cities, from Statistics Canada and CMHC."],
+  ["mortgage_rates_today", "The Bank of Canada rate, prime and the banks' posted fixed rates, as of today."],
+  ["school_catchment", "The assigned schools for a home where the board publishes boundaries, and each board's school finder."],
   ["start_property_report", "A link that starts a full Areaview analysis for a Canadian address."],
 ] as const;
 

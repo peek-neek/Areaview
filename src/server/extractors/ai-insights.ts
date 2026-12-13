@@ -1,4 +1,5 @@
 // Runs inside the Trigger.dev "ai-insights" task.
+import { CONDO_FEE_COVERS } from "../../lib/condo-fee";
 import { z } from "zod";
 import { formatOpenHouse, upcomingOpenHouses } from "@/lib/open-house";
 import {
@@ -97,6 +98,17 @@ function buildFactSheet(
         ? `$${listing.listPrice.toLocaleString("en-CA")}`
         : null,
       agentNotes: listing?.features,
+      // Undefined (left out of the JSON) without a fee, so other homes'
+      // fact sheets, and the copy cached for them, don't change.
+      condoFee: listing?.condoFee
+        ? `$${listing.condoFee.toLocaleString("en-CA")} a month${
+            listing.condoFeeIncludes?.length
+              ? `, includes ${listing.condoFeeIncludes
+                  .map((id) => CONDO_FEE_COVERS.find((c) => c.id === id)!.label.toLowerCase())
+                  .join(", ")}`
+              : ""
+          }`
+        : undefined,
     },
   };
 

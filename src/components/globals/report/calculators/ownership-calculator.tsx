@@ -15,6 +15,7 @@ import {
   StatGrid,
   money,
 } from "./calc-ui";
+import { RateHint } from "./rate-hint";
 import type {
   AffordState,
   OwnershipState,
@@ -90,6 +91,7 @@ export function OwnershipCalculator({
               label="Interest rate"
               value={purchase.rate}
               onChange={(v) => setPurchase({ rate: v })}
+              hint={<RateHint termYears={purchase.termYears} rateType={purchase.rateType} />}
             />
             <SelectField
               label="Amortization"

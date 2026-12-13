@@ -80,6 +80,7 @@ export function RentCard({
               city,
               province,
               propertyType,
+              condoFee: listing?.condoFee,
               rent: match.rent,
             }),
             saved,

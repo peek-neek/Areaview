@@ -1,5 +1,8 @@
 "use client";
 
+import { useBillingStatus } from "@/components/globals/dashboard/plans-dialog";
+import { isSellerTab } from "@/lib/plan-limits";
+
 // Loading placeholders that match the real report components' sizes, so
 // nothing jumps when data arrives. Card chrome (titles, icons) renders for
 // real; only the contents shimmer.
@@ -316,6 +319,9 @@ function Busy({
  * the sizes OverviewTab draws them (owner view).
  */
 export function OverviewSkeleton({ readOnly = false }: { readOnly?: boolean }) {
+  // Without Pro: the buyer cards, and no leads (as the loaded Overview).
+  const seller = useBillingStatus().data?.sellerTools === true;
+  const buyerCards = readOnly || !seller;
   return (
     <div className="space-y-4">
       <TileGridSkeleton count={6} className="md:grid-cols-3 xl:grid-cols-6" visual="h-1.5" />
@@ -331,7 +337,7 @@ export function OverviewSkeleton({ readOnly = false }: { readOnly?: boolean }) {
             <Skeleton className="h-3 w-2/3 max-w-md" />
           </div>
         </CardShell>
-        {readOnly ? (
+        {buyerCards ? (
           <>
             <CardShell
               title="Fast facts"
@@ -393,7 +399,7 @@ export function OverviewSkeleton({ readOnly = false }: { readOnly?: boolean }) {
             <ListSkeleton rows={4} trailing />
           </CardShell>
         ))}
-        {!readOnly && (
+        {!readOnly && seller && (
           <CardShell title="Leads" icon={InboxIcon} className="lg:col-span-12">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {[0, 1, 2].map((i) => (
@@ -767,6 +773,11 @@ export function ReportPageSkeleton({
   /** A shared link: no actions or editing, buyer-facing overview cards. */
   readOnly?: boolean;
 }) {
+  // Without Pro: no Share button or Pro tabs (as the loaded page).
+  const seller = useBillingStatus().data?.sellerTools === true;
+  const tabs = readOnly
+    ? SHARED_TABS
+    : AGENT_TABS.filter((t) => seller || !isSellerTab(t.id));
   return (
     <div
       className="mx-auto w-full max-w-[90rem] space-y-4"
@@ -796,7 +807,7 @@ export function ReportPageSkeleton({
             {/* Share, then PDF (icon-only squares on phones). */}
             {!readOnly && (
               <div className="flex shrink-0 items-center gap-2">
-                <Skeleton className="size-10 sm:w-[5.5rem]" />
+                {seller && <Skeleton className="size-10 sm:w-[5.5rem]" />}
                 <Skeleton className="size-10 sm:w-32" />
               </div>
             )}
@@ -819,7 +830,7 @@ export function ReportPageSkeleton({
       {/* Tab bar. */}
       <div className="-mx-4 border-b bg-muted/50 px-4 pt-1 sm:-mx-8 sm:px-8">
         <div className="flex gap-1 overflow-hidden">
-          {(readOnly ? SHARED_TABS : AGENT_TABS).map((t) => (
+          {tabs.map((t) => (
             <span
               key={t.id}
               className="flex h-12 flex-none items-center gap-2 px-3 text-sm font-medium text-foreground/35"

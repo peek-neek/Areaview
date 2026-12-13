@@ -7,7 +7,6 @@ import {
   CalendarIcon,
   GitCompareArrowsIcon,
   LoaderCircleIcon,
-  LockIcon,
   TimerIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -76,10 +75,7 @@ import {
 } from "@/components/globals/report/report-format";
 import { getJob, isJobActive } from "@/components/globals/report/report-hooks";
 import { trackComparisonBuild } from "@/components/globals/report/build-toasts";
-import {
-  ProFeaturePanel,
-  useSellerTabLocked,
-} from "@/components/globals/report/pro-feature-panel";
+import { useSellerTabHidden } from "@/components/globals/report/seller-tools";
 import {
   parseTab,
   COMPARE_TABS,
@@ -409,16 +405,18 @@ function CompareDashboard({
 }) {
   const searchParams = useSearchParams();
   const requested = parseTab(searchParams.get("tab"));
+  // Basic and Starter: Marketing, Playbook and Video are Pro, and hidden.
+  const sellerTabHidden = useSellerTabHidden();
+  const tabs = COMPARE_TABS.filter((t) => !sellerTabHidden(t.id));
   // Leads belong to a single report: not a comparison tab.
-  const tab = requested === "leads" ? "overview" : requested;
+  const tab = tabs.some((t) => t.id === requested) ? requested : "overview";
   const tabsTopRef = useRef<HTMLDivElement>(null);
   const tabsListRef = useRef<HTMLDivElement>(null);
   const scrollOnSwitch = useTabSwitchScroll(tabsTopRef, tab, STICKY_OFFSET);
   const props = { a, b };
-  // Basic and Starter: Marketing, Playbook and Video are Pro.
-  const sellerTabLocked = useSellerTabLocked();
 
   const goTo = (next: TabId) => {
+    if (!tabs.some((t) => t.id === next)) return;
     const url = new URL(window.location.href);
     if (next === "overview") url.searchParams.delete("tab");
     else url.searchParams.set("tab", next);
@@ -450,9 +448,8 @@ function CompareDashboard({
           <div className="sticky top-14 z-[15] -mx-4 bg-background sm:-mx-8">
             <div className="relative border-b bg-muted/50 px-4 pt-1 sm:px-8">
               <TabsList ref={tabsListRef} className="relative h-auto w-full scroll-fade-x no-scrollbar justify-start gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain bg-transparent p-0 group-data-horizontal/tabs:h-auto">
-                {COMPARE_TABS.map((t) => {
-                  const proOnly = sellerTabLocked(t.id);
-                  const state = proOnly ? null : tabState(t.kinds);
+                {tabs.map((t) => {
+                  const state = tabState(t.kinds);
                   return (
                     <TabsTrigger
                       key={t.id}
@@ -462,12 +459,6 @@ function CompareDashboard({
                       <t.icon aria-hidden />
                       <span className="hidden sm:inline">{t.label}</span>
                       <span className="sr-only sm:hidden">{t.label}</span>
-                      {proOnly && (
-                        <LockIcon
-                          aria-label="Pro"
-                          className="-ml-0.5 size-3 text-foreground/45"
-                        />
-                      )}
                       {state === "active" && (
                         <LoaderCircleIcon
                           aria-label="Preparing"
@@ -493,11 +484,8 @@ function CompareDashboard({
             </div>
           </div>
 
-          {COMPARE_TABS.map((t) => (
+          {tabs.map((t) => (
             <TabsContent key={t.id} value={t.id}>
-              {sellerTabLocked(t.id) ? (
-                <ProFeaturePanel tab={t.id} />
-              ) : (
               <div>
                 {t.id === "overview" && (
                   <CompareOverview a={a} b={b} onNavigate={goTo} />
@@ -524,7 +512,6 @@ function CompareDashboard({
                   <CompareCopy a={a} b={b} kind="playbook" />
                 )}
               </div>
-              )}
             </TabsContent>
           ))}
         </Tabs>

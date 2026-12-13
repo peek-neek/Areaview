@@ -17,6 +17,7 @@ import {
   StatGrid,
   money,
 } from "./calc-ui";
+import { RateHint } from "./rate-hint";
 import type { AffordState, PurchaseState } from "./calculators-tab";
 
 const LIMIT_TEXT = {
@@ -79,6 +80,7 @@ export function AffordabilityCalculator({
               label="Interest rate"
               value={purchase.rate}
               onChange={(v) => setPurchase({ rate: v })}
+              hint={<RateHint termYears={purchase.termYears} rateType={purchase.rateType} />}
             />
             <SelectField
               label="Amortization"

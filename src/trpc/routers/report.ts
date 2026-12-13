@@ -396,6 +396,14 @@ export const reportRouter = createTRPCRouter({
       return { ok: true };
     }),
 
+  /** Removes it from "Recently opened" (opening it again brings it back). */
+  forgetOpened: protectedProcedure
+    .input(z.object({ id: z.string().uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      await reportStore.forgetOpenedForUser(input.id, ctx.userId);
+      return { ok: true };
+    }),
+
   /** Pins a report to the top of the sidebar (Pinned), or unpins it. */
   pin: protectedProcedure
     .input(z.object({ id: z.string().uuid(), pinned: z.boolean() }))

@@ -25,6 +25,22 @@ export const PDF_SECTIONS = [
 
 export type PdfSectionId = (typeof PDF_SECTIONS)[number]["id"];
 
+/** The seller's pages (Pro): never in a PDF without it. */
+const SELLER_PDF_SECTIONS = new Set<PdfSectionId>(["marketing", "campaign", "playbook"]);
+
+export const isSellerPdfSection = (id: PdfSectionId) => SELLER_PDF_SECTIONS.has(id);
+
+/** Every section, or the chosen ones (null: every section), less the seller's. */
+export function withoutSellerSections(
+  sections: ReadonlySet<PdfSectionId> | null,
+): Set<PdfSectionId> {
+  return new Set(
+    PDF_SECTIONS.map((s) => s.id).filter(
+      (id) => !isSellerPdfSection(id) && (!sections || sections.has(id)),
+    ),
+  );
+}
+
 const IDS = new Set<string>(PDF_SECTIONS.map((s) => s.id));
 
 export const isPdfSectionId = (id: string): id is PdfSectionId => IDS.has(id);

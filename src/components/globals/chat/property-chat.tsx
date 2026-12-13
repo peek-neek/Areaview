@@ -12,6 +12,7 @@ import {
   ArrowUpIcon,
   FileTextIcon,
   GlobeIcon,
+  LandmarkIcon,
   LoaderCircleIcon,
   MapPinIcon,
   PenLineIcon,
@@ -57,6 +58,8 @@ import { useHydrated, useTravelMode } from "@/components/globals/travel-mode";
 import { isChatRefusal } from "@/lib/billing";
 import type { comparisonChat } from "@/trigger/comparison-chat";
 import type { propertyChat } from "@/trigger/property-chat";
+import { useBillingStatus } from "@/components/globals/dashboard/plans-dialog";
+import { formatRateDate } from "@/lib/boc-rates";
 import { useTRPC } from "@/trpc/client";
 import {
   mintPropertyChatToken,
@@ -110,6 +113,13 @@ function ToolTrace({ part }: { part: ToolPart }) {
       : output.minutes != null
         ? `${output.minutes} min by ${mode} to ${to} (${output.km} km)`
         : `Couldn't route to ${to}`;
+  } else if (name === "current_rates") {
+    icon = <LandmarkIcon />;
+    title = running
+      ? "Checking today's Bank of Canada rates"
+      : output.asOf
+        ? `Bank of Canada rates as of ${formatRateDate(String(output.asOf))}`
+        : "Couldn't reach the Bank of Canada";
   } else if (name === "web_search") {
     icon = <GlobeIcon />;
     const action = output.action as { query?: string } | undefined;
@@ -301,6 +311,22 @@ const SUGGESTIONS: ChatSuggestion[] = [
   },
 ];
 
+/** The same three kinds, for buying (Basic and Starter: no selling copy). */
+const BUYER_SUGGESTIONS: ChatSuggestion[] = [
+  {
+    icon: FileTextIcon,
+    question: "What should a buyer watch out for with this home?",
+  },
+  {
+    icon: GlobeIcon,
+    question: "Is there a Costco or big-box store nearby?",
+  },
+  {
+    icon: PenLineIcon,
+    question: "Write a short summary of this home's pros and cons for my buyer.",
+  },
+];
+
 /** What the empty conversation says: a heading, a line, three questions. */
 export type ChatIntro = {
   title: string;
@@ -353,6 +379,8 @@ export function PropertyChat({ reportId }: { reportId: string }) {
     trpc.report.chatThread.queryOptions({ id: reportId }),
   );
   const [starting, setStarting] = useState(false);
+  // Pro: selling prompts; Basic and Starter: buying ones.
+  const seller = useBillingStatus().data?.sellerTools === true;
 
   // "New chat": a fresh thread (new chat id, new durable session).
   const startNewChat = async () => {
@@ -406,7 +434,7 @@ export function PropertyChat({ reportId }: { reportId: string }) {
         title: `Ask anything about ${street}`,
         description:
           "Answers draw on this whole analysis, Google Maps and the web, with the sources named. Times follow your walk / car setting.",
-        suggestions: SUGGESTIONS,
+        suggestions: seller ? SUGGESTIONS : BUYER_SUGGESTIONS,
       }}
       placeholder={`Ask anything about ${street}…`}
       hint="Uses the analysis, Google Maps and the web · check before sharing"

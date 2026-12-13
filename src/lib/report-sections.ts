@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MAX_OPEN_HOUSES, openHouseSchema } from "./open-house";
+import { CONDO_FEE_COVER_IDS } from "./condo-fee";
 
 // Shared (server + client): section keys, amenity categories and the zod
 // schemas that validate each section's JSON in the ReportSection table.
@@ -1239,6 +1240,10 @@ export const listingInputSchema = z.object({
     .array(openHouseSchema)
     .max(MAX_OPEN_HOUSES, `Up to ${MAX_OPEN_HOUSES} open houses`)
     .optional(),
+  /** Monthly condo fee, in dollars. */
+  condoFee: optionalNumber(20_000).optional(),
+  /** What the condo fee includes. */
+  condoFeeIncludes: z.array(z.enum(CONDO_FEE_COVER_IDS)).max(20).optional(),
 });
 export type ListingInput = z.input<typeof listingInputSchema>;
 
@@ -1252,6 +1257,10 @@ export const listingSchema = z.object({
   features: z.string().nullable(),
   /** Open houses, in the home's local time (missing on older reports). */
   openHouses: z.array(openHouseSchema).nullish(),
+  /** Monthly condo fee, in dollars (missing on older reports). */
+  condoFee: z.number().nullish(),
+  /** What the condo fee includes (missing on older reports). */
+  condoFeeIncludes: z.array(z.enum(CONDO_FEE_COVER_IDS)).nullish(),
 });
 export type ListingData = z.infer<typeof listingSchema>;
 

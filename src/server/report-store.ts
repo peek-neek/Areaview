@@ -265,6 +265,11 @@ export const reportStore = {
     await db.report.updateMany({ where: { id, userId }, data: { lastOpenedAt: new Date() } });
   },
 
+  /** Takes it off "Recently opened" until it's opened again. */
+  async forgetOpenedForUser(id: string, userId: string) {
+    await db.report.updateMany({ where: { id, userId }, data: { lastOpenedAt: null } });
+  },
+
   /** Deletes a report (jobs and sections cascade). Returns false if not found. */
   async deleteForUser(id: string, userId: string) {
     const { count } = await db.report.deleteMany({ where: { id, userId } });

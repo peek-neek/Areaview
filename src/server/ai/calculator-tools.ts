@@ -4,6 +4,7 @@
 // Calculators tab and the PDF.
 
 import { tool } from "ai";
+import { z } from "zod";
 import {
   affordabilitySchema,
   closingCostsSchema,
@@ -41,6 +42,8 @@ import {
   savedCalculatorsSchema,
 } from "../../lib/finance/scenario";
 import { startingRent } from "../../lib/finance/market-rent";
+import { BOC_RATE_LABELS, type BocRateId } from "../../lib/boc-rates";
+import { latestBocRates } from "../boc-latest";
 import {
   demographicsSchema,
   listingSchema,
@@ -54,6 +57,8 @@ export type FinanceContext = {
   propertyType: string | null;
   /** CMHC's typical rent for the home's area and size. */
   rent?: number | null;
+  /** The home's monthly condo fee, when entered. */
+  condoFee?: number | null;
   saved: SavedCalculators | null;
 };
 
@@ -74,6 +79,7 @@ export function financeContext(report: {
     city: report.property?.city ?? null,
     province: report.property?.province ?? null,
     propertyType: listing.success ? listing.data.propertyType : null,
+    condoFee: listing.success ? listing.data.condoFee : null,
     rent: startingRent({
       place: census.success ? census.data.place : null,
       city: report.property?.city,
@@ -125,6 +131,39 @@ export function calculatorTools(ctx: FinanceContext) {
       : roundTo(price * savedDownShare, 1_000));
 
   return {
+    current_rates: tool({
+      description:
+        "Today's Bank of Canada rates: the policy rate, prime, the big banks' posted 1-, 3- and 5-year fixed rates and the 5-year Government of Canada bond yield, with the date of each and its last change. Use when asked about current, today's or typical mortgage rates, or before suggesting a rate. Posted rates are list prices; most borrowers get less.",
+      inputSchema: z.object({}),
+      execute: async () => {
+        const data = await latestBocRates();
+        if (!data) return { error: "The Bank of Canada's rates can't be reached right now." };
+        const ids = Object.keys(data.rates) as BocRateId[];
+        return {
+          asOf: data.asOf,
+          rates: Object.fromEntries(
+            ids.map((id) => {
+              const r = data.rates[id];
+              return [
+                id,
+                {
+                  name: BOC_RATE_LABELS[id].label,
+                  percent: r.value,
+                  date: r.date,
+                  ...(id !== "bond5" && r.previous != null
+                    ? { previousPercent: r.previous, changedOn: r.changedOn }
+                    : {}),
+                },
+              ];
+            }),
+          ),
+          calculatorRate: `${pct(purchase.rate)} (the rate the calculators use)`,
+          notes:
+            "Variable rates are prime minus a discount. Fixed rates follow the 5-year bond yield. The stress test qualifies at the greater of 5.25% or the contract rate + 2%. Source: Bank of Canada.",
+        };
+      },
+    }),
+
     mortgage_payment: tool({
       ...mortgagePaymentSchema,
       execute: async (a) => {

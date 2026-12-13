@@ -215,26 +215,18 @@ export function useMarkOpened(reportId: string, enabled: boolean) {
   }, [enabled, reportId, mutate]);
 }
 
-/** In the date line: "Toured Dec 12" and the stars, when set. */
+/** In the date line: "Toured Dec 12", when set. */
 export function VisitSummary({ visit }: { visit: Visit }) {
-  if (!visit.touredAt && visit.rating == null) return null;
+  // Stars show on the button beside the home's details (and in the
+  // sidebar), so this line only says when it was toured.
+  if (!visit.touredAt) return null;
   return (
     <>
-      {visit.touredAt && (
-        <>
-          <span aria-hidden>·</span>
-          <span className="flex shrink-0 items-center gap-1">
-            <CircleCheckIcon aria-hidden className="size-3.5 text-emerald-600" />
-            Toured {formatTouredDay(visit.touredAt)}
-          </span>
-        </>
-      )}
-      {visit.rating != null && (
-        <>
-          <span aria-hidden>·</span>
-          <Stars value={visit.rating} className="shrink-0" />
-        </>
-      )}
+      <span aria-hidden>·</span>
+      <span className="flex shrink-0 items-center gap-1">
+        <CircleCheckIcon aria-hidden className="size-3.5 text-emerald-600" />
+        Toured {formatTouredDay(visit.touredAt)}
+      </span>
     </>
   );
 }

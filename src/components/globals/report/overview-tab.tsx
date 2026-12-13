@@ -40,6 +40,7 @@ import { useRequestUnlock } from "./share-unlock";
 import { LockedFactsCard, UnlockBanner } from "./locked-tab-panel";
 import { FastFactsCard, NeighbourhoodTourCard } from "./shared-overview-cards";
 import { OverviewLeadsCard } from "./overview-leads-card";
+import { useSellerTabHidden } from "./seller-tools";
 import { formatDistance, formatPrice, type ReportData } from "./report-format";
 import { getJob, isJobActive } from "./report-hooks";
 import {
@@ -101,6 +102,8 @@ export function OverviewTab({
   // Pro links before the buyer confirms: those tiles show a lock (their
   // data isn't here) and open the unlock form.
   const tabLocked = useTabLocked();
+  // Basic and Starter: no selling content (the Pro tabs are hidden).
+  const sellerTabHidden = useSellerTabHidden();
   const requestUnlock = useRequestUnlock();
   const lockedScore = useLockedScore();
   const tiles = sectionTiles(data, travel.mode).filter(
@@ -167,16 +170,19 @@ export function OverviewTab({
           }
         />
 
-        {readOnly ? (
+        {/* Buyers (shared links) and the owner without Pro: the facts and
+            the neighbourhood write-up, never the selling points and scripts. */}
+        {readOnly || sellerTabHidden("marketing") ? (
           <>
             {/* Its facts come from the locked tabs, when there are any. */}
-            {tiles.some((t) => tabLocked(t.tab)) ? (
+            {readOnly && tiles.some((t) => tabLocked(t.tab)) ? (
               <LockedFactsCard className="lg:col-span-7" />
             ) : (
               <FastFactsCard data={data} className="lg:col-span-7" />
             )}
             <NeighbourhoodTourCard
               insights={insights}
+              loading={busy(JOB_KINDS.ai)}
               className="lg:col-span-5"
             />
           </>
@@ -581,7 +587,7 @@ export function OverviewTab({
         )}
 
         {/* The agent's newest leads: the follow-up (never on a share link). */}
-        {!readOnly && (
+        {!readOnly && !sellerTabHidden("leads") && (
           <OverviewLeadsCard
             reportId={report.id}
             onOpen={() => onNavigate("leads")}

@@ -45,7 +45,7 @@ import { useTRPC } from "@/trpc/client";
 import { errorText, notify } from "@/lib/notify";
 import { SegmentedChoice, ToggleTiles } from "@/components/globals/option-tiles";
 import { UpgradeToProButton } from "@/components/globals/dashboard/see-plans-prompt";
-import { useSellerTools } from "./pro-feature-panel";
+import { useSellerTools } from "./seller-tools";
 import { REPORT_TABS, tabAccent } from "./report-tabs";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -110,8 +110,15 @@ function ShareFormSkeleton() {
  */
 export function ShareReportButton({ reportId }: { reportId: string }) {
   const [open, setOpen] = useState(false);
-  // Share links are Pro; Basic and Starter see what they'd get instead.
+  // Share links are Pro, and sharing is for selling: hidden on Basic and
+  // Starter, unless a link made earlier is still live (so it can be stopped).
   const seller = useSellerTools();
+  const trpc = useTRPC();
+  const existing = useQuery({
+    ...trpc.share.get.queryOptions({ reportId }),
+    enabled: seller === false,
+  }).data;
+  if (seller !== true && !existing) return null;
   return (
     <>
       <Button

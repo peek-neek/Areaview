@@ -303,7 +303,7 @@ export function PercentField({
         suffix="%"
         max={max}
       />
-      {hint ? <FieldDescription>{hint}</FieldDescription> : null}
+      {hint ? <FieldDescription className="empty:hidden">{hint}</FieldDescription> : null}
     </Field>
   );
 }
@@ -472,7 +472,9 @@ export function CalcLayout({
         ref={setWorkspace}
         onFocusCapture={bringIntoView}
         className={cn(
-          "grid gap-4 lg:grid-cols-12",
+          // grid-cols-1 is minmax(0, 1fr): a wide table scrolls inside its
+          // panel on phones instead of widening the whole page.
+          "grid grid-cols-1 gap-4 lg:grid-cols-12",
           fit
             ? // One screen tall; each side scrolls inside itself only if a
               // very short window can't hold it. Exports lay out in full.
@@ -523,7 +525,7 @@ export function CalcLayout({
               ? // Headline and tiles across the top, panels side by side
                 // underneath on wide screens.
                 "grid min-h-0 auto-rows-max content-start gap-4 lg:col-span-7 lg:gap-3 lg:overflow-y-auto lg:overscroll-contain xl:col-span-8 xl:grid-cols-2 [&>*]:min-w-0 [[data-exporting]_&]:overflow-visible!"
-              : "space-y-4 lg:col-span-7",
+              : "min-w-0 space-y-4 lg:col-span-7",
           )}
         >
           {results}

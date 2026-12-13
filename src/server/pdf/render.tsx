@@ -137,7 +137,9 @@ function sectionsFor(
     {
       id: "story",
       title: "Neighbourhood story",
-      description: "The pitch, selling points and what buyers may ask about",
+      description: d.seller
+        ? "The pitch, selling points and what buyers may ask about"
+        : "The area in a few paragraphs, and what's worth looking into",
       icon: SparklesIcon,
       show: Boolean(d.insights),
       page: (n) => <StoryPage d={d} n={n} />,
@@ -256,12 +258,14 @@ export async function renderReportPdf(
   brand: PdfBrand = { kind: "areaview" },
   /** Dark pages (the agent downloaded it in dark mode); maps too. */
   theme: PdfTheme = "light",
+  /** The owner has Pro: selling points and scripts on the story page. */
+  seller = true,
 ) {
   registerFonts();
   const include = (id: PdfSectionId) => !sections || sections.has(id);
   // Every page's footer reads the brand from the data (no React context:
   // route handlers run where createContext isn't available).
-  const d = { ...pdfData(report, copyMode), brand };
+  const d = { ...pdfData(report, copyMode), brand, seller };
   // Fetching (photos, maps) runs freely; only the layout passes below hold
   // the theme (see withPdfTheme).
   const images = await loadImages(d, include, theme);

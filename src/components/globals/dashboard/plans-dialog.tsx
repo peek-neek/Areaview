@@ -13,7 +13,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { NEIGHBOURHOOD_NOTE, PRICE_CHANGE_NOTE } from "@/lib/billing";
-import { PLAN_LIMITS } from "@/lib/plan-limits";
 import { useTRPC } from "@/trpc/client";
 import type { AppRouter } from "@/trpc/routers/_app";
 import { PlanPicker } from "./plan-picker";
@@ -60,13 +59,7 @@ export function PlansDialog({
           </DialogMedia>
           <DialogTitle className="text-lg">Choose a plan</DialogTitle>
           <DialogDescription>
-            Starter is for buyers: unlimited analyses and AI chat across every
-            analysis tab, with {PLAN_LIMITS.starter.newAreasPer30Days} new
-            neighbourhoods every 30 days. Pro is for sellers and their agents:
-            everything in Starter with {PLAN_LIMITS.pro.newAreasPer30Days} new
-            neighbourhoods, plus the marketing kit, playbook, map video, share
-            links and leads. {NEIGHBOURHOOD_NOTE} Pay securely with Stripe;
-            change plans or cancel anytime.
+            Starter for buying, Pro for selling. Cancel anytime.
           </DialogDescription>
         </DialogHeader>
         <div onClickCapture={onLeave}>
@@ -84,8 +77,8 @@ export function PlansDialog({
           />
         </div>
         <p className="text-center text-xs text-foreground/55">
-          Prices in Canadian dollars, plus applicable sales tax.{" "}
-          {PRICE_CHANGE_NOTE}
+          {NEIGHBOURHOOD_NOTE} Prices in Canadian dollars, plus applicable
+          sales tax. {PRICE_CHANGE_NOTE}
         </p>
       </DialogContent>
     </Dialog>

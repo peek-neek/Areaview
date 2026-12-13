@@ -1,12 +1,36 @@
 // Areaview's MCP server: lets ChatGPT, Claude and other agents answer
 // Canadian real estate money questions with Areaview's calculators, and
 // hand the user a link to a full property report. Every tool is a pure
-// calculation (no Google or AI calls, no account), so it is safe to expose
-// publicly. Connect at https://areaview.co/api/mcp.
+// calculation or the Bank of Canada's free published rates (cached; no
+// Google or AI calls, no account), so it is safe to expose publicly. Connect at https://areaview.co/api/mcp.
 import { createMcpHandler } from "mcp-handler";
 import { z } from "zod";
 import { site } from "@/components/globals/homepage/content";
 import { createRateLimiter } from "@/server/rate-limit";
+import { getBocRates } from "@/server/boc-rates";
+import { getAreaMarket } from "@/server/housing-market";
+import { getCatchments } from "@/server/school-catchments";
+import {
+  boardOf,
+  CATCHMENT_SOURCES,
+  catchmentSourcesAt,
+  LEVEL_LABEL,
+  locatorsForCity,
+} from "@/lib/school-catchments";
+import {
+  formatChange,
+  formatMonth,
+  MARKET_AREAS,
+  priceRead,
+  startsRead,
+} from "@/lib/housing-market";
+import { normalize } from "@/lib/text-search";
+import {
+  BOC_RATE_LABELS,
+  type BocRateId,
+  formatRate,
+  formatRateDate,
+} from "@/lib/boc-rates";
 import { maxAffordable, incomeToQualify } from "@/lib/finance/affordability";
 import { DEFAULTS } from "@/lib/finance/defaults";
 import { rentalAnalysis } from "@/lib/finance/investing";
@@ -212,6 +236,139 @@ const handler = createMcpHandler(
             r.cashFlow < 0
               ? "It doesn't cash flow at these figures."
               : "Check it still cash flows with realistic vacancy and maintenance.",
+          ].join("\n"),
+        );
+      },
+    );
+
+    server.registerTool(
+      "new_home_prices",
+      {
+        title: "New home prices and housing starts by Canadian city",
+        description:
+          "For a Canadian metro area: how much new-home prices changed in a year (Statistics Canada New Housing Price Index) and how many homes builders started, are building and finished (CMHC housing starts). Omit the city for Canada as a whole.",
+        inputSchema: z.object({
+          city: z
+            .string()
+            .max(80)
+            .optional()
+            .describe(`A metro area, e.g. Toronto, Calgary, Ottawa. Covered: ${MARKET_AREAS.map((a) => a.name).join(", ")}`),
+        }),
+        annotations: { readOnlyHint: true, openWorldHint: true },
+      },
+      async ({ city }) => {
+        const wanted = city ? normalize(city.split(",")[0]) : null;
+        const area = wanted
+          ? MARKET_AREAS.find((a) => normalize(a.name) === wanted || a.slug === wanted.replace(/\s+/g, "-")) ??
+            MARKET_AREAS.find((a) => normalize(a.name).includes(wanted) || wanted.includes(normalize(a.name)))
+          : null;
+        if (wanted && !area) {
+          return text(`No figures for "${city}". Covered metro areas: ${MARKET_AREAS.map((a) => a.name).join(", ")}.`);
+        }
+        const m = await getAreaMarket(area ?? null, area?.province ?? null);
+        const prices = area ? m?.prices : m?.canada;
+        if (!m || (!prices && !m.starts)) {
+          return text("Statistics Canada's figures can't be reached right now. They're published at https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810020501.");
+        }
+        const name = area?.name ?? "Canada";
+        const lines = [`New homes in ${name}:`];
+        if (prices) {
+          lines.push(
+            `New-home prices${prices.scope !== name ? ` (${prices.scope})` : ""}: ${prices.yearChange != null ? formatChange(prices.yearChange) : "n/a"} in the year to ${formatMonth(prices.latest.month)}; ${prices.fromPeak < -0.05 ? `${formatChange(prices.fromPeak)} from the ${formatMonth(prices.peak.month)} five-year peak` : "at its five-year high"} (index ${prices.latest.value}, Dec 2016 = 100).`,
+          );
+          if (area && m.canada?.yearChange != null) lines.push(`Canada: ${formatChange(m.canada.yearChange)} in a year.`);
+          const read = priceRead(prices.yearChange);
+          if (read) lines.push(read.text);
+        }
+        if (m.starts) {
+          const s = m.starts;
+          lines.push(
+            `Housing starts: ${s.last12.toLocaleString("en-CA")} in the 12 months to ${formatMonth(s.latestMonth)}${s.change != null ? ` (${formatChange(s.change, 0)} on the year before)` : ""}${s.underConstruction != null ? `; ${s.underConstruction.toLocaleString("en-CA")} under construction` : ""}${s.completions12 != null ? `; ${s.completions12.toLocaleString("en-CA")} completed in 12 months` : ""}.`,
+          );
+          const read = startsRead(s.change);
+          if (read) lines.push(read.text);
+        } else if (area) {
+          lines.push("CMHC doesn't publish monthly housing starts for this area.");
+        }
+        lines.push(`More: ${site.url}/new-home-prices${area ? `/${area.slug}` : ""}`);
+        return text(lines.join("\n"));
+      },
+    );
+
+    server.registerTool(
+      "school_catchment",
+      {
+        title: "School catchment for a Canadian home",
+        description:
+          "Which schools a home is assigned to. With coordinates inside an area whose school board publishes its attendance boundaries, returns the assigned elementary, middle and secondary schools. With a city, returns the official school finder of each board serving it, where the family can enter the address. The nearest school is not always the assigned one.",
+        inputSchema: z.object({
+          city: z.string().max(80).optional().describe("Municipality, e.g. Toronto, Markham, Calgary, Burnaby"),
+          latitude: z.number().min(41).max(84).optional().describe("The home's latitude, if known"),
+          longitude: z.number().min(-142).max(-52).optional().describe("The home's longitude, if known"),
+        }),
+        annotations: { readOnlyHint: true, openWorldHint: true },
+      },
+      async ({ city, latitude, longitude }) => {
+        const lines: string[] = [];
+        if (latitude != null && longitude != null) {
+          if (catchmentSourcesAt(latitude, longitude).length === 0) {
+            lines.push("No school board publishes its boundaries for this location as open data.");
+          } else {
+            const found = await getCatchments(Math.round(latitude * 1e5) / 1e5, Math.round(longitude * 1e5) / 1e5);
+            if (found.length === 0) lines.push("The board's boundary maps didn't return a school for this point (it may be outside the board's area, or the map is unavailable).");
+            for (const c of found) {
+              lines.push(`${boardOf(c).name} (${c.edition}):`);
+              for (const sc of c.schools) {
+                lines.push(`- ${LEVEL_LABEL[sc.level]}: ${sc.name}${sc.grades ? `, grades ${sc.grades}` : ""}${sc.note ? ` (${sc.note})` : ""}`);
+              }
+            }
+          }
+        }
+        const finders = city ? locatorsForCity(city.split(",")[0]) : [];
+        if (finders.length) {
+          lines.push(`School finders for ${city}:`);
+          for (const l of finders) lines.push(`- ${l.name} (${l.kind}): ${l.url}`);
+        } else if (city) {
+          lines.push(`No school finder listed for "${city}". Each board has one: search for the board's name and "school locator".`);
+        }
+        if (lines.length === 0) {
+          lines.push(`Give a city for its boards' school finders, or coordinates for the assigned schools (covered: ${CATCHMENT_SOURCES.map((c) => boardOf(c).area).join(", ")}).`);
+        }
+        lines.push("Boundaries change and French Immersion and specialty programs have their own: confirm with the board before buying.");
+        lines.push(`More: ${site.url}/school-catchments`);
+        return text(lines.join("\n"));
+      },
+    );
+
+    server.registerTool(
+      "mortgage_rates_today",
+      {
+        title: "Bank of Canada and mortgage rates today (Canada)",
+        description:
+          "Today's Bank of Canada policy rate, the prime rate, the big banks' posted 1-, 3- and 5-year fixed mortgage rates and the 5-year Government of Canada bond yield, from the Bank of Canada, with each rate's date and last change.",
+        inputSchema: z.object({}),
+        annotations: { readOnlyHint: true, openWorldHint: true },
+      },
+      async () => {
+        const data = await getBocRates();
+        if (!data) {
+          return text("The Bank of Canada's rates can't be reached right now. They're published at https://www.bankofcanada.ca/rates/.");
+        }
+        const ids = Object.keys(data.rates) as BocRateId[];
+        const lines = ids.map((id) => {
+          const r = data.rates[id];
+          const change =
+            id !== "bond5" && r.previous != null && r.changedOn
+              ? ` (from ${formatRate(r.previous)} on ${formatRateDate(r.changedOn)})`
+              : "";
+          return `${BOC_RATE_LABELS[id].label}: ${formatRate(r.value)}${change}, ${formatRateDate(r.date)}.`;
+        });
+        return text(
+          [
+            `Bank of Canada rates as of ${formatRateDate(data.asOf)}:`,
+            ...lines,
+            "Posted rates are the big banks' list prices; most borrowers negotiate less. Variable rates are prime minus a discount; fixed rates follow the 5-year bond yield. The stress test qualifies at the greater of 5.25% or the contract rate + 2%.",
+            `History and what each rate means: ${site.url}/mortgage-rates`,
           ].join("\n"),
         );
       },

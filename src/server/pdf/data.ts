@@ -161,6 +161,8 @@ export function pdfData(report: PdfReport, copyMode: TravelMode) {
     recordSub: undefined as RecordSub | undefined,
     /** Footer brand (bottom left of every page); set by renderReportPdf. */
     brand: { kind: "areaview" } as PdfBrand,
+    /** Pro: the story page's selling points and how to answer buyers. */
+    seller: true,
   };
 }
 

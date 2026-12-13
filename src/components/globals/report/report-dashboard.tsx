@@ -48,6 +48,7 @@ import { type AmenityFilter, AmenitiesTab } from "./amenities-tab";
 import { AMENITY_ICONS } from "./amenity-icons";
 import { CommuteTab, type StopFilter } from "./commute-tab";
 import { NeighbourhoodTab } from "./neighbourhood-tab";
+import { NewHomesCard } from "./new-homes-card";
 import { RentCard } from "./rent-card";
 import { SECTION_ACCENT } from "./section-theme";
 import { EditHomeDetailsButton, HomeFactsLine } from "./home-facts";
@@ -94,7 +95,7 @@ import { useMarkOpened, VisitSummary, YourTake } from "./your-take";
 import { FitFact } from "./fit-score";
 import { useReportAccess, useTabLocked, useTabVisible } from "./report-access";
 import { LockedTabPanel } from "./locked-tab-panel";
-import { ProFeaturePanel, useSellerTabLocked } from "./pro-feature-panel";
+import { useSellerTabHidden } from "./seller-tools";
 import { areaRentFor, startingRent } from "@/lib/finance/market-rent";
 import { savedCalculatorsSchema } from "@/lib/finance/scenario";
 import { SchoolsTab } from "./schools-tab";
@@ -183,15 +184,16 @@ export function ReportDashboard({
   const tabVisible = useTabVisible();
   // Pro links: shared tabs held back until the buyer confirms their contact.
   const tabLocked = useTabLocked();
-  // Basic and Starter: Marketing, Playbook, Video and Leads are Pro.
-  const sellerTabLocked = useSellerTabLocked();
+  // Basic and Starter: Marketing, Playbook, Video and Leads are Pro, and
+  // hidden altogether.
+  const sellerTabHidden = useSellerTabHidden();
   // Ordered for whoever's looking: the agent's page, or the buyer's link
   // (what they can open first, then the locked ones).
   const ordered = readOnly ? BUYER_TABS : AGENT_TABS;
   const tabs = [
     ...ordered.filter((t) => tabVisible(t.id)),
     ...ordered.filter((t) => tabLocked(t.id)),
-  ];
+  ].filter((t) => !sellerTabHidden(t.id));
   const tab = tabs.some((t) => t.id === requestedTab)
     ? requestedTab
     : (tabs[0]?.id ?? "overview");
@@ -679,8 +681,7 @@ export function ReportDashboard({
               <TabsList ref={tabsListRef} className="relative h-auto w-full scroll-fade-x no-scrollbar justify-start gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain bg-transparent p-0 group-data-horizontal/tabs:h-auto">
                 {tabs.map((t) => {
                   const locked = tabLocked(t.id);
-                  const proOnly = sellerTabLocked(t.id);
-                  const state = locked || proOnly ? null : tabState(t.kinds);
+                  const state = locked ? null : tabState(t.kinds);
                   return (
                     <TabsTrigger
                       key={t.id}
@@ -703,9 +704,9 @@ export function ReportDashboard({
                       </span>
                       <span className="hidden sm:inline">{t.label}</span>
                       <span className="sr-only sm:hidden">{t.label}</span>
-                      {(locked || proOnly) && (
+                      {locked && (
                         <LockIcon
-                          aria-label={proOnly ? "Pro" : "Locked"}
+                          aria-label="Locked"
                           className="-ml-0.5 size-3 text-foreground/45"
                         />
                       )}
@@ -744,8 +745,6 @@ export function ReportDashboard({
               <SectionAccentContext.Provider value={tabAccent(t.id)}>
               {tabLocked(t.id) ? (
                 <LockedTabPanel tab={t.id} label={t.label} />
-              ) : sellerTabLocked(t.id) && t.id !== "leads" ? (
-                <ProFeaturePanel tab={t.id} />
               ) : (
               <div>
                 {t.id === "overview" && (
@@ -805,6 +804,8 @@ export function ReportDashboard({
                             lat: report.property!.latitude!,
                             lng: report.property!.longitude!,
                           }}
+                          city={report.property?.city}
+                          province={report.property?.province}
                         />
                       )}
                     </SectionGate>
@@ -851,6 +852,7 @@ export function ReportDashboard({
                         <NeighbourhoodTab
                           data={demographics}
                           rentCard={
+                            <>
                             <RentCard
                               report={report}
                               listing={data.listing}
@@ -868,6 +870,14 @@ export function ReportDashboard({
                               onOpenRental={() => openCalculator("rental")}
                               className="lg:col-span-12"
                             />
+                            {/* New-home prices and starts for the metro. */}
+                            <NewHomesCard
+                              place={demographics.place}
+                              province={report.property?.province}
+                              accent={SECTION_ACCENT.neighbourhood}
+                              className="lg:col-span-12"
+                            />
+                            </>
                           }
                         />
                       )}
@@ -945,6 +955,9 @@ export function ReportDashboard({
                     rent={startingRent(rentArgs)}
                     areaRent={areaRentFor(rentArgs)}
                     squareFeet={data.listing?.squareFeet ?? null}
+                    condoFee={data.listing?.condoFee ?? null}
+                    condoFeeIncludes={data.listing?.condoFeeIncludes ?? null}
+                    sellerTools={!sellerTabHidden("marketing")}
                     address={[street, place].filter(Boolean).join(", ")}
                     saved={
                       readOnly

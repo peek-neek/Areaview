@@ -24,7 +24,9 @@ import {
 import { type ListingData } from "@/lib/report-sections";
 import { upcomingOpenHouses } from "@/lib/open-house";
 import { EditListingDialog } from "./edit-listing-dialog";
+import { CondoFeeFact } from "./condo-fee-fact";
 import { OpenHouseFact } from "./open-house";
+import { useSellerTools } from "./seller-tools";
 import { formatPrice, type ReportData } from "./report-format";
 
 function Fact({
@@ -127,8 +129,11 @@ export function HomeFactsLine({
   after?: React.ReactNode;
 }) {
   const facts = homeFacts(report, listing);
-  const openHouses = upcomingOpenHouses(listing?.openHouses);
-  if (facts.length === 0 && openHouses.length === 0 && !after) return null;
+  // Open houses are for selling: Pro, and on shared links (always "true").
+  const seller = useSellerTools() === true;
+  const openHouses = seller ? upcomingOpenHouses(listing?.openHouses) : [];
+  const hasFee = (listing?.condoFee ?? 0) > 0;
+  if (facts.length === 0 && !hasFee && openHouses.length === 0 && !after) return null;
   // One row on wider screens (both lists `sm:contents`). On phones the facts
   // wrap on their own, and the open house and fit sit under them as chips.
   return (
@@ -138,7 +143,7 @@ export function HomeFactsLine({
         className,
       )}
     >
-      {facts.length > 0 && (
+      {(facts.length > 0 || hasFee) && (
         <ul
           aria-label="Home details"
           className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:contents"
@@ -151,6 +156,7 @@ export function HomeFactsLine({
               {f.label === "List price" && afterPrice}
             </Fragment>
           ))}
+          <CondoFeeFact listing={listing} province={report.property?.province} />
         </ul>
       )}
       {/* empty:hidden: `after` may render nothing. */}

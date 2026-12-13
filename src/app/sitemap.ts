@@ -8,6 +8,7 @@ import { COMMISSION_PLACES, commissionPlacePath } from "@/components/globals/lan
 import { LTT_PLACES, lttPlacePath } from "@/components/globals/landing/ltt-places";
 import { PROPERTY_TAX_CITIES, propertyTaxCityPath } from "@/components/globals/landing/property-tax-cities";
 import { RENT_CITIES, rentCityPath } from "@/components/globals/landing/rent-cities";
+import { MARKET_AREAS } from "@/lib/housing-market";
 
 /** Public, indexable pages only (everything else is noindex or signed in). */
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -19,7 +20,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     ...navPages().map((path) => ({
       url: `${site.url}${path}`,
-      changeFrequency: "monthly" as const,
+      // The rates page follows the Bank of Canada's daily numbers.
+      changeFrequency: path === "/mortgage-rates" ? ("daily" as const) : ("monthly" as const),
       priority: path.startsWith("/tools/") ? 0.7 : 0.8,
     })),
     ...GUIDES.map((g) => ({
@@ -36,6 +38,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       ...AFFORDABILITY_CITIES.map(affordabilityCityPath),
       ...PROPERTY_TAX_CITIES.map(propertyTaxCityPath),
       ...RENT_CITIES.map(rentCityPath),
+      ...MARKET_AREAS.map((a) => `/new-home-prices/${a.slug}`),
     ].map((path) => ({
       url: `${site.url}${path}`,
       changeFrequency: "monthly" as const,

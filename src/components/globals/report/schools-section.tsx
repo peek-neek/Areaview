@@ -6,6 +6,7 @@ import {
   UsersIcon,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { locatorForBoard } from "@/lib/school-catchments";
 import { Badge } from "@/components/ui/badge";
 import { ModeSwap, useTravelMode } from "@/components/globals/travel-mode";
 import {
@@ -148,12 +149,13 @@ export function SchoolsSection({
   const systems = schools.systems
     .map((s) => ({ ...s, meta: SCHOOL_SYSTEMS.find((x) => x.id === s.id)! }))
     .filter((s) => s.elementary.length + s.secondary.length > 0);
+  // Each board's school finder where we know it, else its website.
   const boards = [
     ...new Map(
       systems
         .flatMap((s) => [...s.elementary, ...s.secondary])
-        .filter((s) => s.boardWebsite)
-        .map((s) => [s.board, s.boardWebsite!]),
+        .map((s) => [s.board, locatorForBoard(s.board)?.url ?? s.boardWebsite] as const)
+        .filter((entry): entry is readonly [string, string] => Boolean(entry[0] && entry[1])),
     ),
   ];
   const average = (id: EqaoFieldId) => schools.provincialAverage[id];

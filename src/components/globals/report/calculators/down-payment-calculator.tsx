@@ -31,6 +31,7 @@ import {
   SwitchField,
   money,
 } from "./calc-ui";
+import { RateHint } from "./rate-hint";
 import type { DownState, PurchaseState } from "./calculators-tab";
 
 /** Lenders expect closing costs saved on top: about 1.5% of the price. */
@@ -112,6 +113,7 @@ export function DownPaymentCalculator({
               label="Interest rate"
               value={purchase.rate}
               onChange={(v) => setPurchase({ rate: v })}
+              hint={<RateHint termYears={purchase.termYears} rateType={purchase.rateType} />}
             />
             <SelectField
               label="Amortization"
@@ -171,9 +173,11 @@ export function DownPaymentCalculator({
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
                     <TableHead>Down payment</TableHead>
-                    <TableHead className="text-right">Insurance</TableHead>
-                    <TableHead className="text-right">Monthly payment</TableHead>
-                    <TableHead className="text-right">Ready in</TableHead>
+                    <TableHead className="text-right max-sm:hidden">Insurance</TableHead>
+                    <TableHead className="text-right">
+                      Monthly<span className="max-sm:hidden"> payment</span>
+                    </TableHead>
+                    <TableHead className="text-right max-sm:hidden">Ready in</TableHead>
                     <TableHead className="w-0">
                       <span className="sr-only">Use</span>
                     </TableHead>
@@ -184,19 +188,30 @@ export function DownPaymentCalculator({
                     const current = Math.abs(purchase.downPayment - o.down) < 1;
                     return (
                       <TableRow key={o.label} className={cn(current && "bg-muted/60")}>
-                        <TableCell>
+                        <TableCell className="max-sm:whitespace-normal">
                           <span className="font-medium tabular-nums">{money(o.down)}</span>
                           <span className="ml-1.5 text-xs text-foreground/55 tabular-nums">
                             {o.id === "min" ? `minimum, ${pct(o.share, 1)}` : o.label}
                           </span>
+                          {/* Phones: insurance and time to save under the amount. */}
+                          <span className="mt-0.5 block text-xs text-foreground/55 tabular-nums sm:hidden">
+                            {o.premium > 0 ? `${money(o.premium)} insurance` : "No insurance"}
+                            {o.monthsToSave === 0
+                              ? " · ready now"
+                              : o.monthsToSave != null
+                                ? ` · in ${readyIn(o.monthsToSave)}`
+                                : ""}
+                          </span>
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">
+                        <TableCell className="text-right tabular-nums max-sm:hidden">
                           {o.premium > 0 ? money(o.premium) : <span className="text-foreground/55">None</span>}
                         </TableCell>
                         <TableCell className="text-right font-medium tabular-nums">
                           {money(o.monthly)}
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">{readyIn(o.monthsToSave)}</TableCell>
+                        <TableCell className="text-right tabular-nums max-sm:hidden">
+                          {readyIn(o.monthsToSave)}
+                        </TableCell>
                         <TableCell className="text-right">
                           {current ? (
                             <span className="inline-flex h-7 items-center gap-1 px-2 text-xs text-foreground/60">

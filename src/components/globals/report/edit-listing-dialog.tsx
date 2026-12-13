@@ -2,7 +2,7 @@
 
 import { CalendarPlusIcon, HouseIcon, Trash2Icon } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,7 +16,6 @@ import {
 } from "@/components/ui/dialog";
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -42,6 +41,18 @@ import {
   upcomingOpenHouses,
 } from "@/lib/open-house";
 import { useTRPC } from "@/trpc/client";
+import {
+  CONDO_FEE_COVERS,
+  type CondoFeeCover,
+  isCondoType,
+} from "@/lib/condo-fee";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useSellerTools } from "./seller-tools";
 import { errorText, notify } from "@/lib/notify";
 
 type Values = {
@@ -51,6 +62,7 @@ type Values = {
   bathrooms: string;
   squareFeet: string;
   listPrice: string;
+  condoFee: string;
 };
 type FieldName = keyof Values;
 
@@ -78,7 +90,11 @@ export function EditListingDialog({
     bathrooms: listing?.bathrooms?.toString() ?? "",
     squareFeet: listing?.squareFeet?.toString() ?? "",
     listPrice: listing?.listPrice?.toString() ?? "",
+    condoFee: listing?.condoFee?.toString() ?? "",
   });
+  const [feeCovers, setFeeCovers] = useState<CondoFeeCover[]>(
+    () => listing?.condoFeeIncludes ?? [],
+  );
   const [errors, setErrors] = useState<Partial<Record<FieldName, string[]>>>(
     {},
   );
@@ -87,6 +103,7 @@ export function EditListingDialog({
     upcomingOpenHouses(listing?.openHouses),
   );
   const [slotErrors, setSlotErrors] = useState<(string | null)[]>([]);
+  const seller = useSellerTools() === true;
 
   const toInput = (v: Values) => ({
     unitNumber: v.unitNumber,
@@ -96,6 +113,8 @@ export function EditListingDialog({
     bathrooms: v.bathrooms,
     squareFeet: v.squareFeet.replace(/[,\s]/g, ""),
     listPrice: v.listPrice.replace(/[$,\s]/g, ""),
+    condoFee: v.condoFee.replace(/[$,\s]/g, ""),
+    condoFeeIncludes: feeCovers,
     // No longer asked for: an older analysis keeps what it has.
     features: listing?.features ?? "",
     openHouses,
@@ -128,7 +147,9 @@ export function EditListingDialog({
     const input = toInput(values);
     const badSlots = openHouses.map((slot) => {
       const check = openHouseSchema.safeParse(slot);
-      return check.success ? null : (check.error.issues[0]?.message ?? "Check this one");
+      return check.success
+        ? null
+        : (check.error.issues[0]?.message ?? "Check this one");
     });
     setSlotErrors(badSlots);
     const parsed = listingInputSchema.safeParse(input);
@@ -244,14 +265,61 @@ export function EditListingDialog({
                 {error("squareFeet")}
               </Field>
             </div>
-            <OpenHouseFields
-              slots={openHouses}
-              errors={slotErrors}
-              onChange={(next) => {
-                setOpenHouses(next);
-                setSlotErrors([]);
-              }}
-            />
+            {/* Condos (or a fee already given): the fee and what it covers,
+                for the fee check and the calculators. */}
+            {(isCondoType(values.propertyType) || values.condoFee !== "") && (
+              <FieldSet>
+                <FieldLegend variant="label">Condo fee</FieldLegend>
+                <Field>
+                  <FieldLabel htmlFor="condoFee" className="sr-only">
+                    Condo fee per month
+                  </FieldLabel>
+                  <InputGroup className="sm:w-1/2">
+                    <InputGroupAddon>$</InputGroupAddon>
+                    <InputGroupInput
+                      id="condoFee"
+                      inputMode="decimal"
+                      value={values.condoFee}
+                      onChange={(e) => set("condoFee")(e.target.value)}
+                      placeholder="e.g. 650"
+                      aria-invalid={Boolean(errors.condoFee)}
+                    />
+                    <InputGroupAddon align="inline-end">/ month</InputGroupAddon>
+                  </InputGroup>
+                  {error("condoFee")}
+                </Field>
+                <Field>
+                  <FieldLabel id="feeCoversLabel">What it covers</FieldLabel>
+                  <ToggleGroup
+                    multiple
+                    aria-labelledby="feeCoversLabel"
+                    value={feeCovers}
+                    onValueChange={(v) => setFeeCovers(v as CondoFeeCover[])}
+                    variant="outline"
+                    size="sm"
+                    spacing={1.5}
+                    className="w-full flex-wrap"
+                  >
+                    {CONDO_FEE_COVERS.map((c) => (
+                      <ToggleGroupItem key={c.id} value={c.id} className="px-2.5 text-xs">
+                        {c.label}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                </Field>
+              </FieldSet>
+            )}
+            {/* Open houses are for selling (Pro); kept as they are without. */}
+            {seller && (
+              <OpenHouseFields
+                slots={openHouses}
+                errors={slotErrors}
+                onChange={(next) => {
+                  setOpenHouses(next);
+                  setSlotErrors([]);
+                }}
+              />
+            )}
           </FieldGroup>
 
           <DialogFooter>
@@ -286,17 +354,28 @@ function OpenHouseFields({
   errors: (string | null)[];
   onChange: (slots: OpenHouse[]) => void;
 }) {
+  const labelId = useId();
   const update = (i: number, patch: Partial<OpenHouse>) =>
     onChange(slots.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   return (
-    <FieldSet className="gap-3">
-      <FieldLegend variant="label" className="mb-0">
-        Open houses
+    <FieldSet aria-labelledby={labelId} className="gap-3">
+      <FieldLegend variant="label" className="mb-0 flex w-full items-center gap-2">
+        <span id={labelId}>Open houses</span>
+        {slots.length < MAX_OPEN_HOUSES && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            className="-my-1 text-foreground/70"
+            onClick={() =>
+              onChange([...slots, { date: "", start: "14:00", end: "16:00" }])
+            }
+          >
+            <CalendarPlusIcon data-icon="inline-start" aria-hidden />
+            Add open house
+          </Button>
+        )}
       </FieldLegend>
-      <FieldDescription className="-mt-1.5">
-        Shown with the home&apos;s details and on your share link, with an
-        &ldquo;Add to calendar&rdquo; button.
-      </FieldDescription>
       {slots.map((slot, i) => (
         <div key={i} className="grid gap-1.5">
           <div className="flex items-center gap-2">
@@ -336,22 +415,12 @@ function OpenHouseFields({
             </Button>
           </div>
           {errors[i] && (
-            <FieldError className="text-destructive-foreground">{errors[i]}</FieldError>
+            <FieldError className="text-destructive-foreground">
+              {errors[i]}
+            </FieldError>
           )}
         </div>
       ))}
-      {slots.length < MAX_OPEN_HOUSES && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="w-fit"
-          onClick={() => onChange([...slots, { date: "", start: "14:00", end: "16:00" }])}
-        >
-          <CalendarPlusIcon data-icon="inline-start" aria-hidden />
-          Add an open house
-        </Button>
-      )}
     </FieldSet>
   );
 }

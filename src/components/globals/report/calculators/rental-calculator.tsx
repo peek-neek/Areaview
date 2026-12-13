@@ -21,6 +21,7 @@ import {
   FitColumn,
   useCalcFit,
 } from "./calc-ui";
+import { RateHint } from "./rate-hint";
 import type { RentalState } from "./calculators-tab";
 
 export function RentalCalculator({
@@ -80,6 +81,7 @@ export function RentalCalculator({
               label="Interest rate"
               value={state.rate}
               onChange={(v) => set({ rate: v })}
+              hint={<RateHint />}
             />
             <SelectField
               label="Amortization"

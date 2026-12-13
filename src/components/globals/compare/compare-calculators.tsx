@@ -41,6 +41,7 @@ function scenario(p: CompareProperty) {
       city: p.report.property?.city ?? null,
       province: p.report.property?.province ?? null,
       propertyType: p.data.listing?.propertyType ?? null,
+      condoFee: p.data.listing?.condoFee,
       rent: startingRent({
         place: p.data.demographics?.place,
         city: p.report.property?.city,

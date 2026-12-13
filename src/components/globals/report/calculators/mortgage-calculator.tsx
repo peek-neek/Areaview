@@ -39,6 +39,7 @@ import {
   useCalcFit,
   years,
 } from "./calc-ui";
+import { RateHint } from "./rate-hint";
 import type { PurchaseState } from "./calculators-tab";
 
 const chartConfig = {
@@ -163,6 +164,7 @@ export function MortgageCalculator({
               label="Interest rate"
               value={rate}
               onChange={(v) => set({ rate: v })}
+              hint={<RateHint termYears={termYears} rateType={rateType} />}
             />
             <SelectField
               label="Term"

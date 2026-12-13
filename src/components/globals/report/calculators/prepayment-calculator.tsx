@@ -22,6 +22,7 @@ import {
   money,
   years,
 } from "./calc-ui";
+import { RateHint } from "./rate-hint";
 import type { PrepayState } from "./calculators-tab";
 
 const chartConfig = {
@@ -52,6 +53,7 @@ export function PrepaymentCalculator({
               label="Interest rate"
               value={state.rate}
               onChange={(v) => set({ rate: v })}
+              hint={<RateHint />}
             />
             <SelectField
               label="Amortization left"

@@ -17,6 +17,7 @@ import {
   StatGrid,
   money,
 } from "./calc-ui";
+import { RateHint } from "./rate-hint";
 import type { RefiState } from "./calculators-tab";
 
 export function RefinanceCalculator({
@@ -94,6 +95,7 @@ export function RefinanceCalculator({
               label="New rate"
               value={state.newRate}
               onChange={(v) => set({ newRate: v })}
+              hint={<RateHint />}
             />
             <SelectField
               label="New amortization"

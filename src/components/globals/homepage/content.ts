@@ -95,13 +95,16 @@ export const exampleAddresses = [
 /** Every source the reports actually read from. */
 export const dataSources = [
   "Google Maps Platform (Places, Routes, Static Maps, Air Quality)",
-  "Statistics Canada (2021 Census, crime severity, school list)",
+  "Statistics Canada (2021 Census, crime severity, school list, New Housing Price Index)",
+  "CMHC (rents, housing starts)",
+  "Bank of Canada (policy, prime and posted mortgage rates)",
   "Toronto Police Service open data",
   "Land Information Ontario (road and rail networks)",
   "Transport Canada National Highway System",
   "North American Rail Network (US DOT, with Transport Canada)",
   "Conservation authority flood regulation mapping",
   "Ontario school data and EQAO results",
+  "School boards' open attendance boundaries (HWDSB, WRDSB, OCSB, Edmonton Public, Winnipeg SD, HRCE, Surrey)",
   "Ontario Builds, Alberta Major Projects, BC Major Projects Inventory",
   "Infrastructure Canada (federally funded projects)",
   "Municipal open data (development applications)",
@@ -361,7 +364,7 @@ export const reportSections: ReportSection[] = [
 export const faqs = [
   {
     q: "What exactly do I get for each address?",
-    a: `A full location analysis (amenities timed on foot and by car, commute and transit, nearby schools (with EQAO results in Ontario), crime, flood, noise and air quality, housing mix and planned development), a sell / rent / buy score, ready-to-post marketing copy, a showing playbook, 15 calculators, a downloadable PDF, a 30-second map video for Reels, TikTok and Stories, and an AI chat that can answer anything the analysis doesn't cover. You can also put any two analyses side by side to compare them. On Pro, you also get a view-only link to share with clients, and every shared analysis collects verified leads.`,
+    a: `A full location analysis (amenities timed on foot and by car, commute and transit, nearby schools (with EQAO results in Ontario), crime, flood, noise and air quality, housing mix and planned development), a sell / rent / buy score, ready-to-post marketing copy, a showing playbook, 16 calculators, a downloadable PDF, a 30-second map video for Reels, TikTok and Stories, and an AI chat that can answer anything the analysis doesn't cover. You can also put any two analyses side by side to compare them. On Pro, you also get a view-only link to share with clients, and every shared analysis collects verified leads.`,
   },
   {
     q: "What is a neighbourhood analysis for real estate agents?",
@@ -381,7 +384,7 @@ export const faqs = [
   },
   {
     q: "Does it help with buyer clients and investors?",
-    a: "Yes. For buyers, the analysis puts the watch-outs up front (crime compared with the province, the nearest highway and rail line, flood regulation in Ontario and planned development) shows the monthly cost beside the list price (mortgage, property tax and condo fees, with the income a lender will want), and runs affordability, closing costs, land transfer tax and rent vs buy. For investors, the rental calculator gives monthly cash flow and cap rate. You can also compare any two analyses side by side, mark the homes you've toured with your own 1-to-5 star rating, and see a personal fit score for each home based on what you said matters most.",
+    a: "Yes. For buyers, the analysis puts the watch-outs up front (crime compared with the province, the nearest highway and rail line, flood regulation in Ontario and planned development) shows the monthly cost beside the list price (mortgage, property tax and condo fees, with the income a lender will want), and runs affordability, closing costs, land transfer tax and rent vs buy. For investors, the rental calculator gives monthly cash flow and cap rate. You can also compare any two analyses side by side, mark the homes you've toured with your own 1-to-5 star rating, and see a personal fit score for each home based on what you said matters most. For a condo, the fee check shows the fee per square foot, whether it's high for its size and what it covers.",
   },
   {
     q: "Can I use Areaview in ChatGPT or Claude?",
@@ -421,7 +424,7 @@ export const faqs = [
   },
   {
     q: "Are the real estate calculators free?",
-    a: "Yes. Every calculator on the Free tools page works without an account: mortgage payments, down payment, CMHC insurance, affordability, land transfer tax, closing costs, property tax, refinancing, the seller net sheet, commission, rental property, price per square foot and more. Inside an analysis, all 15 calculators start from the home's list price and their scenarios go into the PDF.",
+    a: "Yes. Every calculator on the Free tools page works without an account: mortgage payments, down payment, CMHC insurance, affordability, land transfer tax, closing costs, property tax, refinancing, the seller net sheet, commission, rental property, price per square foot and more. Inside an analysis, all 16 calculators start from the home's list price and their scenarios go into the PDF.",
   },
   {
     q: "How long does an analysis take?",

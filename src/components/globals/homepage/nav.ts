@@ -6,18 +6,22 @@ import {
   BadgeDollarSignIcon,
   BanknoteIcon,
   Building2Icon,
+  BuildingIcon,
   BookOpenIcon,
   BotIcon,
   CalculatorIcon,
   CircleHelpIcon,
   ClipboardListIcon,
   GaugeIcon,
+  GraduationCapIcon,
   HandCoinsIcon,
+  HardHatIcon,
   HouseIcon,
   KeyRoundIcon,
   LandmarkIcon,
   LayoutGridIcon,
   MapPinnedIcon,
+  PercentIcon,
   PiggyBankIcon,
   type LucideIcon,
   ReceiptTextIcon,
@@ -94,6 +98,7 @@ const TOOL_ICONS: Record<string, LucideIcon> = {
   "property-tax-calculator": Building2Icon,
   "down-payment-calculator": PiggyBankIcon,
   "price-per-square-foot-calculator": RulerIcon,
+  "condo-fee-calculator": BuildingIcon,
   "cost-of-owning-a-home-calculator": WalletIcon,
   "mortgage-prepayment-calculator": TrendingDownIcon,
   "mortgage-refinance-calculator": RefreshCcwIcon,
@@ -112,10 +117,31 @@ const toolSection = (id: ToolGroup): NavSection => ({
   items: TOOLS.filter((t) => t.group === id).map(toolLink),
 });
 
+const ratesLink: NavLink = {
+  href: "/mortgage-rates",
+  label: "Mortgage rates today",
+  icon: PercentIcon,
+  description: "Bank of Canada, updated daily",
+};
+
+const newHomesLink: NavLink = {
+  href: "/new-home-prices",
+  label: "New home prices",
+  icon: HardHatIcon,
+  description: "Prices and housing starts, 36 cities",
+};
+
+const catchmentsLink: NavLink = {
+  href: "/school-catchments",
+  label: "School catchments",
+  icon: GraduationCapIcon,
+  description: "Find the assigned school",
+};
+
 export const toolsNav: NavGroup = {
   label: "Free tools",
   icon: CalculatorIcon,
-  items: TOOLS.map(toolLink),
+  items: [...TOOLS.map(toolLink), ratesLink, newHomesLink, catchmentsLink],
   all: { href: "/tools", label: `All ${TOOLS.length} free calculators`, icon: CalculatorIcon },
   columns: [
     [toolSection("buying")],
@@ -123,8 +149,11 @@ export const toolsNav: NavGroup = {
     [toolSection("selling"), toolSection("agents"), toolSection("investing")],
   ],
   aside: {
-    label: "By city and province",
+    label: "Rates and local numbers",
     items: [
+      ratesLink,
+      newHomesLink,
+      catchmentsLink,
       { href: "/tools/rental-property-calculator#rent-cities-title", label: "Average rent by city", icon: KeyRoundIcon, description: "40 metro areas, CMHC" },
       { href: "/tools/property-tax-calculator#tax-cities-title", label: "Property tax by city", icon: Building2Icon, description: "Ontario's larger cities" },
       { href: "/tools/mortgage-affordability-calculator#afford-cities-title", label: "Affordability by city", icon: WalletCardsIcon, description: "Income needed, Ontario" },
@@ -137,6 +166,7 @@ export const mainNav: NavEntry[] = [
   productNav,
   solutionsNav,
   toolsNav,
+  { href: "/mortgage-rates", label: "Rates", icon: PercentIcon },
   { href: "/#pricing", label: "Pricing", icon: BadgeDollarSignIcon },
   { href: "/#faq", label: "FAQ", icon: CircleHelpIcon },
 ];

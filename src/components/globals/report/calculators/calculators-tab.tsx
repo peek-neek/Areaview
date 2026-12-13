@@ -6,6 +6,7 @@ import {
   ArrowLeftRightIcon,
   BadgeDollarSignIcon,
   BuildingIcon,
+  Building2Icon,
   CalculatorIcon,
   CheckIcon,
   HandCoinsIcon,
@@ -64,6 +65,8 @@ import { RentVsBuyCalculator } from "./rent-vs-buy-calculator";
 import { RentalCalculator } from "./rental-calculator";
 import { SellerNetCalculator } from "./seller-net-calculator";
 import { PricePerSqFtCalculator } from "./price-per-sqft-calculator";
+import { CondoFeeCalculator } from "./condo-fee-calculator";
+import type { CondoFeeCover } from "@/lib/condo-fee";
 
 // The input types live with the shared scenario module (tab, saved
 // inputs, PDF and chat all use one shape); re-exported for the screens.
@@ -117,6 +120,12 @@ const GROUPS = [
         label: "Price per sq ft",
         description: "Price per square foot, next to nearby homes",
         icon: RulerIcon,
+      },
+      {
+        id: "condoFee",
+        label: "Condo fee",
+        description: "The fee per square foot, and what it covers",
+        icon: Building2Icon,
       },
       {
         id: "affordability",
@@ -244,6 +253,9 @@ export function CalculatorsTab({
   rent = null,
   areaRent = null,
   squareFeet = null,
+  condoFee = null,
+  condoFeeIncludes = null,
+  sellerTools = true,
   saved,
   initialCalculator = "payment",
   address,
@@ -263,6 +275,15 @@ export function CalculatorsTab({
   areaRent?: AreaRent | null;
   /** The home's living area from its details. */
   squareFeet?: number | null;
+  /** The home's monthly condo fee from its details. */
+  condoFee?: number | null;
+  /** What that fee covers, from its details. */
+  condoFeeIncludes?: readonly CondoFeeCover[] | null;
+  /**
+   * The seller's calculators (Net sheet, Bridge, Commission): Pro in a
+   * report; always on the public tool pages.
+   */
+  sellerTools?: boolean;
   /** Inputs saved on this report earlier (merged over the defaults). */
   saved: SavedCalculators | null;
   /** The calculator shown first (the public tool pages each open on theirs). */
@@ -272,8 +293,13 @@ export function CalculatorsTab({
   /** The home's address, for the downloaded image's header. */
   address?: string | null;
 }) {
-  const context = { listPrice, city, province, propertyType, rent, squareFeet };
+  const context = { listPrice, city, province, propertyType, rent, squareFeet, condoFee };
   const [active, setActive] = useState<CalculatorId>(focus?.id ?? initialCalculator);
+  // Without Pro, no Selling or Agent group (selling is Pro).
+  const groups = sellerTools
+    ? GROUPS
+    : GROUPS.filter((g) => g.label !== "Selling" && g.label !== "Agent");
+  if (!groups.some((g) => g.items.some((i) => i.id === active))) setActive("payment");
   // A request while the tab is already open: switch to it.
   const [seenFocus, setSeenFocus] = useState(focus);
   if (focus !== seenFocus) {
@@ -554,7 +580,7 @@ export function CalculatorsTab({
           wider than the screen (phones) scrolls sideways within its own
           width, like the tab bar, instead of widening the page. */}
       <nav aria-label="Calculators" className="flex flex-wrap gap-x-5 gap-y-3">
-        {GROUPS.map((g) => {
+        {groups.map((g) => {
           const ids: readonly string[] = g.items.map((i) => i.id);
           return (
             <div key={g.label} className="max-w-full min-w-0 space-y-1.5">
@@ -648,6 +674,16 @@ export function CalculatorsTab({
                 set={patch(setSizeState)}
                 homeSquareFeet={squareFeet}
                 {...priceProps}
+              />
+            )}
+            {active === "condoFee" && (
+              <CondoFeeCalculator
+                purchase={purchase}
+                afford={afford}
+                setAfford={patch(setAffordState)}
+                size={size}
+                setSize={patch(setSizeState)}
+                homeCovers={condoFeeIncludes}
               />
             )}
             {active === "affordability" && (
@@ -760,7 +796,8 @@ export function CalculatorsTab({
         Estimates for discussion, not financial or legal advice. Provincial and
         federal rules last checked {RULES_CHECKED}; Ontario property tax rates
         from the BMA 2025 Municipal Study (elsewhere a typical provincial rate);
-        typical costs are starting points to adjust. Lenders, insurers and
+        posted and prime rates from the Bank of Canada; typical costs are
+        starting points to adjust. Lenders, insurers and
         lawyers confirm the final figures.
       </p>
     </div>

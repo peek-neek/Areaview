@@ -348,6 +348,7 @@ export function FinancePage({ d, n }: { d: PdfData; n: number }) {
       city,
       province: d.property?.province ?? null,
       propertyType: d.listing?.propertyType ?? null,
+      condoFee: d.listing?.condoFee,
       rent: startingRent({
         place: d.demographics?.place,
         city,

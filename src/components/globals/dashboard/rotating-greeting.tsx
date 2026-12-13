@@ -2,30 +2,33 @@
 
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { useEffect, useState } from "react";
+import { useBillingStatus } from "./plans-dialog";
 
-const WORDS = ["sell", "buy", "rent"] as const;
+// Selling is Pro: Basic and Starter cycle buy → rent.
+const SELLER_WORDS = ["sell", "buy", "rent"] as const;
+const BUYER_WORDS = ["buy", "rent"] as const;
 const EVERY_MS = 5000;
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /**
- * "Hey, beauty day to sell, eh?", with the verb cycling sell → buy → rent.
+ * "Hey, beauty day to sell, eh?", with the verb cycling sell → buy → rent
+ * (buy → rent without Pro).
  * The new word rises in as the old one leaves, and the words around it ease
  * to the new width instead of jumping. Screen readers get one stable line.
  */
 export function RotatingGreeting({ className }: { className?: string }) {
+  const seller = useBillingStatus().data?.sellerTools === true;
+  const words: readonly string[] = seller ? SELLER_WORDS : BUYER_WORDS;
   const [index, setIndex] = useState(0);
   useEffect(() => {
-    const id = setInterval(
-      () => setIndex((i) => (i + 1) % WORDS.length),
-      EVERY_MS,
-    );
+    const id = setInterval(() => setIndex((i) => i + 1), EVERY_MS);
     return () => clearInterval(id);
   }, []);
-  const word = WORDS[index];
+  const word = words[index % words.length];
   const layout = { layout: "position" as const, transition: { duration: 0.45, ease: EASE } };
 
   return (
-    <h1 className={className} aria-label="Hey, beauty day to sell, buy or rent, eh?">
+    <h1 className={className} aria-label={`Hey, beauty day to ${seller ? "sell, buy or rent" : "buy or rent"}, eh?`}>
       <LayoutGroup>
         <span aria-hidden>
           <motion.span {...layout} className="inline-block">
