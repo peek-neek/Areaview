@@ -48,6 +48,7 @@ import {
   hasSavedInputs,
   mergeInputs,
 } from "@/lib/finance/scenario";
+import { startingRent } from "@/lib/finance/market-rent";
 import { cloneElement } from "react";
 import { CHART } from "./charts";
 import type { PdfData } from "./data";
@@ -347,6 +348,13 @@ export function FinancePage({ d, n }: { d: PdfData; n: number }) {
       city,
       province: d.property?.province ?? null,
       propertyType: d.listing?.propertyType ?? null,
+      rent: startingRent({
+        place: d.demographics?.place,
+        city,
+        province: d.property?.province,
+        bedrooms: d.listing?.bedrooms,
+        propertyType: d.listing?.propertyType,
+      }),
     }),
     saved,
   );

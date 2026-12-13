@@ -48,7 +48,10 @@ import { type AmenityFilter, AmenitiesTab } from "./amenities-tab";
 import { AMENITY_ICONS } from "./amenity-icons";
 import { CommuteTab, type StopFilter } from "./commute-tab";
 import { NeighbourhoodTab } from "./neighbourhood-tab";
+import { RentCard } from "./rent-card";
+import { SECTION_ACCENT } from "./section-theme";
 import { EditHomeDetailsButton, HomeFactsLine } from "./home-facts";
+import { PaymentEstimate } from "./payment-estimate";
 import { OverviewTab } from "./overview-tab";
 import { MarketingPanel, PlaybookPanel } from "./copy-panels";
 import { DownloadPdfButton } from "./download-pdf-button";
@@ -82,11 +85,17 @@ import {
 import { SectionAccentContext } from "./dash-card";
 import { SafetyTab } from "./safety-tab";
 import { UpsideTab } from "./upside-tab";
-import { CalculatorsTab } from "./calculators/calculators-tab";
+import {
+  type CalculatorId,
+  CalculatorsTab,
+} from "./calculators/calculators-tab";
 import { StickyNote } from "./sticky-note";
+import { useMarkOpened, VisitSummary, YourTake } from "./your-take";
+import { FitFact } from "./fit-score";
 import { useReportAccess, useTabLocked, useTabVisible } from "./report-access";
 import { LockedTabPanel } from "./locked-tab-panel";
 import { ProFeaturePanel, useSellerTabLocked } from "./pro-feature-panel";
+import { areaRentFor, startingRent } from "@/lib/finance/market-rent";
 import { savedCalculatorsSchema } from "@/lib/finance/scenario";
 import { SchoolsTab } from "./schools-tab";
 import { VideoTab } from "./video-tab";
@@ -190,6 +199,13 @@ export function ReportDashboard({
 
   // Native history API: Next keeps useSearchParams in sync, with no
   // server round trip (the report data is already on the client).
+  // "Run the rental numbers" and similar: open the Calculators tab on one.
+  const [calcFocus, setCalcFocus] = useState<{ id: CalculatorId } | null>(null);
+  const openCalculator = (id: CalculatorId) => {
+    setCalcFocus({ id });
+    goTo("calculators");
+  };
+
   const goTo = (next: TabId, focus?: string) => {
     if (!tabs.some((t) => t.id === next)) return;
     const url = new URL(window.location.href);
@@ -209,6 +225,14 @@ export function ReportDashboard({
   };
 
   const data = getReportSections(report, travel.mode);
+  // CMHC's rents for the area: the rent calculators start from them.
+  const rentArgs = {
+    place: data.demographics?.place,
+    city: report.property?.city,
+    province: report.property?.province,
+    bedrooms: data.listing?.bedrooms,
+    propertyType: data.listing?.propertyType,
+  };
   const working = Object.values(JOB_KINDS).some((kind) =>
     isJobActive(getJob(report, kind)),
   );
@@ -217,6 +241,8 @@ export function ReportDashboard({
   useEffect(() => {
     if (working && !readOnly && !embedded) trackReportBuild(report.id);
   }, [working, readOnly, embedded, report.id]);
+  useMarkOpened(report.id, !readOnly && !embedded);
+  const visit = { touredAt: report.touredAt, rating: report.rating };
   const aiJob = getJob(report, JOB_KINDS.ai);
   const identityJob = getJob(report, JOB_KINDS.identity);
   const unlocated =
@@ -370,6 +396,7 @@ export function ReportDashboard({
                         listing={data.listing}
                         onSaved={() => setDetailsChanged(true)}
                       />
+                      <YourTake reportId={report.id} visit={visit} />
                     </>
                   )}
                 </div>
@@ -378,7 +405,24 @@ export function ReportDashboard({
                   <span className="truncate">{place || "Canada"}</span>
                 </p>
                 {/* The home's details, in the place line's colour. */}
-                <HomeFactsLine report={report} listing={data.listing} />
+                <HomeFactsLine
+                  report={report}
+                  listing={data.listing}
+                  afterPrice={
+                    <PaymentEstimate
+                      report={report}
+                      listing={data.listing}
+                      saved={
+                        readOnly
+                          ? null
+                          : getSection(report, SECTION_KEYS.calculators, savedCalculatorsSchema)
+                      }
+                      onOpenCalculators={() => goTo("calculators")}
+                    />
+                  }
+                  // The owner's own priorities: never on a shared link.
+                  after={!readOnly && <FitFact report={report} data={data} />}
+                />
                 {/* Date and build time on their own line, so the place
                     isn't squeezed on phones. */}
                 <p className="mt-0.5 flex items-center gap-1.5 text-sm text-foreground/60">
@@ -399,6 +443,7 @@ export function ReportDashboard({
                       </span>
                     </>
                   )}
+                  {!readOnly && <VisitSummary visit={visit} />}
                 </p>
               </div>
             )}
@@ -458,8 +503,8 @@ export function ReportDashboard({
         </div>
 
         {/* "Within 15 min walk" on its own line, the tiles underneath. Shown
-            only when "Amenity tiles" is on in the account menu (so not on a
-            shared link, unless this browser turned them on).
+            unless "Amenity tiles" is turned off in this browser's account
+            menu (shared links included).
             Instant tooltips; moving along the row switches them at once. */}
         {(tabVisible("amenities") || tabVisible("commute")) && (
           <TooltipProvider delay={0} closeDelay={0}>
@@ -801,7 +846,28 @@ export function ReportDashboard({
                       }}
                     >
                       {(demographics) => (
-                        <NeighbourhoodTab data={demographics} />
+                        <NeighbourhoodTab
+                          data={demographics}
+                          rentCard={
+                            <RentCard
+                              report={report}
+                              listing={data.listing}
+                              demographics={demographics}
+                              saved={
+                                readOnly
+                                  ? null
+                                  : getSection(
+                                      report,
+                                      SECTION_KEYS.calculators,
+                                      savedCalculatorsSchema,
+                                    )
+                              }
+                              accent={SECTION_ACCENT.neighbourhood}
+                              onOpenRental={() => openCalculator("rental")}
+                              className="lg:col-span-12"
+                            />
+                          }
+                        />
                       )}
                     </SectionGate>
                   </>
@@ -873,6 +939,10 @@ export function ReportDashboard({
                     city={report.property?.city ?? null}
                     province={report.property?.province ?? null}
                     propertyType={data.listing?.propertyType ?? null}
+                    focus={calcFocus}
+                    rent={startingRent(rentArgs)}
+                    areaRent={areaRentFor(rentArgs)}
+                    squareFeet={data.listing?.squareFeet ?? null}
                     address={[street, place].filter(Boolean).join(", ")}
                     saved={
                       readOnly

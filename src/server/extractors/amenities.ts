@@ -14,6 +14,7 @@ import {
   type NearbyPlace,
   OSM_AMENITY_TAGS,
   SECTION_KEYS,
+  uniqueById,
 } from "../../lib/report-sections";
 import { estimateMinutes } from "../../lib/travel";
 import { distanceMeters, type LatLng } from "../geo";
@@ -216,7 +217,8 @@ export async function findAmenities(
   return Promise.all(
     categories.map(async (category) => {
       const list = OSM_AMENITY_TAGS[category.id] ? (await osm)?.get(category.id) : undefined;
-      return list ? list.slice(0, PER_CATEGORY) : googleCategory(origin, province, category);
+      const places = list ?? (await googleCategory(origin, province, category));
+      return uniqueById(places).slice(0, PER_CATEGORY);
     }),
   );
 }
@@ -290,10 +292,11 @@ export async function loadAmenityCategory(reportId: string, categoryId: AmenityC
   const origin = { lat, lng };
 
   const borrowed = await nearbyAmenityCategory(reportId, categoryId);
-  const places =
+  const places = uniqueById(
     borrowed ??
-    (await timeCategories(origin, await findAmenities(origin, report?.property?.province ?? null, [category])))
-      .lists[0];
+      (await timeCategories(origin, await findAmenities(origin, report?.property?.province ?? null, [category])))
+        .lists[0]!,
+  );
   await reportStore.setAmenityCategory(reportId, categoryId, places as Prisma.InputJsonValue);
   return { places: places.length, shared: borrowed != null };
 }

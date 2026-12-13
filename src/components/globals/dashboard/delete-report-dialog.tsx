@@ -24,6 +24,8 @@ export type ReportToDelete = {
   label: string;
   /** A comparison: only it is deleted, never the two reports. */
   kind?: "report" | "comparison";
+  /** A report: how many comparisons it's in (deleted along with it). */
+  comparisons?: number;
 };
 
 /** Confirms and deletes a report or comparison, then drops it from the history. */
@@ -93,7 +95,11 @@ export function DeleteReportDialog({
             <span className="font-medium text-foreground">{shown?.label}</span>{" "}
             {isComparison
               ? "will be deleted. Both property analyses stay in your history."
-              : "and everything generated for it will be permanently deleted. This can't be undone."}
+              : `and everything generated for it will be permanently deleted${
+                  shown?.comparisons
+                    ? `, along with the ${shown.comparisons === 1 ? "comparison" : `${shown.comparisons} comparisons`} it's part of`
+                    : ""
+                }. This can't be undone.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

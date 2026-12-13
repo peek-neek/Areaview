@@ -364,7 +364,38 @@ export const reportRouter = createTRPCRouter({
       return { savedAt };
     }),
 
-  /** Renames a report in the history. An empty name restores the address. */
+  /**
+   * "Your take": the day they toured the home and their 1–5 stars. A field
+   * left out stays as it is; null clears it.
+   */
+  setVisit: protectedProcedure
+    .input(
+      z.object({
+        id: z.string().uuid(),
+        touredAt: z.iso.date().nullable().optional(),
+        rating: z.number().int().min(1).max(5).nullable().optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const found = await reportStore.setVisitForUser(input.id, ctx.userId, {
+        // The day as picked, at noon UTC, so it reads the same day anywhere in Canada.
+        ...(input.touredAt !== undefined && {
+          touredAt: input.touredAt ? new Date(`${input.touredAt}T12:00:00Z`) : null,
+        }),
+        ...(input.rating !== undefined && { rating: input.rating }),
+      });
+      if (!found) throw new TRPCError({ code: "NOT_FOUND" });
+      return { ok: true };
+    }),
+
+  /** The owner opened it: for "Recently opened" on the dashboard. */
+  markOpened: protectedProcedure
+    .input(z.object({ id: z.string().uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      await reportStore.markOpenedForUser(input.id, ctx.userId);
+      return { ok: true };
+    }),
+
   /** Pins a report to the top of the sidebar (Pinned), or unpins it. */
   pin: protectedProcedure
     .input(z.object({ id: z.string().uuid(), pinned: z.boolean() }))

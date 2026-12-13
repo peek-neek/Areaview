@@ -19,6 +19,7 @@ import {
   mortgageInsurance,
 } from "@/lib/finance/mortgage";
 import { AMORTIZATION } from "@/lib/finance/ontario-rules";
+import { AmortizationSchedule } from "./amortization-schedule";
 import {
   BigResult,
   Breakdown,
@@ -356,6 +357,12 @@ export function MortgageCalculator({
           <Panel
             title="Principal and interest, year by year"
             icon={BarChart3Icon}
+            action={
+              <AmortizationSchedule
+                schedule={run.schedule}
+                summary={`${money(loan)} at ${pct(rate)} ${rateType}, ${perPayment} payments of ${money(run.payment, true)} over ${amortization} years.`}
+              />
+            }
           >
             <div className="-mt-2 mb-3 flex gap-4 text-[11px] text-foreground/60">
               {Object.entries(chartConfig).map(([key, c]) => (

@@ -1,5 +1,6 @@
 // Runs inside the Trigger.dev "ai-insights" task.
 import { z } from "zod";
+import { formatOpenHouse, upcomingOpenHouses } from "@/lib/open-house";
 import {
   AMENITY_CATEGORIES,
   isAmenityLoaded,
@@ -91,6 +92,7 @@ function buildFactSheet(
       type: listing?.propertyType,
       bedrooms: listing?.bedrooms,
       bathrooms: listing?.bathrooms,
+      squareFeet: listing?.squareFeet,
       listPrice: listing?.listPrice
         ? `$${listing.listPrice.toLocaleString("en-CA")}`
         : null,
@@ -355,9 +357,17 @@ async function writeCopyForMode(
   // write it anew rather than reuse cached copy.
   const has = (key: string) =>
     report.sections.some((s) => s.key === copySectionKey(key, mode));
+  // The campaign's open house posts and invitation, and the open house
+  // plan, use the real dates when the agent has set them.
+  const listingRow = report.sections.find((s) => s.key === SECTION_KEYS.listing);
+  const listing = listingRow ? listingSchema.safeParse(listingRow.data) : null;
+  const openHouses = upcomingOpenHouses(listing?.success ? listing.data.openHouses : null).map(
+    formatOpenHouse,
+  );
+  const sellerFacts = openHouses.length ? Object.assign({}, facts, { openHouses }) : facts;
   const seller = <S extends z.ZodType>(schema: S, task: string, key: string) =>
     sellerCopy
-      ? generate(schema, facts, task, report.userId, has(key))
+      ? generate(schema, key === SECTION_KEYS.marketing ? facts : sellerFacts, task, report.userId, has(key))
       : Promise.resolve(SKIPPED);
   const [insights, marketing, campaign, showing] = await Promise.allSettled([
     generate(insightsSchema, facts, TASKS.insights, null, has(SECTION_KEYS.insights)),

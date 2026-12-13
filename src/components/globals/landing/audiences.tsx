@@ -67,7 +67,7 @@ export const AUDIENCES = {
       },
       {
         q: "How do I win the listing?",
-        a: "Open the analysis at the kitchen table, leave a branded PDF behind and send a view-only link afterwards. The seller sees the agent who clearly did the homework. Once it's listed, put the same link on the listing page and at the open house: on Pro, every visitor who unlocks the full analysis becomes a verified lead.",
+        a: "Open the analysis at the kitchen table, leave a branded PDF behind and send a view-only link afterwards. The seller sees the agent who clearly did the homework. Once it's listed, put the same link on the listing page and at the open house: on Pro, every visitor who unlocks the full analysis or requests a tour becomes a verified lead.",
       },
     ],
     chapters: [
@@ -147,6 +147,10 @@ export const AUDIENCES = {
       {
         q: "Can I show the seller what they'll walk away with?",
         a: "Yes. The seller net sheet and commission calculators start from the list price, use your province's rules, and go into the PDF as three scenarios in clean tables.",
+      },
+      {
+        q: "Can buyers book a showing or add my open house to their calendar from the link?",
+        a: "Yes, on Pro. Add your open house dates in the home's details and the shared analysis shows each one with an Add to calendar button (Google Calendar, Apple Calendar or Outlook). A Request a tour button asks when suits them; once they confirm by a code sent by text or email, the request lands in your Leads tab and your inbox with their name, phone and preferred times. Share buttons post the link to Facebook, X, WhatsApp or LinkedIn in one tap.",
       },
       {
         q: "Will the listing copy pass my regulator's advertising rules?",
@@ -252,8 +256,8 @@ export const AUDIENCES = {
         body: "Calculators built on Canadian rules: semi-annual compounding, CMHC premiums, the stress test, every province's land transfer tax with first-time buyer relief, closing costs and rent vs buy, starting from the list price.",
         points: [
           {
-            lead: "Affordability",
-            text: "the income needed to qualify, with the stress test.",
+            lead: "Monthly cost",
+            text: "beside the list price: mortgage, property tax and condo fees, and the income a lender will want.",
           },
           {
             lead: "Cash to close",
@@ -277,8 +281,20 @@ export const AUDIENCES = {
         a: "Yes. The analysis gives the distance to the nearest highway and main rail line anywhere in Canada, and flags nearby airports. Within 250 metres they also lower the flood and noise factor of the score.",
       },
       {
+        q: "Does the analysis show what a home will cost each month?",
+        a: "Yes. Beside the list price is the monthly cost: the mortgage payment (with CMHC insurance under 20% down), property tax at the city's rate, condo fees and heating, plus the household income a lender will want under the stress test. Change any figure in the calculators and it updates. Comparing two homes shows both side by side.",
+      },
+      {
         q: "Can I compare two homes for a buyer?",
         a: "Yes. Put any two analyses side by side: every tab lined up row by row with the better side marked, and one chat that answers questions about both, like which has the shorter school run.",
+      },
+      {
+        q: "Can I see how well a home fits what my buyer wants?",
+        a: "Yes. Open Your priorities in the account menu and set them once (everyday errands, transit, commute, schools, safety, quiet and dry, growth nearby, affordability), each as skip, nice to have, important or a must-have. Every analysis then shows a fit score out of 100 with the fact behind each part and warns when a home falls short on a must-have. It reuses the analysis's own data, so it's instant, and it never uses facts about who lives in the area.",
+      },
+      {
+        q: "Can I keep track of the homes a buyer has seen?",
+        a: "Yes. Beside each address, mark the home as toured (with the day) and give it 1 to 5 stars. The ticks and stars show in your list of analyses, side by side when you compare two homes, and on the dashboard's Recently opened row, so after a weekend of showings you can see at a glance which ones made the cut. Your take is private: it never shows on a shared link.",
       },
       {
         q: "Does it describe neighbourhoods as safe or unsafe?",
@@ -292,11 +308,11 @@ export const AUDIENCES = {
     label: "Rentals and investors",
     metaTitle: "Will It Rent? Rental Property Analysis for Canadian Agents",
     metaDescription:
-      "For agents with landlord and investor clients. See how easy any Canadian address will be to rent, what tenants can reach on foot and by transit, and whether the numbers work: cash flow, cap rate and rent vs buy.",
+      "For agents with landlord and investor clients. See how easy any Canadian address will be to rent, what homes rent for in the area (CMHC), what tenants can reach on foot and by transit, and whether the numbers work: cash flow, cap rate and rent vs buy.",
     eyebrow: "For agents with landlord and investor clients",
     headline: ["Will it rent,", "and will it pay?"],
     intro:
-      "Type any Canadian address and see how easy it will be to rent, from the errands, transit and commute tenants care about. Then turn the rent into monthly cash flow, cap rate and cash-on-cash return for your investor client.",
+      "Type any Canadian address and see how easy it will be to rent, from the errands, transit and commute tenants care about, and what homes that size rent for in the area. Then turn the rent into monthly cash flow, cap rate and cash-on-cash return for your investor client.",
     heroVisual: <AmenitiesVisual />,
     questionsTitle: "Before your client buys a rental.",
     questions: [
@@ -306,7 +322,7 @@ export const AUDIENCES = {
       },
       {
         q: "Will the numbers work?",
-        a: "The rental calculator takes the rent, vacancy, taxes, insurance, condo fees, maintenance and management, and gives monthly cash flow, cap rate and cash-on-cash return.",
+        a: "The rental calculator starts from CMHC's average rent for a home that size in the area, takes off vacancy, taxes, insurance, condo fees, maintenance and management, and gives monthly cash flow, cap rate and cash-on-cash return.",
       },
       {
         q: "Should my client rent or buy?",
@@ -330,7 +346,7 @@ export const AUDIENCES = {
           },
           {
             lead: "Location, honestly",
-            text: "it never pretends to know current rents, condition or recent sales.",
+            text: "the score rates the location only, never the unit's condition or recent sales.",
           },
         ],
         visual: <ScoreVisual />,
@@ -360,15 +376,15 @@ export const AUDIENCES = {
         id: "rent-numbers",
         name: "Investor numbers",
         title: "Cash flow, cap rate and cash-on-cash, from the list price.",
-        body: "Thirteen calculators built on Canadian rules, including a rental calculator with vacancy, maintenance and management, rent vs buy, CMHC premiums, every province's land transfer tax and closing costs.",
+        body: "Fifteen calculators built on Canadian rules, including a rental calculator with vacancy, maintenance and management, rent vs buy, CMHC premiums, every province's land transfer tax and closing costs.",
         points: [
           {
             lead: "Rental analysis",
             text: "monthly cash flow, cap rate and cash-on-cash return.",
           },
           {
-            lead: "Real costs",
-            text: "property tax, insurance, condo fees, utilities, vacancy and management.",
+            lead: "Area rents",
+            text: "CMHC's average for the home's size is the starting rent, with real costs taken off.",
           },
           {
             lead: "In the PDF",
@@ -388,8 +404,12 @@ export const AUDIENCES = {
         a: "Enter the rent, other income, vacancy, property tax, insurance, condo fees, utilities, maintenance and management. It gives monthly cash flow, cap rate (net income ÷ price) and cash-on-cash return, starting from the list price and your down payment.",
       },
       {
+        q: "Does the analysis show what homes rent for in the area?",
+        a: "Yes. The Neighbourhood tab shows CMHC's average rents for the home's metro area by bedroom count, with this home's size picked out, the gross yield and the monthly cash flow at that rent. They're averages for current tenants, so a new lease usually asks more: pair them with listings for similar units.",
+      },
+      {
         q: "Does the score use rent or sales data?",
-        a: "No. It scores location and price point only. It doesn't know current rents, recent sales or the condition of the unit, so pair it with your own comparables.",
+        a: "No. The score rates location and price point only. CMHC's rents are shown beside it but don't change it, and it doesn't know recent sales or the condition of the unit, so pair it with your own comparables.",
       },
     ],
   },

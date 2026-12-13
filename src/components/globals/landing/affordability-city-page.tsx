@@ -74,6 +74,7 @@ export function AffordabilityCityPage({ city: c }: { city: AffordabilityCity }) 
       related={[
         { href: `/tools/closing-costs-calculator/${slugFor}`, label: `Cash needed to close in ${toronto ? "Toronto" : "Ontario"}` },
         { href: `/tools/land-transfer-tax-calculator/${slugFor}`, label: `${toronto ? "Toronto" : "Ontario"} land transfer tax` },
+        { href: `/tools/property-tax-calculator/${c.slug}`, label: `Property tax in ${c.name}` },
       ]}
       faqs={affordabilityFaqs(c, ESTIMATE)}
       faqTitle={`Questions about affording a home in ${c.name}.`}

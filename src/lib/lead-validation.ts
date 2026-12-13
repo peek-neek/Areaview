@@ -54,6 +54,9 @@ export function isPlausibleName(name: string): boolean {
   return true;
 }
 
+export const TOUR_TIMES_MAX = 200;
+export const TOUR_MESSAGE_MAX = 1000;
+
 export const leadInputSchema = z.object({
   name: z
     .string()
@@ -74,6 +77,13 @@ export const leadInputSchema = z.object({
     }),
   channel: z.enum(LEAD_CHANNELS),
   consent: z.literal(true, { message: "Please agree to be contacted." }),
+  /** "Request a tour": when suits them and anything to add, both optional. */
+  tour: z
+    .object({
+      times: z.string().trim().max(TOUR_TIMES_MAX, "Keep it shorter."),
+      message: z.string().trim().max(TOUR_MESSAGE_MAX, "Keep it shorter."),
+    })
+    .optional(),
   /** Honeypot: hidden from people, filled in by bots. */
   website: z.literal("").optional(),
 });

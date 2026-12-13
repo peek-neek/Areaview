@@ -38,7 +38,7 @@ export async function POST(
   }
 
   try {
-    const { downloadToken, firstVerification } = await verifyLeadCode({
+    const { downloadToken, firstVerification, tourRequested } = await verifyLeadCode({
       reportId: lead.context.reportId,
       ...parsed.data,
     });
@@ -52,8 +52,21 @@ export async function POST(
       path: "/",
       maxAge: 60 * 60 * 24 * 30,
     });
+    const { context } = lead;
+    // A returning visitor's tour request still reaches the agent; the PDF
+    // link only goes out the first time.
+    if (tourRequested && !firstVerification) {
+      after(() =>
+        notifyAgentOfLead({
+          leadId: parsed.data.leadId,
+          ownerId: context.ownerId,
+          address: context.address,
+          leadsUrl: `${site.url}/reports/${context.reportId}?tab=leads`,
+          tour: true,
+        }),
+      );
+    }
     if (firstVerification) {
-      const { context } = lead;
       after(async () => {
         const row = await db.reportLead.findUnique({
           where: { id: parsed.data.leadId },
@@ -65,6 +78,7 @@ export async function POST(
             ownerId: context.ownerId,
             address: context.address,
             leadsUrl: `${site.url}/reports/${context.reportId}?tab=leads`,
+            tour: tourRequested,
           }),
           row &&
             emailDownloadLink({

@@ -7,6 +7,7 @@ import {
 import { AddressSearch } from "@/components/globals/homepage/address-search";
 import { FlashToast } from "@/components/globals/flash-toast";
 import { BillingRefusalDialog } from "@/components/globals/dashboard/billing-refusal-dialog";
+import { RecentReports } from "@/components/globals/dashboard/recent-reports";
 import { RotatingGreeting } from "@/components/globals/dashboard/rotating-greeting";
 import { legal } from "@/components/globals/homepage/content";
 
@@ -36,6 +37,7 @@ export default function DashboardPage({
         <div className="mt-8">
           <AddressSearch />
         </div>
+        <RecentReports />
         {/* <motion.div variants={fadeIn} className="mt-6">
           <Suspense fallback={<BillingPanelSkeleton />}>
             <BillingPanel searchParams={searchParams} />

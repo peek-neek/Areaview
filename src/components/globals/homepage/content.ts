@@ -361,7 +361,7 @@ export const reportSections: ReportSection[] = [
 export const faqs = [
   {
     q: "What exactly do I get for each address?",
-    a: `A full location analysis (amenities timed on foot and by car, commute and transit, nearby schools (with EQAO results in Ontario), crime, flood, noise and air quality, housing mix and planned development), a sell / rent / buy score, ready-to-post marketing copy, a showing playbook, 13 calculators, a downloadable PDF, a 30-second map video for Reels, TikTok and Stories, and an AI chat that can answer anything the analysis doesn't cover. You can also put any two analyses side by side to compare them. On Pro, you also get a view-only link to share with clients, and every shared analysis collects verified leads.`,
+    a: `A full location analysis (amenities timed on foot and by car, commute and transit, nearby schools (with EQAO results in Ontario), crime, flood, noise and air quality, housing mix and planned development), a sell / rent / buy score, ready-to-post marketing copy, a showing playbook, 15 calculators, a downloadable PDF, a 30-second map video for Reels, TikTok and Stories, and an AI chat that can answer anything the analysis doesn't cover. You can also put any two analyses side by side to compare them. On Pro, you also get a view-only link to share with clients, and every shared analysis collects verified leads.`,
   },
   {
     q: "What is a neighbourhood analysis for real estate agents?",
@@ -381,7 +381,7 @@ export const faqs = [
   },
   {
     q: "Does it help with buyer clients and investors?",
-    a: "Yes. For buyers, the analysis puts the watch-outs up front (crime compared with the province, the nearest highway and rail line, flood regulation in Ontario and planned development) and runs affordability, closing costs, land transfer tax and rent vs buy. For investors, the rental calculator gives monthly cash flow and cap rate. You can also compare any two analyses side by side.",
+    a: "Yes. For buyers, the analysis puts the watch-outs up front (crime compared with the province, the nearest highway and rail line, flood regulation in Ontario and planned development) shows the monthly cost beside the list price (mortgage, property tax and condo fees, with the income a lender will want), and runs affordability, closing costs, land transfer tax and rent vs buy. For investors, the rental calculator gives monthly cash flow and cap rate. You can also compare any two analyses side by side, mark the homes you've toured with your own 1-to-5 star rating, and see a personal fit score for each home based on what you said matters most.",
   },
   {
     q: "Can I use Areaview in ChatGPT or Claude?",
@@ -393,7 +393,7 @@ export const faqs = [
   },
   {
     q: "Can a shared analysis bring me leads?",
-    a: "Yes, on Pro. Put the link on your listing page or an open house QR code: visitors see the overview and the calculators, and unlock the rest of the analysis by entering their name, email and phone and a code sent by email or text. You get each verified lead in the Leads tab of the analysis, with a status to track your follow-up, and an email the moment they unlock it. Visitors agree to be contacted about the property before they get the code.",
+    a: "Yes, on Pro. Put the link on your listing page or an open house QR code: visitors see the overview and the calculators, and unlock the rest of the analysis by entering their name, email and phone and a code sent by email or text. You get each verified lead in the Leads tab of the analysis, with a status to track your follow-up, and an email the moment they unlock it. Visitors agree to be contacted about the property before they get the code. The link also shows your open house dates with an Add to calendar button, a Request a tour button that sends you their preferred times, and buttons to share it on Facebook, X, WhatsApp, LinkedIn or by email.",
   },
   {
     q: "Can I put my own branding on it?",
@@ -421,7 +421,7 @@ export const faqs = [
   },
   {
     q: "Are the real estate calculators free?",
-    a: "Yes. The land transfer tax, mortgage affordability, closing costs, seller net sheet, commission, rental property and rent vs buy calculators on the Free tools page work without an account. Inside an analysis, all 13 calculators start from the home's list price and their scenarios go into the PDF.",
+    a: "Yes. Every calculator on the Free tools page works without an account: mortgage payments, down payment, CMHC insurance, affordability, land transfer tax, closing costs, property tax, refinancing, the seller net sheet, commission, rental property, price per square foot and more. Inside an analysis, all 15 calculators start from the home's list price and their scenarios go into the PDF.",
   },
   {
     q: "How long does an analysis take?",

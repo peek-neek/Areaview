@@ -11,6 +11,7 @@ import {
   SHARE_COOKIE,
   SHARED_TAB_SECTIONS,
   type ShareableTab,
+  type ShareAccess,
   UNLOCK_COOKIE,
 } from "@/lib/report-share";
 import type { ReportData } from "@/components/globals/report/report-format";
@@ -100,6 +101,8 @@ export type ShareAccessResult =
       tabs: ShareableTab[];
       /** Where the address links (Google Maps when null). */
       listingUrl: string | null;
+      /** Anyone with the link, or only the people it names. */
+      access: ShareAccess;
     }
   | { status: "not-found" }
   | { status: "sign-in" }
@@ -121,6 +124,7 @@ export async function checkShare(token: string): Promise<ShareAccessResult> {
     ownerId: share.report.userId,
     tabs: asTabs(share.tabs),
     listingUrl: share.listingUrl,
+    access: (share.access === "anyone" ? "anyone" : "restricted") as ShareAccess,
   } as const;
   if (share.access === "anyone") return ok;
 
@@ -205,6 +209,10 @@ export async function sharedReport(reportId: string, tabs: ShareableTab[]) {
   const visible = forBrowser({
     ...report,
     sections: visibleSections(report.sections, tabs),
+    // The owner's own take and activity stay private.
+    touredAt: null,
+    rating: null,
+    lastOpenedAt: null,
   });
   return JSON.parse(JSON.stringify(visible)) as typeof visible;
 }

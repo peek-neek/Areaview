@@ -1,5 +1,6 @@
 "use client";
 
+import { sizeText } from "./home-facts";
 import {
   BathIcon,
   BedDoubleIcon,
@@ -8,7 +9,7 @@ import {
   MapPinIcon,
   PencilIcon,
   PlusIcon,
-  SparklesIcon,
+  RulerIcon,
   TagIcon,
 } from "lucide-react";
 import { useState } from "react";
@@ -102,10 +103,9 @@ export function PropertySection({
         <FieldRow label="List price" icon={TagIcon} empty={missing}>
           {listing?.listPrice != null && formatPrice(listing.listPrice)}
         </FieldRow>
-        <FieldRow label="Standout features" icon={SparklesIcon} empty={missing}>
-          {listing?.features && (
-            <span className="whitespace-pre-line">{listing.features}</span>
-          )}
+        <FieldRow label="Size" icon={RulerIcon} empty={missing}>
+          {listing?.squareFeet != null &&
+            sizeText(listing.squareFeet, listing.listPrice)}
         </FieldRow>
       </dl>
 

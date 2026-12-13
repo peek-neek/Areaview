@@ -1,6 +1,7 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import type { AreaRent } from "@/lib/finance/market-rent";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeftRightIcon,
   BadgeDollarSignIcon,
@@ -10,6 +11,8 @@ import {
   HandCoinsIcon,
   HouseIcon,
   LandmarkIcon,
+  PiggyBankIcon,
+  RulerIcon,
   type LucideIcon,
   ReceiptTextIcon,
   RefreshCcwIcon,
@@ -34,6 +37,7 @@ import {
 } from "./calc-ui";
 import { CalcExportButton } from "./calc-export";
 import { roundTo } from "@/lib/finance/defaults";
+import { SECTION_KEYS } from "@/lib/report-sections";
 import { minDownPayment } from "@/lib/finance/mortgage";
 import { RULES_CHECKED } from "@/lib/finance/ontario-rules";
 import {
@@ -49,6 +53,7 @@ import { AffordabilityCalculator } from "./affordability-calculator";
 import { BridgeCalculator } from "./bridge-calculator";
 import { ClosingCostsCalculator } from "./closing-costs-calculator";
 import { CommissionCalculator } from "./commission-calculator";
+import { DownPaymentCalculator } from "./down-payment-calculator";
 import { LandTransferCalculator } from "./land-transfer-calculator";
 import { MortgageCalculator } from "./mortgage-calculator";
 import { OwnershipCalculator } from "./ownership-calculator";
@@ -58,6 +63,7 @@ import { RefinanceCalculator } from "./refinance-calculator";
 import { RentVsBuyCalculator } from "./rent-vs-buy-calculator";
 import { RentalCalculator } from "./rental-calculator";
 import { SellerNetCalculator } from "./seller-net-calculator";
+import { PricePerSqFtCalculator } from "./price-per-sqft-calculator";
 
 // The input types live with the shared scenario module (tab, saved
 // inputs, PDF and chat all use one shape); re-exported for the screens.
@@ -66,6 +72,7 @@ export type {
   BridgeState,
   ClosingState,
   CommissionState,
+  DownState,
   OwnershipState,
   PrepayState,
   PurchaseState,
@@ -73,6 +80,7 @@ export type {
   RentalState,
   RentVsBuyState,
   SellerState,
+  SizeState,
   TaxState,
 } from "@/lib/finance/scenario";
 
@@ -97,6 +105,18 @@ const GROUPS = [
         label: "Payment",
         description: "Mortgage payments, insurance and interest over time",
         icon: CalculatorIcon,
+      },
+      {
+        id: "downPayment",
+        label: "Down payment",
+        description: "The minimum, your options and how long to save",
+        icon: PiggyBankIcon,
+      },
+      {
+        id: "pricePerSqFt",
+        label: "Price per sq ft",
+        description: "Price per square foot, next to nearby homes",
+        icon: RulerIcon,
       },
       {
         id: "affordability",
@@ -221,9 +241,13 @@ export function CalculatorsTab({
   city,
   province,
   propertyType,
+  rent = null,
+  areaRent = null,
+  squareFeet = null,
   saved,
   initialCalculator = "payment",
   address,
+  focus = null,
 }: {
   /** The report to autosave to; omitted on the standalone page. */
   reportId?: string;
@@ -233,15 +257,29 @@ export function CalculatorsTab({
   city: string | null;
   province: string | null;
   propertyType: string | null;
+  /** CMHC's typical rent for the home's area and size (rental calculators start from it). */
+  rent?: number | null;
+  /** The same CMHC figure with where it's from, shown under the rent fields (houses too). */
+  areaRent?: AreaRent | null;
+  /** The home's living area from its details. */
+  squareFeet?: number | null;
   /** Inputs saved on this report earlier (merged over the defaults). */
   saved: SavedCalculators | null;
   /** The calculator shown first (the public tool pages each open on theirs). */
   initialCalculator?: CalculatorId;
+  /** Another part of the report asked for this calculator (a new object each time). */
+  focus?: { id: CalculatorId } | null;
   /** The home's address, for the downloaded image's header. */
   address?: string | null;
 }) {
-  const context = { listPrice, city, province, propertyType };
-  const [active, setActive] = useState<CalculatorId>(initialCalculator);
+  const context = { listPrice, city, province, propertyType, rent, squareFeet };
+  const [active, setActive] = useState<CalculatorId>(focus?.id ?? initialCalculator);
+  // A request while the tab is already open: switch to it.
+  const [seenFocus, setSeenFocus] = useState(focus);
+  if (focus !== seenFocus) {
+    setSeenFocus(focus);
+    if (focus) setActive(focus.id);
+  }
   // Start from the defaults with any saved changes laid over them.
   const [start] = useState(() => mergeInputs(defaultInputs(context), saved));
   const [purchase, setPurchaseState] = useState(start.purchase);
@@ -256,12 +294,36 @@ export function CalculatorsTab({
   const [prepay, setPrepayState] = useState(start.prepay);
   const [bridge, setBridgeState] = useState(start.bridge);
   const [tax, setTaxState] = useState(start.tax);
+  const [down, setDownState] = useState(start.down);
+  const [size, setSizeState] = useState(start.size);
 
   // Autosave: the agent's figures persist on the report and feed the PDF
   // and the chat. Only edits mark the inputs dirty (not the first render).
   const trpc = useTRPC();
+  const queryClient = useQueryClient();
   const { mutate: saveInputs, isPending: saving } = useMutation(
     trpc.report.saveCalculators.mutationOptions({
+      // Into the cached report too, so what reads the figures (the monthly
+      // estimate beside the price) updates without a refetch.
+      onSuccess: (r, vars) => {
+        const key = trpc.report.byId.queryKey({ id: vars.id });
+        const data = { ...vars.inputs, savedAt: r.savedAt };
+        let found = false;
+        queryClient.setQueryData(key, (old) => {
+          if (!old) return old;
+          found = old.sections.some((s) => s.key === SECTION_KEYS.calculators);
+          return found
+            ? {
+                ...old,
+                sections: old.sections.map((s) =>
+                  s.key === SECTION_KEYS.calculators ? { ...s, data } : s,
+                ),
+              }
+            : old;
+        });
+        // First save on this report: no row to update, so fetch it.
+        if (!found) void queryClient.invalidateQueries({ queryKey: key });
+      },
       onError: (error) =>
         notify.error("Couldn't save your figures", {
           id: `calculators:${reportId}`,
@@ -289,6 +351,8 @@ export function CalculatorsTab({
         prepay,
         bridge,
         tax,
+        down,
+        size,
       };
       if (reportId) {
         saveInputs(
@@ -325,6 +389,8 @@ export function CalculatorsTab({
     prepay,
     bridge,
     tax,
+    down,
+    size,
   ]);
 
   const setAll = (inputs: CalculatorInputs) => {
@@ -340,6 +406,8 @@ export function CalculatorsTab({
     setPrepayState(inputs.prepay);
     setBridgeState(inputs.bridge);
     setTaxState(inputs.tax);
+    setDownState(inputs.down);
+    setSizeState(inputs.size);
   };
   /** Back to the defaults for this report, and clear what's saved. */
   const resetAll = () => {
@@ -563,6 +631,25 @@ export function CalculatorsTab({
                 {...priceProps}
               />
             )}
+            {active === "downPayment" && (
+              <DownPaymentCalculator
+                purchase={purchase}
+                setPurchase={patch(setPurchaseState)}
+                state={down}
+                set={patch(setDownState)}
+                {...priceProps}
+              />
+            )}
+            {active === "pricePerSqFt" && (
+              <PricePerSqFtCalculator
+                purchase={purchase}
+                setPurchase={patch(setPurchaseState)}
+                state={size}
+                set={patch(setSizeState)}
+                homeSquareFeet={squareFeet}
+                {...priceProps}
+              />
+            )}
             {active === "affordability" && (
               <AffordabilityCalculator
                 purchase={purchase}
@@ -638,6 +725,7 @@ export function CalculatorsTab({
             )}
             {active === "rental" && (
               <RentalCalculator
+                areaRent={areaRent}
                 state={rental}
                 set={patch(setRentalState)}
                 province={purchase.province}
@@ -646,6 +734,7 @@ export function CalculatorsTab({
             )}
             {active === "rentVsBuy" && (
               <RentVsBuyCalculator
+                areaRent={areaRent}
                 purchase={purchase}
                 setPurchase={patch(setPurchaseState)}
                 state={rvb}

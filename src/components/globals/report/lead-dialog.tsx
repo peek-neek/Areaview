@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  CalendarCheckIcon,
   CircleCheckIcon,
   FileDownIcon,
   LockOpenIcon,
@@ -24,10 +25,12 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Spinner } from "@/components/ui/spinner";
 import { SegmentedChoice } from "@/components/globals/option-tiles";
-import type { LeadChannel } from "@/lib/lead-validation";
+import { type LeadChannel, TOUR_MESSAGE_MAX, TOUR_TIMES_MAX } from "@/lib/lead-validation";
+import { formatOpenHouse, type OpenHouse } from "@/lib/open-house";
 import { IconTile } from "./dash-card";
 import type { LeadAgent } from "./lead-capture";
 import { REPORT_TABS, tabAccent } from "./report-tabs";
@@ -57,7 +60,7 @@ function StepBar({ step }: { step: (typeof STEPS)[number] }) {
 type Step =
   | { kind: "form" }
   | { kind: "code"; leadId: string; sentTo: string }
-  | { kind: "done"; downloadUrl: string; unlocked: boolean };
+  | { kind: "done"; downloadUrl: string; unlocked: boolean; tour: boolean };
 
 type ApiError = { error: string; code: string; field?: string };
 
@@ -76,16 +79,22 @@ async function post<T>(url: string, body: unknown): Promise<T | ApiError> {
 const isError = (r: unknown): r is ApiError =>
   typeof r === "object" && r !== null && "error" in r;
 
+export type LeadPurpose = "unlock" | "download" | "tour";
+
 /**
  * "Get the full report" on a Pro agent's shared report: name, email and
  * phone, then a one-time code by text or email. Then the locked tabs open
- * (`purpose: "unlock"`, offering the PDF) or the PDF downloads.
+ * (`purpose: "unlock"`, offering the PDF) or the PDF downloads. "tour"
+ * also asks when suits them; confirming sends the agent the request (and
+ * opens any locked tabs too).
  */
 export function LeadDialog({
   token,
   agent,
   smsAvailable,
   purpose,
+  locked = false,
+  openHouses = [],
   onVerified,
   open,
   onOpenChange,
@@ -94,8 +103,12 @@ export function LeadDialog({
   agent: LeadAgent;
   /** Text codes are set up (Twilio); otherwise email only. */
   smsAvailable: boolean;
-  /** Unlock the report's locked tabs, or download the PDF. */
-  purpose: "unlock" | "download";
+  /** Unlock the report's locked tabs, download the PDF, or ask for a tour. */
+  purpose: LeadPurpose;
+  /** Tabs are still locked (a tour request opens them too). */
+  locked?: boolean;
+  /** Upcoming open houses: one tap fills in "When suits you". */
+  openHouses?: OpenHouse[];
   /** After a correct code (which also unlocks the tabs in this browser). */
   onVerified: () => void;
   open: boolean;
@@ -110,12 +123,22 @@ export function LeadDialog({
   const [channel, setChannel] = useState<LeadChannel>(smsAvailable ? "sms" : "email");
   const [consent, setConsent] = useState(false);
   const [honeypot, setHoneypot] = useState("");
+  const [tourTimes, setTourTimes] = useState("");
+  const [tourMessage, setTourMessage] = useState("");
   const [code, setCode] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
+  // Opened for something else (a tour after the PDF): start at the form
+  // again, with their details still filled in.
+  const [seenPurpose, setSeenPurpose] = useState(purpose);
+  if (seenPurpose !== purpose) {
+    setSeenPurpose(purpose);
+    setStep({ kind: "form" });
+    setError(null);
+  }
 
   const fieldError = (field: string) => (error?.field === field ? error.error : null);
-  const generalError = error && !["name", "email", "phone", "consent", "code"].includes(error.field ?? "")
+  const generalError = error && !["name", "email", "phone", "consent", "code", "tour"].includes(error.field ?? "")
     ? error.error
     : null;
 
@@ -124,7 +147,15 @@ export function LeadDialog({
     setError(null);
     const result = await post<{ leadId: string; sentTo: string }>(
       `/api/share/${token}/lead/code`,
-      { name, email, phone, channel, consent, website: honeypot },
+      {
+        name,
+        email,
+        phone,
+        channel,
+        consent,
+        website: honeypot,
+        ...(purpose === "tour" ? { tour: { times: tourTimes, message: tourMessage } } : {}),
+      },
     );
     setPending(false);
     if (isError(result)) return setError(result);
@@ -145,10 +176,11 @@ export function LeadDialog({
       setCode("");
       return setError(result);
     }
-    const unlocked = purpose === "unlock";
-    setStep({ kind: "done", downloadUrl: result.downloadUrl, unlocked });
+    const tour = purpose === "tour";
+    const unlocked = purpose === "unlock" || (tour && locked);
+    setStep({ kind: "done", downloadUrl: result.downloadUrl, unlocked, tour });
     // An attachment: downloads without leaving the page.
-    if (!unlocked) window.location.assign(result.downloadUrl);
+    if (purpose === "download") window.location.assign(result.downloadUrl);
     onVerified();
   }
 
@@ -172,13 +204,25 @@ export function LeadDialog({
           >
             <DialogHeader>
               <DialogMedia>
-                {purpose === "unlock" ? <LockOpenIcon /> : <FileDownIcon />}
+                {purpose === "tour" ? (
+                  <CalendarCheckIcon />
+                ) : purpose === "unlock" ? (
+                  <LockOpenIcon />
+                ) : (
+                  <FileDownIcon />
+                )}
               </DialogMedia>
               <DialogTitle>
-                {purpose === "unlock" ? "Unlock the full analysis" : "Get the full analysis"}
+                {purpose === "tour"
+                  ? "Request a tour"
+                  : purpose === "unlock"
+                    ? "Unlock the full analysis"
+                    : "Get the full analysis"}
               </DialogTitle>
               <DialogDescription>
-                From {agentName}. We&apos;ll send a one-time code to confirm it&apos;s you.
+                {purpose === "tour"
+                  ? `${agentName} will confirm a time with you. We'll send a one-time code first, so your request reaches them.`
+                  : `From ${agentName}. We'll send a one-time code to confirm it's you.`}
               </DialogDescription>
             </DialogHeader>
 
@@ -253,6 +297,54 @@ export function LeadDialog({
               </Collapse>
             </Field>
             </div>
+
+            {purpose === "tour" && (
+              <>
+                <Field>
+                  <FieldLabel htmlFor="tour-times">When suits you?</FieldLabel>
+                  <Input
+                    id="tour-times"
+                    value={tourTimes}
+                    onChange={(e) => setTourTimes(e.target.value)}
+                    placeholder="e.g. Weekday evenings or Saturday morning"
+                    maxLength={TOUR_TIMES_MAX}
+                  />
+                  {openHouses.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs text-foreground/55">Or the open house:</span>
+                      {openHouses.map((slot) => {
+                        const label = `Open house ${formatOpenHouse(slot)}`;
+                        return (
+                          <Button
+                            key={`${slot.date}-${slot.start}`}
+                            type="button"
+                            variant={tourTimes === label ? "secondary" : "outline"}
+                            size="xs"
+                            onClick={() => setTourTimes(label)}
+                          >
+                            {formatOpenHouse(slot)}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="tour-message">
+                    Anything to add? <span className="font-normal text-foreground/55">(optional)</span>
+                  </FieldLabel>
+                  <Textarea
+                    id="tour-message"
+                    rows={2}
+                    value={tourMessage}
+                    onChange={(e) => setTourMessage(e.target.value)}
+                    placeholder="e.g. We're pre-approved and moving in the spring."
+                    maxLength={TOUR_MESSAGE_MAX}
+                    className="field-sizing-fixed h-16 resize-none"
+                  />
+                </Field>
+              </>
+            )}
 
             {/* Honeypot: off-screen and skipped by keyboards and screen
                 readers; only bots fill it in. */}
@@ -383,11 +475,24 @@ export function LeadDialog({
                 <CircleCheckIcon />
               </DialogMedia>
               <DialogTitle>
-                {step.unlocked ? "You're in. The full analysis is open" : "Your analysis is downloading"}
+                {step.tour
+                  ? "Tour request sent"
+                  : step.unlocked
+                    ? "You're in. The full analysis is open"
+                    : "Your analysis is downloading"}
               </DialogTitle>
               <DialogDescription>
-                {step.unlocked && "Every section is unlocked on this device. "}
-                We&apos;ve also emailed you the PDF link. {agentName} will be in touch.
+                {step.tour ? (
+                  <>
+                    {agentName} will be in touch to confirm a time.
+                    {step.unlocked && " Every section of the analysis is unlocked on this device too."}
+                  </>
+                ) : (
+                  <>
+                    {step.unlocked && "Every section is unlocked on this device. "}
+                    We&apos;ve also emailed you the PDF link. {agentName} will be in touch.
+                  </>
+                )}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
@@ -397,7 +502,7 @@ export function LeadDialog({
                 render={<a href={step.downloadUrl} />}
               >
                 <FileDownIcon data-icon="inline-start" aria-hidden />
-                {step.unlocked ? "Download PDF" : "Download again"}
+                {step.unlocked || step.tour ? "Download PDF" : "Download again"}
               </Button>
               <DialogClose render={<Button />}>
                 {step.unlocked ? "See the analysis" : "Done"}

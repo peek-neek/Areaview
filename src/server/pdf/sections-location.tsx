@@ -1,3 +1,5 @@
+import { formatPerSqFt, formatSqFt, pricePerSqFt } from "@/lib/finance/size";
+import { formatOpenHouse, upcomingOpenHouses } from "@/lib/open-house";
 import { Image, Link, Path, Svg, Text, View } from "@react-pdf/renderer";
 import {
   AlertTriangleIcon,
@@ -194,7 +196,19 @@ export function CoverPage({ d, images }: { d: PdfData; images: PdfImages }) {
     p?.unitNumber && { label: "Unit", value: p.unitNumber },
     l?.bedrooms != null && { label: "Bedrooms", value: String(l.bedrooms) },
     l?.bathrooms != null && { label: "Bathrooms", value: String(l.bathrooms) },
+    l?.squareFeet != null && {
+      label: "Size",
+      value: `${formatSqFt(l.squareFeet)}${
+        pricePerSqFt(l.listPrice, l.squareFeet)
+          ? ` (${formatPerSqFt(pricePerSqFt(l.listPrice, l.squareFeet)!)})`
+          : ""
+      }`,
+    },
     l?.listPrice != null && { label: "List price", value: money(l.listPrice) },
+    ...upcomingOpenHouses(l?.openHouses).map((slot, i, all) => ({
+      label: all.length > 1 ? `Open house ${i + 1}` : "Open house",
+      value: formatOpenHouse(slot),
+    })),
     p?.pin && { label: "Land Registry PIN", value: p.pin },
     p?.rollNumber && { label: "MPAC roll number", value: p.rollNumber },
   ].filter(Boolean) as { label: string; value: string }[];
@@ -362,6 +376,7 @@ export function StoryPage({ d, n }: { d: PdfData; n: number }) {
           {i.summary}
         </Text>
       </Card>
+
 
       <H2 nav={{ section: "story", record: d.recordSub }}>A day in the neighbourhood</H2>
       <Para>{i.dayInTheLife}</Para>

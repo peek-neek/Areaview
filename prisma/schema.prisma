@@ -39,6 +39,12 @@ model Report {
   buildSeconds Int?
   /// When the agent pinned it to the top of the sidebar; null when not pinned.
   pinnedAt     DateTime?
+  /// The day they toured the home ("I've toured this"); null when not yet.
+  touredAt     DateTime?
+  /// Their own 1–5 star rating of the home; null when not rated.
+  rating       Int?
+  /// When its owner last opened it (the dashboard's "Recently opened").
+  lastOpenedAt DateTime?
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
@@ -53,6 +59,7 @@ model Report {
   visits         ShareVisit[]
 
   @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, lastOpenedAt(sort: Desc)])
 }
 
 /// Two reports compared side by side. Each property is an ordinary report
@@ -524,6 +531,11 @@ model ReportLead {
   verifiedAt      DateTime?
   /// The agent's follow-up status.
   status          LeadStatus @default(new)
+  /// Latest "Request a tour" from the shared report, with what they asked.
+  tourRequestedAt DateTime?
+  /// When suits them, as they typed it ("Saturday morning").
+  tourTimes       String?
+  tourMessage     String?
   ip              String?
   userAgent       String?
   createdAt       DateTime  @default(now())
@@ -547,6 +559,8 @@ model LeadVerification {
   target     String
   codeHash   String?
   attempts   Int        @default(0)
+  /// Sent for a tour request: confirming it tells the agent about the tour.
+  forTour    Boolean    @default(false)
   ip         String?
   expiresAt  DateTime
   verifiedAt DateTime?

@@ -179,7 +179,7 @@ export function ToolPage({
 
         <section aria-label="Calculator" className="bg-muted/50 px-4 py-6 sm:px-8 sm:py-8">
           <div className="mx-auto w-full max-w-7xl">
-            <StandaloneCalculators initialCalculator={t.calculator} fit />
+            <StandaloneCalculators initialCalculator={t.calculator} preset={t.preset} fit />
           </div>
         </section>
 

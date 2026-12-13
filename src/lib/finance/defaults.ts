@@ -19,6 +19,12 @@ export const DEFAULTS = {
   condoFees: 550,
   /** Renewal: current rate vs today's, and the balance share. */
   currentRate: 0.0549,
+  /** Down payment calculator: saved so far, and put aside each month. */
+  downSaved: 30_000,
+  downMonthlySaving: 1_500,
+  /** Example living areas until the home's size is entered. */
+  sizeCondo: 750,
+  sizeHouse: 1_800,
   refiBalanceShare: 0.6,
   refiRemainingYears: 20,
   /** Seller's mortgage as a share of the price. */

@@ -1,6 +1,7 @@
 import {
   ArrowRightIcon,
   ArrowUpRightIcon,
+  BanknoteIcon,
   Building2Icon,
   CalculatorIcon,
   HandCoinsIcon,
@@ -31,7 +32,22 @@ const ICONS: Partial<Record<Tool["calculator"], LucideIcon>> = {
   closing: ReceiptIcon,
   rental: Building2Icon,
   rentVsBuy: ScaleIcon,
+  payment: BanknoteIcon,
 };
+
+/**
+ * The seven calculators on the homepage: the grid is four across with the
+ * report as the eighth cell. The rest are one click away on /tools.
+ */
+const HOMEPAGE = [
+  "mortgage-payment-calculator",
+  "mortgage-affordability-calculator",
+  "land-transfer-tax-calculator",
+  "closing-costs-calculator",
+  "seller-net-sheet-calculator",
+  "real-estate-commission-calculator",
+  "rental-property-calculator",
+];
 
 /** One line per card, in step with each calculator's own page. */
 const BLURBS: Record<string, string> = {
@@ -49,6 +65,8 @@ const BLURBS: Record<string, string> = {
     "Monthly cash flow, cap rate and cash-on-cash return, with Canadian mortgage rules built in.",
   "rent-vs-buy-calculator":
     "Net worth from buying compared with renting and investing the difference, over the years you choose.",
+  "mortgage-payment-calculator":
+    "Monthly, bi-weekly or accelerated payments with CMHC insurance, and the full amortization schedule.",
 };
 
 /**
@@ -87,7 +105,7 @@ export function FreeTools() {
         </div>
 
         <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {TOOLS.map((tool, i) => {
+          {HOMEPAGE.map((slug) => TOOLS.find((t) => t.slug === slug)!).map((tool, i) => {
             const Icon = ICONS[tool.calculator] ?? CalculatorIcon;
             return (
               <motion.li
@@ -134,7 +152,7 @@ export function FreeTools() {
             >
               <IconTile icon={CalculatorIcon} accent={SECTION_ACCENT.calculators} size="lg" solid />
               <span className="mt-5 font-semibold tracking-tight">
-                13 calculators in every analysis
+                15 calculators in every analysis
               </span>
               <span className="mt-1.5 text-sm leading-relaxed text-white/80 text-pretty">
                 Inside an analysis they start from the home&apos;s list price,

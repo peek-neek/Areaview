@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import { SocialShare } from "./social-share";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CheckIcon,
@@ -512,6 +513,16 @@ function ShareForm({ reportId }: { reportId: string }) {
                   {copied ? "Copied" : "Copy"}
                 </Button>
               </div>
+              {/* Restricted links only open for the people named. */}
+              {url && share?.access === "anyone" && (
+                <SocialShare
+                  url={url}
+                  label="Post it"
+                  subject="Neighbourhood analysis for this home"
+                  text="What's around this home: amenities, schools, commute, safety and more."
+                  className="pt-3"
+                />
+              )}
               <Collapse open={changed}>
                 <p className="pt-2 text-xs text-foreground/60">
                   Save to apply your changes; the link stays the same.

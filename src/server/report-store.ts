@@ -212,6 +212,9 @@ export const reportStore = {
         mode: true,
         createdAt: true,
         pinnedAt: true,
+        touredAt: true,
+        rating: true,
+        lastOpenedAt: true,
         property: {
           select: {
             formattedAddress: true,
@@ -242,6 +245,24 @@ export const reportStore = {
       data: { pinnedAt },
     });
     return count > 0 ? pinnedAt : undefined;
+  },
+
+  /**
+   * The owner's own take on the home: the day they toured it and their 1–5
+   * stars (null clears either). Returns false if not found.
+   */
+  async setVisitForUser(
+    id: string,
+    userId: string,
+    visit: { touredAt?: Date | null; rating?: number | null },
+  ) {
+    const { count } = await db.report.updateMany({ where: { id, userId }, data: visit });
+    return count > 0;
+  },
+
+  /** Records that its owner opened it (the dashboard's "Recently opened"). */
+  async markOpenedForUser(id: string, userId: string) {
+    await db.report.updateMany({ where: { id, userId }, data: { lastOpenedAt: new Date() } });
   },
 
   /** Deletes a report (jobs and sections cascade). Returns false if not found. */

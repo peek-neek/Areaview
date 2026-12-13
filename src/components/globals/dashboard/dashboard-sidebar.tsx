@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import {
   CalculatorIcon,
+  CircleCheckIcon,
   ChartSplineIcon,
   ChevronDownIcon,
   FileTextIcon,
@@ -18,6 +19,7 @@ import {
   PinOffIcon,
   PlusIcon,
   SearchIcon,
+  StarIcon,
   Trash2Icon,
 } from "lucide-react";
 import {
@@ -32,11 +34,13 @@ import {
   createContext,
   Suspense,
   use,
+  useEffect,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
 import { Logo } from "@/components/globals/homepage/logo";
+import { type SegmentOption, SegmentedChoice } from "@/components/globals/option-tiles";
 import { startNavigationProgress } from "@/components/globals/top-progress";
 import {
   Collapsible,
@@ -120,6 +124,9 @@ type HistoryItem = {
   inputAddress: string;
   createdAt?: Date | string;
   pinnedAt?: Date | string | null;
+  /** "Your take": toured, and 1–5 stars. */
+  touredAt?: Date | string | null;
+  rating?: number | null;
   property: {
     formattedAddress: string | null;
     city: string | null;
@@ -129,6 +136,26 @@ type HistoryItem = {
     updatedAt?: Date | string;
   } | null;
 };
+
+const hasTake = (item: HistoryItem) => Boolean(item.touredAt) || item.rating != null;
+
+/** After the place: a check once toured, and the stars as "★ 4". */
+function TakeMarks({ item }: { item: HistoryItem }) {
+  if (!hasTake(item)) return null;
+  return (
+    <span className="ml-auto flex shrink-0 items-center gap-1.5">
+      {item.touredAt && (
+        <CircleCheckIcon aria-label="Toured" className="size-3 text-emerald-600" />
+      )}
+      {item.rating != null && (
+        <span className="flex items-center gap-0.5 tabular-nums" aria-label={`${item.rating} out of 5 stars`}>
+          <StarIcon aria-hidden className="size-3 fill-amber-400 text-amber-400" />
+          {item.rating}
+        </span>
+      )}
+    </span>
+  );
+}
 
 /** A comparison in the history: its two reports. */
 type ComparisonItem = {
@@ -200,8 +227,6 @@ function describe(item: HistoryItem) {
     : { full, title: street, subtitle: place };
 }
 
-const DAY = 86_400_000;
-
 /** A report's icon, in a small square (comparisons: the compare icon). */
 function EntryIcon({ icon: Icon }: { icon: typeof FileTextIcon }) {
   return (
@@ -215,46 +240,22 @@ const time = (d: Date | string | null | undefined) =>
   d ? new Date(d).getTime() : 0;
 
 /**
- * Pinned (newest pin first), then the rest by age: Today / Previous 7 days /
- * Previous 30 days / Older.
+ * Pinned (newest pin first), then everything else, newest first, in one
+ * section (`label`: "Analyses" or "Comparisons").
  */
-function groupEntries(items: Entry[]) {
+function groupEntries(items: Entry[], label: string) {
   const pinned = items
     .filter((e) => e.pinnedAt)
     .sort((x, y) => time(y.pinnedAt) - time(x.pinnedAt));
   const groups = [
     { label: "Pinned", items: pinned },
-    ...groupByAge(items.filter((e) => !e.pinnedAt)),
+    { label, items: items.filter((e) => !e.pinnedAt) },
   ];
-  return groups.filter((g) => g.items.length > 0);
-}
-
-/** Today / Previous 7 days / Previous 30 days / Older. */
-function groupByAge(items: Entry[]) {
-  const startOfToday = new Date().setHours(0, 0, 0, 0);
-  const groups = [
-    { label: "Today", from: startOfToday, items: [] as Entry[] },
-    {
-      label: "Previous 7 days",
-      from: startOfToday - 7 * DAY,
-      items: [] as Entry[],
-    },
-    {
-      label: "Previous 30 days",
-      from: startOfToday - 30 * DAY,
-      items: [] as Entry[],
-    },
-    { label: "Older", from: -Infinity, items: [] as Entry[] },
-  ];
-  for (const item of items) {
-    const time = new Date(item.createdAt).getTime();
-    groups.find((g) => time >= g.from)!.items.push(item);
-  }
   return groups.filter((g) => g.items.length > 0);
 }
 
 /*
- * Which history sections (Pinned, Today, …) the agent has collapsed,
+ * Which history sections (Pinned, Analyses, Comparisons) the agent has collapsed,
  * remembered in this browser by label.
  */
 const COLLAPSED_KEY = "areaview:sidebar-collapsed-groups";
@@ -300,11 +301,24 @@ function useCollapsedGroups() {
 const GROUP_PANEL =
   "h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none";
 
-/** Search text and mobile-close handler, shared with the history slot. */
+/**
+ * The history's two lists: every property analysis (those made for a
+ * comparison too), or the comparisons.
+ */
+type HistoryView = "single" | "compare";
+
+const HISTORY_VIEWS = [
+  { id: "single", label: "Single", icon: FileTextIcon },
+  { id: "compare", label: "Compare", icon: GitCompareArrowsIcon },
+] as const satisfies readonly SegmentOption<HistoryView>[];
+
+/** Search text, list shown and mobile-close handler, shared with the history slot. */
 const HistoryContext = createContext<{
   search: string;
+  view: HistoryView;
+  setView: (view: HistoryView) => void;
   onNavigate: () => void;
-}>({ search: "", onNavigate: () => {} });
+}>({ search: "", view: "single", setView: () => {}, onNavigate: () => {} });
 
 export function HistorySkeleton() {
   // Same box as a loaded row: p-2 around a size-9 icon beside the title
@@ -400,7 +414,13 @@ function usePinToggle() {
 export function ReportHistory() {
   const trpc = useTRPC();
   const pathname = usePathname();
-  const { search, onNavigate } = use(HistoryContext);
+  const { search, view, setView, onNavigate } = use(HistoryContext);
+  // Opening a comparison shows the Compare list, and a property analysis the
+  // Single one, so the open item is always in the list shown.
+  useEffect(() => {
+    if (pathname.startsWith("/compare/")) setView("compare");
+    else if (pathname.startsWith("/reports/")) setView("single");
+  }, [pathname, setView]);
   const { data } = useSuspenseQuery(trpc.report.list.queryOptions());
   const { data: comparisons } = useSuspenseQuery(
     trpc.comparison.list.queryOptions(),
@@ -412,29 +432,32 @@ export function ReportHistory() {
   const groupsOpen = useCollapsedGroups();
 
   const term = search.trim().toLowerCase();
-  // A report that's part of a comparison is listed once, as the comparison
-  // (its A/B views open it). Deleting the comparison brings it back here.
-  const inComparison = new Set(
-    comparisons.flatMap((c) => [c.reportA.id, c.reportB.id]),
-  );
-  const entries: Entry[] = [
-    ...data
-      .filter((report) => !inComparison.has(report.id))
-      .map((report) => ({
-        kind: "report" as const,
-        id: report.id,
-        createdAt: report.createdAt,
-        pinnedAt: report.pinnedAt,
-        report,
-      })),
-    ...comparisons.map((comparison) => ({
-      kind: "comparison" as const,
-      id: comparison.id,
-      createdAt: comparison.createdAt,
-      pinnedAt: comparison.pinnedAt,
-      comparison,
-    })),
-  ].sort(
+  // Single: every property analysis, including those made for a
+  // comparison. Compare: every comparison, of new or existing analyses.
+  // How many comparisons each analysis is in (deleting it deletes them).
+  const comparisonCount = new Map<string, number>();
+  for (const c of comparisons) {
+    for (const id of [c.reportA.id, c.reportB.id]) {
+      comparisonCount.set(id, (comparisonCount.get(id) ?? 0) + 1);
+    }
+  }
+  const entries: Entry[] = (
+    view === "single"
+      ? data.map((report) => ({
+          kind: "report" as const,
+          id: report.id,
+          createdAt: report.createdAt,
+          pinnedAt: report.pinnedAt,
+          report,
+        }))
+      : comparisons.map((comparison) => ({
+          kind: "comparison" as const,
+          id: comparison.id,
+          createdAt: comparison.createdAt,
+          pinnedAt: comparison.pinnedAt,
+          comparison,
+        }))
+  ).sort(
     (x, y) => new Date(y.createdAt).getTime() - new Date(x.createdAt).getTime(),
   );
   const reports = entries.filter((entry) => {
@@ -447,8 +470,12 @@ export function ReportHistory() {
       // Fades in over the skeleton it replaces (no swap).
       <p className="animate-content-in px-5 py-3 text-sm text-foreground/60 motion-reduce:animate-none">
         {term
-          ? "No analyses match your search."
-          : "No analyses yet. Enter an address to create your first one."}
+          ? view === "single"
+            ? "No analyses match your search."
+            : "No comparisons match your search."
+          : view === "single"
+            ? "No analyses yet. Enter an address to create your first one."
+            : "No comparisons yet. Compare two properties from any analysis."}
       </p>
     );
   }
@@ -459,7 +486,7 @@ export function ReportHistory() {
       {/* Fades in over the skeleton it replaces (no swap). */}
       <div className="flex flex-col animate-content-in motion-reduce:animate-none">
       <AnimatePresence initial={false}>
-        {groupEntries(reports).map((group) => (
+        {groupEntries(reports, view === "single" ? "Analyses" : "Comparisons").map((group) => (
           <MotionSidebarGroup
             key={group.label}
             layout="position"
@@ -540,9 +567,10 @@ export function ReportHistory() {
                           <span className="block truncate font-medium">
                             {title}
                           </span>
-                          {subtitle && (
-                            <span className="block truncate text-xs text-foreground/55">
-                              {subtitle}
+                          {(subtitle || (entry.kind === "report" && hasTake(entry.report))) && (
+                            <span className="flex items-center gap-1.5 text-xs text-foreground/55">
+                              <span className="min-w-0 truncate">{subtitle}</span>
+                              {entry.kind === "report" && <TakeMarks item={entry.report} />}
                             </span>
                           )}
                         </span>
@@ -601,6 +629,10 @@ export function ReportHistory() {
                                 id: entry.id,
                                 label: title,
                                 kind: entry.kind,
+                                comparisons:
+                                  entry.kind === "report"
+                                    ? (comparisonCount.get(entry.id) ?? 0)
+                                    : 0,
                               })
                             }
                           >
@@ -700,6 +732,7 @@ function PageLinksLive({ onNavigate }: { onNavigate: () => void }) {
 export function DashboardSidebar({ history }: { history: React.ReactNode }) {
   const { isMobile, setOpenMobile, setOpen } = useSidebar();
   const [search, setSearch] = useState("");
+  const [view, setView] = useState<HistoryView>("single");
   const searchRef = useRef<HTMLInputElement>(null);
   const closeOnMobile = () => {
     if (isMobile) setOpenMobile(false);
@@ -780,10 +813,20 @@ export function DashboardSidebar({ history }: { history: React.ReactNode }) {
               <PageLinksLive onNavigate={closeOnMobile} />
             </Suspense>
           </SidebarMenu>
+          {/* Which history shows below: analyses or comparisons. Hidden
+            when collapsed, like the history itself. */}
+          <SegmentedChoice
+            options={HISTORY_VIEWS}
+            value={view}
+            onChange={setView}
+            label="Show in history"
+            size="sm"
+            className="group-data-[collapsible=icon]:hidden"
+          />
         </SidebarHeader>
 
         <SidebarContent className="pb-4 group-data-[collapsible=icon]:hidden">
-          <HistoryContext value={{ search, onNavigate: closeOnMobile }}>
+          <HistoryContext value={{ search, view, setView, onNavigate: closeOnMobile }}>
             {history}
           </HistoryContext>
         </SidebarContent>

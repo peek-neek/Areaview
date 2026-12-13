@@ -365,6 +365,34 @@ export function ratingFor(ease: number): number {
 /** A rating for display: always one decimal ("3.0", "3.4"). */
 export const formatRating = (rating: number) => rating.toFixed(1);
 
+export type MarketInputs = {
+  amenities: AmenitiesData | null;
+  commute: CommuteData | null;
+  schools: SchoolsData | null;
+  safety: SafetyData | null;
+  upside: UpsideData | null;
+  /** The agent's list price, when entered: adds the price point factor. */
+  listPrice?: number | null;
+  /** For the local property tax rate in the price point factor. */
+  city?: string | null;
+  /** Two-letter province code; Ontario when missing (older callers). */
+  province?: string | null;
+};
+
+/** Each factor the report has data for (the personal fit score reuses them). */
+export function marketFactors(data: MarketInputs, mode: TravelMode): MarketFactor[] {
+  return [
+    errands(data.amenities, mode),
+    transit(data.commute, mode),
+    commuteFactor(data.commute, mode),
+    schoolsFactor(data.schools, mode),
+    safetyFactor(data.safety),
+    environment(data.safety),
+    upsideFactor(data.upside),
+    pricePoint(data.listPrice, data.city, data.province),
+  ].filter((f): f is MarketFactor => f != null);
+}
+
 /**
  * The score, or null until enough of the report is in (at least three
  * factors, including errands or transit).
@@ -385,16 +413,7 @@ export function marketScore(
   },
   mode: TravelMode,
 ): MarketScore | null {
-  const factors = [
-    errands(data.amenities, mode),
-    transit(data.commute, mode),
-    commuteFactor(data.commute, mode),
-    schoolsFactor(data.schools, mode),
-    safetyFactor(data.safety),
-    environment(data.safety),
-    upsideFactor(data.upside),
-    pricePoint(data.listPrice, data.city, data.province),
-  ].filter((f): f is MarketFactor => f != null);
+  const factors = marketFactors(data, mode);
   if (
     factors.length < 3 ||
     !factors.some((f) => f.id === "errands" || f.id === "transit")

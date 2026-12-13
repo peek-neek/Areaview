@@ -1,9 +1,8 @@
 "use client";
 
-import { HouseIcon } from "lucide-react";
+import { CalendarPlusIcon, HouseIcon, Trash2Icon } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { cn } from "cn";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +20,8 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  FieldLegend,
+  FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -28,12 +29,18 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
 import {
   type ListingData,
   listingInputSchema,
   PROPERTY_TYPES,
 } from "@/lib/report-sections";
+import { DatePicker } from "@/components/globals/date-picker";
+import {
+  MAX_OPEN_HOUSES,
+  type OpenHouse,
+  openHouseSchema,
+  upcomingOpenHouses,
+} from "@/lib/open-house";
 import { useTRPC } from "@/trpc/client";
 import { errorText, notify } from "@/lib/notify";
 
@@ -42,13 +49,10 @@ type Values = {
   propertyType: string;
   bedrooms: string;
   bathrooms: string;
+  squareFeet: string;
   listPrice: string;
-  features: string;
 };
 type FieldName = keyof Values;
-
-/** Matches listingInputSchema's limit. */
-const FEATURES_MAX = 600;
 
 export function EditListingDialog({
   reportId,
@@ -72,12 +76,17 @@ export function EditListingDialog({
     propertyType: listing?.propertyType ?? "",
     bedrooms: listing?.bedrooms?.toString() ?? "",
     bathrooms: listing?.bathrooms?.toString() ?? "",
+    squareFeet: listing?.squareFeet?.toString() ?? "",
     listPrice: listing?.listPrice?.toString() ?? "",
-    features: listing?.features ?? "",
   });
   const [errors, setErrors] = useState<Partial<Record<FieldName, string[]>>>(
     {},
   );
+  // Past ones drop off when the dialog opens (and so on the next save).
+  const [openHouses, setOpenHouses] = useState<OpenHouse[]>(() =>
+    upcomingOpenHouses(listing?.openHouses),
+  );
+  const [slotErrors, setSlotErrors] = useState<(string | null)[]>([]);
 
   const toInput = (v: Values) => ({
     unitNumber: v.unitNumber,
@@ -85,8 +94,11 @@ export function EditListingDialog({
       (typeof PROPERTY_TYPES)[number] | null,
     bedrooms: v.bedrooms,
     bathrooms: v.bathrooms,
+    squareFeet: v.squareFeet.replace(/[,\s]/g, ""),
     listPrice: v.listPrice.replace(/[$,\s]/g, ""),
-    features: v.features,
+    // No longer asked for: an older analysis keeps what it has.
+    features: listing?.features ?? "",
+    openHouses,
   });
 
   const mutation = useMutation(
@@ -114,8 +126,14 @@ export function EditListingDialog({
   const onSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     const input = toInput(values);
+    const badSlots = openHouses.map((slot) => {
+      const check = openHouseSchema.safeParse(slot);
+      return check.success ? null : (check.error.issues[0]?.message ?? "Check this one");
+    });
+    setSlotErrors(badSlots);
     const parsed = listingInputSchema.safeParse(input);
-    if (!parsed.success) {
+    if (badSlots.some(Boolean) || !parsed.success) {
+      if (parsed.success) return;
       setErrors(z.flattenError(parsed.error).fieldErrors as typeof errors);
       return;
     }
@@ -139,8 +157,8 @@ export function EditListingDialog({
             </DialogMedia>
             <DialogTitle>Property details</DialogTitle>
             <DialogDescription className="text-foreground/65">
-              A few quick details make the AI copy specific to this listing. All
-              fields are optional.
+              The basics fill in the calculators and make the AI copy specific
+              to this home. All optional.
             </DialogDescription>
           </DialogHeader>
 
@@ -200,51 +218,40 @@ export function EditListingDialog({
                 {error("bathrooms")}
               </Field>
             </div>
-            <Field>
-              <FieldLabel htmlFor="listPrice">List price</FieldLabel>
-              <Input
-                id="listPrice"
-                inputMode="numeric"
-                value={values.listPrice}
-                onChange={(e) => set("listPrice")(e.target.value)}
-                placeholder="e.g. 1,299,000"
-                aria-invalid={Boolean(errors.listPrice)}
-              />
-              {error("listPrice")}
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="features">Standout features</FieldLabel>
-              <Textarea
-                id="features"
-                rows={4}
-                maxLength={FEATURES_MAX}
-                value={values.features}
-                onChange={(e) => set("features")(e.target.value)}
-                placeholder="e.g. Renovated kitchen, south-facing backyard, finished basement with separate entrance"
-                aria-invalid={Boolean(errors.features)}
-                aria-describedby="features-count"
-                // Fixed height: long text scrolls inside instead of growing
-                // the dialog past the screen.
-                className="field-sizing-fixed h-24 resize-none overflow-y-auto"
-              />
-              <div className="flex items-start justify-between gap-3">
-                <FieldDescription>
-                  Used only to make the marketing copy specific.
-                </FieldDescription>
-                <span
-                  id="features-count"
-                  aria-live="polite"
-                  className={cn(
-                    "shrink-0 text-xs text-muted-foreground tabular-nums",
-                    values.features.length >= FEATURES_MAX &&
-                      "text-destructive-foreground",
-                  )}
-                >
-                  {values.features.length}/{FEATURES_MAX}
-                </span>
-              </div>
-              {error("features")}
-            </Field>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="listPrice">List price</FieldLabel>
+                <Input
+                  id="listPrice"
+                  inputMode="numeric"
+                  value={values.listPrice}
+                  onChange={(e) => set("listPrice")(e.target.value)}
+                  placeholder="e.g. 1,299,000"
+                  aria-invalid={Boolean(errors.listPrice)}
+                />
+                {error("listPrice")}
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="squareFeet">Size (sq ft)</FieldLabel>
+                <Input
+                  id="squareFeet"
+                  inputMode="numeric"
+                  value={values.squareFeet}
+                  onChange={(e) => set("squareFeet")(e.target.value)}
+                  placeholder="e.g. 1,450"
+                  aria-invalid={Boolean(errors.squareFeet)}
+                />
+                {error("squareFeet")}
+              </Field>
+            </div>
+            <OpenHouseFields
+              slots={openHouses}
+              errors={slotErrors}
+              onChange={(next) => {
+                setOpenHouses(next);
+                setSlotErrors([]);
+              }}
+            />
           </FieldGroup>
 
           <DialogFooter>
@@ -263,5 +270,88 @@ export function EditListingDialog({
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * Upcoming open houses: a date and a time window each, up to four. They show
+ * in the home's details and on its share link, with "add to calendar".
+ */
+function OpenHouseFields({
+  slots,
+  errors,
+  onChange,
+}: {
+  slots: OpenHouse[];
+  errors: (string | null)[];
+  onChange: (slots: OpenHouse[]) => void;
+}) {
+  const update = (i: number, patch: Partial<OpenHouse>) =>
+    onChange(slots.map((s, j) => (j === i ? { ...s, ...patch } : s)));
+  return (
+    <FieldSet className="gap-3">
+      <FieldLegend variant="label" className="mb-0">
+        Open houses
+      </FieldLegend>
+      <FieldDescription className="-mt-1.5">
+        Shown with the home&apos;s details and on your share link, with an
+        &ldquo;Add to calendar&rdquo; button.
+      </FieldDescription>
+      {slots.map((slot, i) => (
+        <div key={i} className="grid gap-1.5">
+          <div className="flex items-center gap-2">
+            <DatePicker
+              aria-label={`Open house ${i + 1} date`}
+              fromToday
+              value={slot.date}
+              onChange={(date) => update(i, { date })}
+              invalid={Boolean(errors[i]) && !slot.date}
+              className="min-w-0 flex-[1.4]"
+            />
+            <Input
+              type="time"
+              aria-label={`Open house ${i + 1} start`}
+              step={900}
+              value={slot.start}
+              onChange={(e) => update(i, { start: e.target.value })}
+              className="min-w-0 flex-1"
+            />
+            <span className="text-xs text-foreground/55">to</span>
+            <Input
+              type="time"
+              aria-label={`Open house ${i + 1} end`}
+              step={900}
+              value={slot.end}
+              onChange={(e) => update(i, { end: e.target.value })}
+              className="min-w-0 flex-1"
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={`Remove open house ${i + 1}`}
+              onClick={() => onChange(slots.filter((_, j) => j !== i))}
+            >
+              <Trash2Icon aria-hidden />
+            </Button>
+          </div>
+          {errors[i] && (
+            <FieldError className="text-destructive-foreground">{errors[i]}</FieldError>
+          )}
+        </div>
+      ))}
+      {slots.length < MAX_OPEN_HOUSES && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="w-fit"
+          onClick={() => onChange([...slots, { date: "", start: "14:00", end: "16:00" }])}
+        >
+          <CalendarPlusIcon data-icon="inline-start" aria-hidden />
+          Add an open house
+        </Button>
+      )}
+    </FieldSet>
   );
 }

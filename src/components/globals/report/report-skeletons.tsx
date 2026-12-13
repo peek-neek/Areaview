@@ -802,8 +802,8 @@ export function ReportPageSkeleton({
             )}
           </div>
         </div>
-        {/* The "Within 15 min" tiles: hidden, like the loaded header, unless
-            the agent turned them on. */}
+        {/* The "Within 15 min" tiles: shown, like the loaded header, unless
+            the agent turned them off. */}
         <div className={cn("space-y-1", HIDDEN_UNLESS_TILES)}>
           <div className="flex h-6 items-center">
             <Skeleton className="h-3 w-36" />

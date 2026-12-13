@@ -10,7 +10,9 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart";
 import { rentVsBuy } from "@/lib/finance/investing";
+import type { AreaRent } from "@/lib/finance/market-rent";
 import {
+  AreaRentHint,
   BigResult,
   CalcLayout,
   ListPriceHint,
@@ -38,7 +40,10 @@ export function RentVsBuyCalculator({
   taxRate,
   listPrice,
   onUseListPrice,
+  areaRent,
 }: {
+  /** CMHC's average rent for a home this size in the area. */
+  areaRent?: AreaRent | null;
   purchase: PurchaseState;
   setPurchase: (patch: Partial<PurchaseState>) => void;
   state: RentVsBuyState;
@@ -98,6 +103,13 @@ export function RentVsBuyCalculator({
               label="Rent instead (per month)"
               value={state.rentMonthly}
               onChange={(v) => set({ rentMonthly: v })}
+              hint={
+                <AreaRentHint
+                  value={state.rentMonthly}
+                  areaRent={areaRent}
+                  onUse={(rentMonthly) => set({ rentMonthly })}
+                />
+              }
             />
             <PercentField
               label="Rent increase"

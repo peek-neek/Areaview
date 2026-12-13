@@ -11,6 +11,7 @@ import {
   mergeInputs,
   savedCalculatorsSchema,
 } from "@/lib/finance/scenario";
+import { startingRent } from "@/lib/finance/market-rent";
 import { SECTION_KEYS } from "@/lib/report-sections";
 import { formatPrice } from "@/components/globals/report/report-format";
 import { getSection } from "@/components/globals/report/report-hooks";
@@ -40,6 +41,13 @@ function scenario(p: CompareProperty) {
       city: p.report.property?.city ?? null,
       province: p.report.property?.province ?? null,
       propertyType: p.data.listing?.propertyType ?? null,
+      rent: startingRent({
+        place: p.data.demographics?.place,
+        city: p.report.property?.city,
+        province: p.report.property?.province,
+        bedrooms: p.data.listing?.bedrooms,
+        propertyType: p.data.listing?.propertyType,
+      }),
     }),
     saved,
   );

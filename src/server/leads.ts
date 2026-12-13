@@ -88,7 +88,15 @@ export async function requestLeadCode(args: {
   }
 
   const now = new Date();
+  const tour = input.tour
+    ? {
+        tourRequestedAt: now,
+        tourTimes: input.tour.times || null,
+        tourMessage: input.tour.message || null,
+      }
+    : {};
   const details = {
+    ...tour,
     name: input.name,
     phone: input.phone,
     channel: input.channel,
@@ -104,12 +112,14 @@ export async function requestLeadCode(args: {
   });
 
   const code = input.channel === "email" ? newCode() : null;
+  const purpose = input.tour ? "send your tour request" : "get the analysis";
   const verification = await db.leadVerification.create({
     data: {
       leadId: lead.id,
       channel: input.channel,
       target,
       codeHash: code ? hashCode(lead.id, code) : null,
+      forTour: Boolean(input.tour),
       ip: args.ip,
       expiresAt: new Date(now.getTime() + CODE_TTL_MS),
     },
@@ -121,8 +131,8 @@ export async function requestLeadCode(args: {
         to: input.email,
         fromName: args.agentName,
         subject: `${code} is your code for ${args.address}`,
-        text: `Your code is ${code}. Enter it to get the analysis for ${args.address}. It expires in 10 minutes.\n\nIf you didn't ask for this, ignore this email.`,
-        html: `<div style="font:15px sans-serif;color:#111"><p>Enter this code to get the analysis for ${escapeHtml(args.address)}:</p><p style="font-size:28px;font-weight:600;letter-spacing:6px">${code}</p><p style="color:#666">It expires in 10 minutes. If you didn't ask for this, ignore this email.</p></div>`,
+        text: `Your code is ${code}. Enter it to ${purpose} for ${args.address}. It expires in 10 minutes.\n\nIf you didn't ask for this, ignore this email.`,
+        html: `<div style="font:15px sans-serif;color:#111"><p>Enter this code to ${purpose} for ${escapeHtml(args.address)}:</p><p style="font-size:28px;font-weight:600;letter-spacing:6px">${code}</p><p style="color:#666">It expires in 10 minutes. If you didn't ask for this, ignore this email.</p></div>`,
       });
     } else {
       await startSmsVerification(input.phone);
@@ -154,7 +164,7 @@ export async function verifyLeadCode(args: {
   reportId: string;
   leadId: string;
   code: string;
-}): Promise<{ downloadToken: string; firstVerification: boolean }> {
+}): Promise<{ downloadToken: string; firstVerification: boolean; tourRequested: boolean }> {
   const lead = await db.reportLead.findFirst({
     where: { id: args.leadId, reportId: args.reportId },
   });
@@ -206,7 +216,11 @@ export async function verifyLeadCode(args: {
       downloadToken,
     },
   });
-  return { downloadToken, firstVerification: !lead.verifiedAt };
+  return {
+    downloadToken,
+    firstVerification: !lead.verifiedAt,
+    tourRequested: verification.forTour,
+  };
 }
 
 /**
@@ -242,6 +256,9 @@ export function leadsForReport(reportId: string) {
       phoneVerifiedAt: true,
       verifiedAt: true,
       status: true,
+      tourRequestedAt: true,
+      tourTimes: true,
+      tourMessage: true,
       createdAt: true,
     },
   });
@@ -272,6 +289,8 @@ export async function notifyAgentOfLead(args: {
   ownerId: string;
   address: string;
   leadsUrl: string;
+  /** They asked for a tour: said so first, with when suits them. */
+  tour?: boolean;
 }) {
   try {
     const lead = await db.reportLead.findUnique({ where: { id: args.leadId } });
@@ -290,15 +309,24 @@ export async function notifyAgentOfLead(args: {
       ["Email", `${lead.email}${lead.emailVerifiedAt ? " ✓ verified" : ""}`],
       ["Phone", `${lead.phone}${lead.phoneVerifiedAt ? " ✓ verified" : ""}`],
       ["Property", args.address],
+      ...(args.tour
+        ? ([
+            ["Tour", lead.tourTimes ?? "Any time"],
+            ...(lead.tourMessage ? [["Message", lead.tourMessage] as [string, string]] : []),
+          ] as [string, string][])
+        : []),
     ];
+    const asked = args.tour ? "asked for a tour of" : "asked for your analysis on";
     await sendEmail({
       to,
       replyTo: lead.email,
-      subject: `New lead for ${street}: ${lead.name}`,
-      text: `${lead.name} asked for your analysis on ${args.address} and verified by ${via}.\n\n${rows
+      subject: args.tour
+        ? `Tour request for ${street}: ${lead.name}`
+        : `New lead for ${street}: ${lead.name}`,
+      text: `${lead.name} ${asked} ${args.address} and verified by ${via}.\n\n${rows
         .map(([k, v]) => `${k}: ${v}`)
         .join("\n")}\n\nAll leads for this property: ${args.leadsUrl}`,
-      html: `<div style="font:15px sans-serif;color:#111"><p><strong>${escapeHtml(lead.name)}</strong> asked for your analysis on ${escapeHtml(args.address)} and verified by ${via}.</p><table style="border-collapse:collapse">${rows
+      html: `<div style="font:15px sans-serif;color:#111"><p><strong>${escapeHtml(lead.name)}</strong> ${asked} ${escapeHtml(args.address)} and verified by ${via}.</p><table style="border-collapse:collapse">${rows
         .map(
           ([k, v]) =>
             `<tr><td style="padding:2px 12px 2px 0;color:#666">${k}</td><td>${escapeHtml(v)}</td></tr>`,

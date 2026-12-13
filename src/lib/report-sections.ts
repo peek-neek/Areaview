@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_OPEN_HOUSES, openHouseSchema } from "./open-house";
 
 // Shared (server + client): section keys, amenity categories and the zod
 // schemas that validate each section's JSON in the ReportSection table.
@@ -552,8 +553,16 @@ export const sharedFromSchema = z.object({
 });
 export type SharedFrom = z.infer<typeof sharedFromSchema>;
 
+/** Each place once, first occurrence kept (lists are nearest first). */
+export function uniqueById<T extends { id: string }>(places: readonly T[]): T[] {
+  const seen = new Set<string>();
+  return places.filter((p) => !seen.has(p.id) && (seen.add(p.id), true));
+}
+
 export const amenitiesSchema = z.object({
-  categories: z.record(z.string(), z.array(nearbyPlaceSchema)),
+  // A place can come back twice from the searches (older analyses kept
+  // both): read each once, so lists, maps and keys never repeat it.
+  categories: z.record(z.string(), z.array(nearbyPlaceSchema).transform(uniqueById)),
   fetchedAt: z.string(),
   sharedFrom: sharedFromSchema.optional(),
 });
@@ -919,6 +928,18 @@ export const demographicsSchema = z.object({
     values: censusValuesSchema,
   }),
   city: z.object({ label: z.string(), values: censusValuesSchema }).nullable(),
+  /**
+   * Census geography codes for the home, used to find CMHC's rents for its
+   * area. Missing on reports made before it was saved.
+   */
+  place: z
+    .object({
+      csdUid: z.string().nullable(),
+      cmaUid: z.string().nullable(),
+      cmaPuid: z.string().nullable(),
+      cmaName: z.string().nullable(),
+    })
+    .optional(),
   censusYear: z.number(),
   fetchedAt: z.string(),
 });
@@ -1206,11 +1227,18 @@ export const listingInputSchema = z.object({
   propertyType: z.enum(PROPERTY_TYPES).nullable(),
   bedrooms: optionalNumber(50),
   bathrooms: optionalNumber(50),
+  /** Finished living area in square feet. */
+  squareFeet: optionalNumber(100_000).optional(),
   listPrice: optionalNumber(1_000_000_000),
   features: z
     .string()
     .max(600, "Keep it under 600 characters")
     .transform((v) => (v.trim() === "" ? null : v.trim())),
+  /** Upcoming open houses, in the home's local time. */
+  openHouses: z
+    .array(openHouseSchema)
+    .max(MAX_OPEN_HOUSES, `Up to ${MAX_OPEN_HOUSES} open houses`)
+    .optional(),
 });
 export type ListingInput = z.input<typeof listingInputSchema>;
 
@@ -1218,8 +1246,12 @@ export const listingSchema = z.object({
   propertyType: z.enum(PROPERTY_TYPES).nullable(),
   bedrooms: z.number().nullable(),
   bathrooms: z.number().nullable(),
+  /** Finished living area in square feet (missing on older reports). */
+  squareFeet: z.number().nullish(),
   listPrice: z.number().nullable(),
   features: z.string().nullable(),
+  /** Open houses, in the home's local time (missing on older reports). */
+  openHouses: z.array(openHouseSchema).nullish(),
 });
 export type ListingData = z.infer<typeof listingSchema>;
 

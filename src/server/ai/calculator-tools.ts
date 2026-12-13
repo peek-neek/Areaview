@@ -40,13 +40,20 @@ import {
   type SavedCalculators,
   savedCalculatorsSchema,
 } from "../../lib/finance/scenario";
-import { listingSchema, SECTION_KEYS } from "../../lib/report-sections";
+import { startingRent } from "../../lib/finance/market-rent";
+import {
+  demographicsSchema,
+  listingSchema,
+  SECTION_KEYS,
+} from "../../lib/report-sections";
 
 export type FinanceContext = {
   listPrice: number | null;
   city: string | null;
   province?: string | null;
   propertyType: string | null;
+  /** CMHC's typical rent for the home's area and size. */
+  rent?: number | null;
   saved: SavedCalculators | null;
 };
 
@@ -58,6 +65,7 @@ export function financeContext(report: {
   const section = (key: string) =>
     report.sections.find((s) => s.key === key)?.data;
   const listing = listingSchema.safeParse(section(SECTION_KEYS.listing));
+  const census = demographicsSchema.safeParse(section(SECTION_KEYS.demographics));
   const saved = savedCalculatorsSchema.safeParse(
     section(SECTION_KEYS.calculators),
   );
@@ -66,6 +74,13 @@ export function financeContext(report: {
     city: report.property?.city ?? null,
     province: report.property?.province ?? null,
     propertyType: listing.success ? listing.data.propertyType : null,
+    rent: startingRent({
+      place: census.success ? census.data.place : null,
+      city: report.property?.city,
+      province: report.property?.province,
+      bedrooms: listing.success ? listing.data.bedrooms : null,
+      propertyType: listing.success ? listing.data.propertyType : null,
+    }),
     saved: saved.success ? saved.data : null,
   };
 }

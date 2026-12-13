@@ -6,6 +6,7 @@ import { Logo } from "@/components/globals/homepage/logo";
 import { LeadCapture } from "@/components/globals/report/lead-capture";
 import { MadeWithAreaview } from "@/components/globals/report/made-with-areaview";
 import { SharedReportView } from "@/components/globals/report/shared-report-view";
+import { SocialShare } from "@/components/globals/report/social-share";
 import { TravelModeToggle } from "@/components/globals/travel-mode";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,8 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { ReportPageSkeleton } from "@/components/globals/report/report-skeletons";
+import { upcomingOpenHouses } from "@/lib/open-house";
+import { listingSchema, SECTION_KEYS } from "@/lib/report-sections";
 import { sharePath } from "@/lib/report-share";
 import { parseTravelMode, TRAVEL_MODE_COOKIE } from "@/lib/travel";
 import { brandingFor } from "@/server/branding";
@@ -166,6 +169,22 @@ async function SharedReportLoader({
   const travelMode = parseTravelMode(
     (await cookies()).get(TRAVEL_MODE_COOKIE)?.value,
   );
+  const address = report.property?.formattedAddress ?? report.inputAddress;
+  const street = address.split(",")[0]!;
+  const listingRow = report.sections.find((s) => s.key === SECTION_KEYS.listing);
+  const listing = listingRow ? listingSchema.safeParse(listingRow.data) : null;
+  const openHouses = upcomingOpenHouses(listing?.success ? listing.data.openHouses : null);
+  // Links for anyone can be passed on; restricted ones only open for the
+  // people they name, so there's nothing to share.
+  const shareRow = access.access === "anyone" && (
+    <div className="mx-auto mb-4 flex w-full max-w-[90rem] justify-end">
+      <SocialShare
+        label="Share this home"
+        subject={`Neighbourhood analysis: ${street}`}
+        text={`What's around ${street}: amenities, schools, commute, safety and more.`}
+      />
+    </div>
+  );
   const view = (
     <SharedReportView
       // A fresh view once unlocked: its seeded data now has every tab.
@@ -183,6 +202,7 @@ async function SharedReportLoader({
   if (branding.kind === "areaview") {
     return (
       <>
+        {shareRow}
         {view}
         <MadeWithAreaview />
       </>
@@ -194,6 +214,8 @@ async function SharedReportLoader({
       token={token}
       smsAvailable={smsConfigured()}
       locked={locked.length > 0}
+      address={address}
+      openHouses={openHouses}
       agent={{
         name: await agentDisplayName(access.ownerId, branding.brokerage),
         brokerage: branding.brokerage,
@@ -203,6 +225,7 @@ async function SharedReportLoader({
         logoSrc: branding.logoSrc,
       }}
     >
+      {shareRow}
       {view}
     </LeadCapture>
   );

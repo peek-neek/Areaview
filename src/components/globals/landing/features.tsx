@@ -70,7 +70,7 @@ const CHAPTERS = [
     id: "calculators",
     name: "Calculators",
     title: "Run the numbers on the spot.",
-    body: "Thirteen calculators, built on Canadian rules.",
+    body: "Fifteen calculators, built on Canadian rules.",
     visual: <CalculatorVisual />,
   },
   {
@@ -92,7 +92,7 @@ const CHAPTERS = [
     bleed: true,
     name: "Share links",
     title: "Send it, get verified leads back.",
-    body: "On Pro: a view-only link for clients. Visitors confirm by code and land in your leads.",
+    body: "On Pro: a view-only link for clients, with your open house dates and a Request a tour button. Visitors confirm by code and land in your leads.",
     visual: (
       <FilmPlayer
         src="/videos/homepage/areaview-share-leads.mp4"

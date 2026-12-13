@@ -88,28 +88,47 @@ export function MobileNav() {
                       </span>
                     </AccordionTrigger>
                     <AccordionContent className="pb-2">
-                      <ul className="space-y-0.5 pl-3">
-                        {[...entry.items, ...(entry.all ? [entry.all] : [])].map(
-                          (link) => (
-                            <li key={link.href}>
-                              <Button
-                                variant="ghost"
-                                nativeButton={false}
-                                render={linkFor(link.href, close)}
-                                className="h-auto w-full justify-start gap-3 px-4 py-2.5 text-base font-normal text-foreground/75 hover:bg-card hover:text-foreground"
-                              >
-                                {link.icon && (
-                                  <link.icon
-                                    aria-hidden
-                                    className="size-4 text-foreground/45"
-                                  />
-                                )}
-                                {link.label}
-                              </Button>
-                            </li>
-                          ),
-                        )}
-                      </ul>
+                      {(entry.columns
+                        ? [
+                            ...entry.columns.flat(),
+                            ...(entry.aside ? [entry.aside] : []),
+                            ...(entry.all ? [{ label: "", items: [entry.all] }] : []),
+                          ]
+                        : [
+                            {
+                              label: "",
+                              items: [...entry.items, ...(entry.all ? [entry.all] : [])],
+                            },
+                          ]
+                      ).map((section, si) => (
+                        <div key={section.label || si} className={si > 0 ? "mt-3" : undefined}>
+                          {section.label && (
+                            <p className="px-7 pb-1 text-[11px] font-semibold tracking-wide text-foreground/50 uppercase">
+                              {section.label}
+                            </p>
+                          )}
+                          <ul className="space-y-0.5 pl-3">
+                            {section.items.map((link) => (
+                              <li key={link.href}>
+                                <Button
+                                  variant="ghost"
+                                  nativeButton={false}
+                                  render={linkFor(link.href, close)}
+                                  className="h-auto w-full justify-start gap-3 px-4 py-2.5 text-base font-normal text-foreground/75 hover:bg-card hover:text-foreground"
+                                >
+                                  {link.icon && (
+                                    <link.icon
+                                      aria-hidden
+                                      className="size-4 text-foreground/45"
+                                    />
+                                  )}
+                                  {link.label}
+                                </Button>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
                     </AccordionContent>
                   </AccordionItem>
                 ) : (

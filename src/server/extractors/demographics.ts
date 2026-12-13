@@ -18,7 +18,7 @@ import { cached, DAY } from "../lookup-cache";
 const CENSUS_YEAR = 2021;
 const BOUNDARIES =
   "https://geo.statcan.gc.ca/geo_wa/rest/services/2021/Digital_boundary_files/MapServer";
-const LAYERS = { csd: 9, ct: 11, da: 12 } as const;
+const LAYERS = { cma: 6, csd: 9, ct: 11, da: 12 } as const;
 const PROFILE_API =
   "https://api.statcan.gc.ca/census-recensement/profile/sdmx/rest/data/STC_CP";
 
@@ -56,6 +56,9 @@ type Boundary = {
   CTNAME?: string;
   DAUID?: string;
   CSDNAME?: string;
+  CMAUID?: string;
+  CMAPUID?: string;
+  CMANAME?: string;
 };
 
 async function boundaryAt(layer: number, point: LatLng) {
@@ -166,10 +169,12 @@ async function extractDemographicsOnce(reportId: string) {
   }
   const point = { lat, lng };
 
-  const [ct, da, csd] = await Promise.all([
+  const [ct, da, csd, cma] = await Promise.all([
     boundaryAt(LAYERS.ct, point),
     boundaryAt(LAYERS.da, point),
     boundaryAt(LAYERS.csd, point),
+    // Only to find CMHC's rents for the area: never worth failing over.
+    boundaryAt(LAYERS.cma, point).catch(() => null),
   ]);
   if (!ct && !da) {
     throw new Error("No census data covers this location.");
@@ -211,6 +216,12 @@ async function extractDemographicsOnce(reportId: string) {
       csd && cityValues
         ? { label: csd.CSDNAME ?? "City", values: cityValues }
         : null,
+    place: {
+      csdUid: csd?.DGUID.slice(-7) ?? null,
+      cmaUid: cma?.CMAUID ?? null,
+      cmaPuid: cma?.CMAPUID ?? null,
+      cmaName: cma?.CMANAME ?? null,
+    },
     censusYear: CENSUS_YEAR,
     fetchedAt: new Date().toISOString(),
   };

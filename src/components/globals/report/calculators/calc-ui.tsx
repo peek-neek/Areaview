@@ -162,6 +162,38 @@ function NumberInput({
  * Under a price field: says it follows the list price, or (after a manual
  * edit) shows the list price with a one-click way back to it.
  */
+/** Under a rent field: CMHC's average for the area, with a way to use it. */
+export function AreaRentHint({
+  value,
+  areaRent,
+  onUse,
+  fallback,
+}: {
+  value: number;
+  areaRent: { rent: number; source: string } | null | undefined;
+  onUse: (rent: number) => void;
+  fallback?: React.ReactNode;
+}) {
+  if (!areaRent) return <>{fallback}</>;
+  return (
+    <>
+      CMHC {areaRent.source}: {money(areaRent.rent)}.
+      {Math.round(value) !== areaRent.rent && (
+        <>
+          {" "}
+          <Button
+            variant="link"
+            onClick={() => onUse(areaRent.rent)}
+            className="h-auto p-0 text-xs font-medium"
+          >
+            Use it
+          </Button>
+        </>
+      )}
+    </>
+  );
+}
+
 export function ListPriceHint({
   value,
   listPrice,
@@ -214,6 +246,32 @@ export function MoneyField({
         prefix="$"
         ariaInvalid={invalid}
       />
+      {hint ? <FieldDescription>{hint}</FieldDescription> : null}
+    </Field>
+  );
+}
+
+/** A plain number with a unit after it ("sq ft"). */
+export function NumberField({
+  label,
+  value,
+  onChange,
+  suffix,
+  hint,
+  max,
+}: {
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+  suffix?: string;
+  hint?: React.ReactNode;
+  max?: number;
+}) {
+  const id = useId();
+  return (
+    <Field>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <NumberInput id={id} value={value} onChange={onChange} decimals={0} suffix={suffix} max={max} />
       {hint ? <FieldDescription>{hint}</FieldDescription> : null}
     </Field>
   );
@@ -480,11 +538,14 @@ export function Panel({
   icon: Icon,
   children,
   className,
+  action,
 }: {
   title?: string;
   icon?: LucideIcon;
   children: React.ReactNode;
   className?: string;
+  /** A control at the end of the title row, such as a button. */
+  action?: React.ReactNode;
 }) {
   const accent = useAccent();
   const fit = useContext(CalcFitContext);
@@ -499,6 +560,7 @@ export function Panel({
         >
           {Icon ? <IconTile icon={Icon} accent={accent} /> : null}
           {title}
+          {action}
         </h3>
       ) : null}
       {children}

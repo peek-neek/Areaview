@@ -6,6 +6,8 @@ import { CLOSING_PLACES, closingPlacePath } from "@/components/globals/landing/c
 import { AFFORDABILITY_CITIES, affordabilityCityPath } from "@/components/globals/landing/affordability-cities";
 import { COMMISSION_PLACES, commissionPlacePath } from "@/components/globals/landing/commission-places";
 import { LTT_PLACES, lttPlacePath } from "@/components/globals/landing/ltt-places";
+import { PROPERTY_TAX_CITIES, propertyTaxCityPath } from "@/components/globals/landing/property-tax-cities";
+import { RENT_CITIES, rentCityPath } from "@/components/globals/landing/rent-cities";
 
 /** Public, indexable pages only (everything else is noindex or signed in). */
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -32,6 +34,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
       ...CLOSING_PLACES.map(closingPlacePath),
       ...COMMISSION_PLACES.map(commissionPlacePath),
       ...AFFORDABILITY_CITIES.map(affordabilityCityPath),
+      ...PROPERTY_TAX_CITIES.map(propertyTaxCityPath),
+      ...RENT_CITIES.map(rentCityPath),
     ].map((path) => ({
       url: `${site.url}${path}`,
       changeFrequency: "monthly" as const,

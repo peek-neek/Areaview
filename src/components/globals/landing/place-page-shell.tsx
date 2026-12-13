@@ -13,6 +13,7 @@ import { SECTION_ACCENT } from "@/components/globals/report/section-theme";
 import { WIDGET } from "@/components/globals/report/widget-styles";
 import { Button } from "@/components/ui/button";
 import type { Province } from "@/lib/finance/provinces";
+import type { SavedCalculators } from "@/lib/finance/scenario";
 import { Faq } from "./faq";
 import { JsonLd } from "./json-ld";
 import { BAND, SectionHead } from "./section-head";
@@ -90,6 +91,7 @@ export function PlacePageShell({
   intro,
   description,
   calculator,
+  preset,
   notesIcon,
   notesEyebrow,
   notesTitle,
@@ -108,6 +110,8 @@ export function PlacePageShell({
   intro: string;
   description: string;
   calculator: { province: Province; city?: "toronto" | "montreal"; municipality?: string };
+  /** Calculator figures this page opens on (e.g. the city's average rent). */
+  preset?: SavedCalculators;
   notesIcon: LucideIcon;
   notesEyebrow: string;
   notesTitle: string;
@@ -187,7 +191,12 @@ export function PlacePageShell({
 
         <section aria-label="Calculator" className="bg-muted/50 px-4 py-6 sm:px-8 sm:py-8">
           <div className="mx-auto w-full max-w-7xl">
-            <StandaloneCalculators initialCalculator={parent.calculator} place={calculator} fit />
+            <StandaloneCalculators
+              initialCalculator={parent.calculator}
+              place={calculator}
+              preset={preset}
+              fit
+            />
           </div>
         </section>
 

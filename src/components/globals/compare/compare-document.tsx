@@ -58,7 +58,10 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTravelMode } from "@/components/globals/travel-mode";
-import { JOB_KINDS, type JobKind } from "@/lib/report-sections";
+import { JOB_KINDS, type JobKind, SECTION_KEYS } from "@/lib/report-sections";
+import { savedCalculatorsSchema } from "@/lib/finance/scenario";
+import { PaymentEstimate } from "@/components/globals/report/payment-estimate";
+import { getSection } from "@/components/globals/report/section-data";
 import {
   EditHomeDetailsButton,
   HomeFactsLine,
@@ -322,6 +325,17 @@ export function CompareDocument({ comparisonId }: { comparisonId: string }) {
                     <HomeFactsLine
                       report={props[side].report}
                       listing={props[side].data.listing}
+                      afterPrice={
+                        <PaymentEstimate
+                          report={props[side].report}
+                          listing={props[side].data.listing}
+                          saved={getSection(
+                            props[side].report,
+                            SECTION_KEYS.calculators,
+                            savedCalculatorsSchema,
+                          )}
+                        />
+                      }
                       className={cn(
                         "mt-0 pl-8",
                         side === "b" && sideBySide && "md:justify-end md:pl-0",

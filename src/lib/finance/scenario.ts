@@ -162,6 +162,26 @@ export const bridgeSchema = z.object({
   newHomeMonthly: money,
   legalFee: money,
 });
+export const downSchema = z.object({
+  /** Saved towards the down payment so far. */
+  saved: money,
+  /** Put aside each month. */
+  monthlySaving: money,
+});
+export const sizeSchema = z.object({
+  /** This home's finished living area. */
+  squareFeet: z.number().min(0).max(100_000),
+  /** Nearby homes to compare with (recent sales or listings). */
+  comps: z
+    .array(
+      z.object({
+        label: z.string().max(60),
+        price: money,
+        squareFeet: z.number().min(0).max(100_000),
+      }),
+    )
+    .max(5),
+});
 export const taxSchema = z.object({
   municipality: z.string().max(80),
   customRate: rate,
@@ -181,6 +201,8 @@ const shapes = {
   prepay: prepaySchema,
   bridge: bridgeSchema,
   tax: taxSchema,
+  down: downSchema,
+  size: sizeSchema,
 };
 
 export type PurchaseState = z.infer<typeof purchaseSchema>;
@@ -195,6 +217,8 @@ export type RentVsBuyState = z.infer<typeof rentVsBuySchema>;
 export type PrepayState = z.infer<typeof prepaySchema>;
 export type BridgeState = z.infer<typeof bridgeSchema>;
 export type TaxState = z.infer<typeof taxSchema>;
+export type DownState = z.infer<typeof downSchema>;
+export type SizeState = z.infer<typeof sizeSchema>;
 
 export type CalculatorInputs = {
   [K in keyof typeof shapes]: z.infer<(typeof shapes)[K]>;
@@ -217,6 +241,8 @@ export const savedCalculatorsSchema = z.object({
   prepay: prepaySchema.partial().optional(),
   bridge: bridgeSchema.partial().optional(),
   tax: taxSchema.partial().optional(),
+  down: downSchema.partial().optional(),
+  size: sizeSchema.partial().optional(),
   savedAt: z.string().optional(),
 });
 export type SavedCalculators = z.infer<typeof savedCalculatorsSchema>;
@@ -230,6 +256,10 @@ export type ScenarioContext = {
   /** Two-letter province code from the report; Ontario when unknown. */
   province?: string | null;
   propertyType: string | null;
+  /** CMHC's typical rent for a home like this in its area, when known. */
+  rent?: number | null;
+  /** The home's living area from its details, when given. */
+  squareFeet?: number | null;
 };
 
 /** The starting inputs for a report (before any saved changes). */
@@ -238,8 +268,12 @@ export function defaultInputs({
   city,
   province: provinceCode,
   propertyType,
+  rent: areaRent,
+  squareFeet,
 }: ScenarioContext): CalculatorInputs {
   const price = listPrice ?? EXAMPLE_PRICE;
+  // CMHC's rent for the area when we have it; else ~0.45% of the price a month.
+  const rent = areaRent ?? roundTo(price * DEFAULTS.rentShare, 50);
   const type = propertyType?.toLowerCase() ?? "";
   const condo = type.includes("condo");
   const province = provinceOr(provinceCode);
@@ -343,8 +377,7 @@ export function defaultInputs({
       downPayment: roundTo(price * DEFAULTS.downShare, 1_000),
       rate: DEFAULTS.rentalRate,
       amortizationYears: DEFAULTS.amortization,
-      // Example rent (~0.45% of the price a month); agents enter the real one.
-      rent: roundTo(price * DEFAULTS.rentShare, 50),
+      rent,
       otherIncome: 0,
       vacancy: DEFAULTS.vacancy,
       propertyTaxRate: taxRate,
@@ -370,7 +403,7 @@ export function defaultInputs({
       maintenanceRate,
       insuranceMonthly: insurance,
       condoFeesMonthly: condoFees,
-      rentMonthly: roundTo(price * DEFAULTS.rentShare, 50),
+      rentMonthly: rent,
       rentInsuranceMonthly: DEFAULTS.rentInsurance,
       rentIncrease: DEFAULTS.rentIncrease,
       appreciation: DEFAULTS.appreciation,
@@ -399,6 +432,14 @@ export function defaultInputs({
       municipality: cityTax?.name ?? CUSTOM_MUNICIPALITY,
       customRate: province === "ON" ? ONTARIO_MEDIAN_TAX_RATE : TYPICAL_PROPERTY_TAX[province],
       assessedValue: price,
+    },
+    down: {
+      saved: DEFAULTS.downSaved,
+      monthlySaving: DEFAULTS.downMonthlySaving,
+    },
+    size: {
+      squareFeet: squareFeet ?? (condo ? DEFAULTS.sizeCondo : DEFAULTS.sizeHouse),
+      comps: [],
     },
   };
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { formatTouredDay, Stars } from "@/components/globals/report/your-take";
+import { formatPerSqFt, formatSqFt, pricePerSqFt } from "@/lib/finance/size";
 import {
   BedDoubleIcon,
   BathIcon,
@@ -10,6 +12,7 @@ import {
   RulerIcon,
   ScaleIcon,
   ShieldCheckIcon,
+  StarIcon,
   ShoppingBasketIcon,
   TrainFrontIcon,
   TrafficConeIcon,
@@ -186,10 +189,18 @@ export function CompareOverview({
   );
 }
 
+/** Their stars, with the tour day beneath. */
+const takeCell = ({ report }: CompareProperty) => ({
+  value: report.rating != null ? <Stars value={report.rating} /> : <span className="text-foreground/50">Not rated</span>,
+  sub: report.touredAt ? `Toured ${formatTouredDay(report.touredAt)}` : "Not toured yet",
+});
+
 function homeRows(a: CompareProperty, b: CompareProperty): CompareRow[] {
   const la = a.data.listing;
   const lb = b.data.listing;
   const price = (p: CompareProperty) => p.data.listing?.listPrice ?? null;
+  const perSqFt = (p: CompareProperty) =>
+    pricePerSqFt(p.data.listing?.listPrice, p.data.listing?.squareFeet);
   const perBed = (p: CompareProperty) => {
     const l = p.data.listing;
     return l?.listPrice && l.bedrooms ? l.listPrice / l.bedrooms : null;
@@ -227,6 +238,22 @@ function homeRows(a: CompareProperty, b: CompareProperty): CompareRow[] {
       winner: winner(la?.bathrooms, lb?.bathrooms),
     },
     {
+      id: "size",
+      label: "Size",
+      icon: RulerIcon,
+      a: la?.squareFeet != null ? { value: formatSqFt(la.squareFeet) } : null,
+      b: lb?.squareFeet != null ? { value: formatSqFt(lb.squareFeet) } : null,
+      winner: winner(la?.squareFeet, lb?.squareFeet),
+    },
+    {
+      id: "perSqFt",
+      label: "Price per sq ft",
+      icon: ScaleIcon,
+      a: perSqFt(a) ? { value: formatPerSqFt(perSqFt(a)!) } : null,
+      b: perSqFt(b) ? { value: formatPerSqFt(perSqFt(b)!) } : null,
+      winner: winner(perSqFt(a), perSqFt(b), { higher: false }),
+    },
+    {
       id: "perBed",
       label: "Price per bedroom",
       icon: ScaleIcon,
@@ -234,6 +261,19 @@ function homeRows(a: CompareProperty, b: CompareProperty): CompareRow[] {
       b: perBed(b) ? { value: formatPrice(perBed(b)!) } : null,
       winner: winner(perBed(a), perBed(b), { higher: false }),
     },
+    // Their own take, once they've toured or rated either home.
+    ...([a, b].some((p) => p.report.touredAt || p.report.rating != null)
+      ? [
+          {
+            id: "take",
+            label: "Your rating",
+            icon: StarIcon,
+            a: takeCell(a),
+            b: takeCell(b),
+            winner: winner(a.report.rating, b.report.rating),
+          },
+        ]
+      : []),
   ];
 }
 

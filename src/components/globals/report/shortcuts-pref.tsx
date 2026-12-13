@@ -10,7 +10,7 @@ import {
 
 /*
  * The report header's "Within 15 min" amenity tiles, shown or hidden from
- * the account menu (off by default). The <html> attribute decides what's
+ * the account menu (on by default). The <html> attribute decides what's
  * on screen (see shortcuts-pref-script); this store only feeds the menu's
  * switch and keeps the attribute in step across tabs.
  */
@@ -18,9 +18,9 @@ const listeners = new Set<() => void>();
 
 function readOn() {
   try {
-    return localStorage.getItem(SHORTCUTS_STORAGE_KEY) === "on";
+    return localStorage.getItem(SHORTCUTS_STORAGE_KEY) !== "off";
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -49,14 +49,14 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** Whether the amenity tiles are on in this browser (off on the server). */
+/** Whether the amenity tiles are on in this browser (on unless turned off). */
 export function useAmenityTiles() {
-  return useSyncExternalStore(subscribe, readOn, () => false);
+  return useSyncExternalStore(subscribe, readOn, () => true);
 }
 
 /**
- * The "Within 15 min" label over the tiles (`children`), hidden unless the
- * tiles are turned on in this browser (shared links included).
+ * The "Within 15 min" label over the tiles (`children`), hidden only when
+ * the tiles are turned off in this browser (shared links included).
  */
 export function ShortcutsRow({
   label,

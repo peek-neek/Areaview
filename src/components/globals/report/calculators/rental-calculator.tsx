@@ -3,7 +3,9 @@
 import { type Province } from "@/lib/finance/provinces";
 import { BuildingIcon, ReceiptTextIcon } from "lucide-react";
 import { rentalAnalysis } from "@/lib/finance/investing";
+import type { AreaRent } from "@/lib/finance/market-rent";
 import {
+  AreaRentHint,
   BigResult,
   Breakdown,
   CalcLayout,
@@ -27,7 +29,10 @@ export function RentalCalculator({
   province,
   listPrice,
   onUseListPrice,
+  areaRent,
 }: {
+  /** CMHC's average rent for a home this size in the area. */
+  areaRent?: AreaRent | null;
   state: RentalState;
   province: Province;
   set: (patch: Partial<RentalState>) => void;
@@ -89,7 +94,14 @@ export function RentalCalculator({
               label="Rent (per month)"
               value={state.rent}
               onChange={(v) => set({ rent: v })}
-              hint="All units"
+              hint={
+                <AreaRentHint
+                  value={state.rent}
+                  areaRent={areaRent}
+                  onUse={(rent) => set({ rent })}
+                  fallback="All units"
+                />
+              }
             />
             <MoneyField
               label="Other income"

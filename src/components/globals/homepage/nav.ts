@@ -1,7 +1,11 @@
 // The site's navigation, in one place: the header menu, the mobile menu,
 // the footer columns and the sitemap all read it.
 import {
+  ArrowLeftRightIcon,
+  BadgeAlertIcon,
   BadgeDollarSignIcon,
+  BanknoteIcon,
+  Building2Icon,
   BookOpenIcon,
   BotIcon,
   CalculatorIcon,
@@ -14,15 +18,21 @@ import {
   LandmarkIcon,
   LayoutGridIcon,
   MapPinnedIcon,
+  PiggyBankIcon,
   type LucideIcon,
   ReceiptTextIcon,
+  RefreshCcwIcon,
   RouteIcon,
+  RulerIcon,
   ScaleIcon,
   ShieldCheckIcon,
   SignpostIcon,
+  TrendingDownIcon,
+  UmbrellaIcon,
   WalletCardsIcon,
+  WalletIcon,
 } from "lucide-react";
-import { TOOLS, toolPath } from "@/components/globals/landing/tools";
+import { TOOL_GROUPS, type ToolGroup, TOOLS, toolPath } from "@/components/globals/landing/tools";
 
 export type NavLink = {
   href: string;
@@ -30,11 +40,17 @@ export type NavLink = {
   description?: string;
   icon?: LucideIcon;
 };
+export type NavSection = { label: string; items: NavLink[] };
 export type NavGroup = {
   label: string;
   icon: LucideIcon;
+  /** Every link, flat (footer, sitemap). */
   items: NavLink[];
   all?: NavLink;
+  /** The same links sorted into titled columns (the desktop mega menu). */
+  columns?: NavSection[][];
+  /** A side panel of related links beside the columns. */
+  aside?: NavSection;
 };
 export type NavEntry = NavLink | NavGroup;
 
@@ -64,25 +80,57 @@ export const solutionsNav: NavGroup = {
   ],
 };
 
+/** One icon per calculator page (two pages can share a calculator). */
 const TOOL_ICONS: Record<string, LucideIcon> = {
-  sellerNet: HandCoinsIcon,
-  commission: BadgeDollarSignIcon,
-  landTransfer: LandmarkIcon,
-  affordability: WalletCardsIcon,
-  closing: ReceiptTextIcon,
-  rental: ClipboardListIcon,
-  rentVsBuy: ScaleIcon,
+  "seller-net-sheet-calculator": HandCoinsIcon,
+  "real-estate-commission-calculator": BadgeDollarSignIcon,
+  "land-transfer-tax-calculator": LandmarkIcon,
+  "mortgage-affordability-calculator": WalletCardsIcon,
+  "closing-costs-calculator": ReceiptTextIcon,
+  "rental-property-calculator": ClipboardListIcon,
+  "rent-vs-buy-calculator": ScaleIcon,
+  "mortgage-payment-calculator": BanknoteIcon,
+  "cmhc-mortgage-insurance-calculator": UmbrellaIcon,
+  "property-tax-calculator": Building2Icon,
+  "down-payment-calculator": PiggyBankIcon,
+  "price-per-square-foot-calculator": RulerIcon,
+  "cost-of-owning-a-home-calculator": WalletIcon,
+  "mortgage-prepayment-calculator": TrendingDownIcon,
+  "mortgage-refinance-calculator": RefreshCcwIcon,
+  "mortgage-penalty-calculator": BadgeAlertIcon,
+  "bridge-loan-calculator": ArrowLeftRightIcon,
 };
+
+const toolLink = (t: (typeof TOOLS)[number]): NavLink => ({
+  href: toolPath(t),
+  label: t.h1.replace(/ calculator$/, ""),
+  icon: TOOL_ICONS[t.slug] ?? CalculatorIcon,
+});
+
+const toolSection = (id: ToolGroup): NavSection => ({
+  label: TOOL_GROUPS.find((g) => g.id === id)!.label,
+  items: TOOLS.filter((t) => t.group === id).map(toolLink),
+});
 
 export const toolsNav: NavGroup = {
   label: "Free tools",
   icon: CalculatorIcon,
-  items: TOOLS.map((t) => ({
-    href: toolPath(t),
-    label: t.h1.replace(/ calculator$/, ""),
-    icon: TOOL_ICONS[t.calculator] ?? CalculatorIcon,
-  })),
-  all: { href: "/tools", label: "All free calculators", icon: CalculatorIcon },
+  items: TOOLS.map(toolLink),
+  all: { href: "/tools", label: `All ${TOOLS.length} free calculators`, icon: CalculatorIcon },
+  columns: [
+    [toolSection("buying")],
+    [toolSection("owning")],
+    [toolSection("selling"), toolSection("agents"), toolSection("investing")],
+  ],
+  aside: {
+    label: "By city and province",
+    items: [
+      { href: "/tools/rental-property-calculator#rent-cities-title", label: "Average rent by city", icon: KeyRoundIcon, description: "40 metro areas, CMHC" },
+      { href: "/tools/property-tax-calculator#tax-cities-title", label: "Property tax by city", icon: Building2Icon, description: "Ontario's larger cities" },
+      { href: "/tools/mortgage-affordability-calculator#afford-cities-title", label: "Affordability by city", icon: WalletCardsIcon, description: "Income needed, Ontario" },
+      { href: "/tools/land-transfer-tax-calculator#ltt-places-title", label: "Land transfer tax", icon: LandmarkIcon, description: "Every province" },
+    ],
+  },
 };
 
 export const mainNav: NavEntry[] = [

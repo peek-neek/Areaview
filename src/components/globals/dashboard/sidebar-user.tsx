@@ -9,6 +9,7 @@ import {
   LogOutIcon,
   MoonIcon,
   SunIcon,
+  TargetIcon,
   UserCogIcon,
   Volume2Icon,
   VolumeXIcon,
@@ -38,6 +39,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { THEMES } from "@/components/globals/mode-toggle";
+import { PrioritiesDialog } from "@/components/globals/report/fit-score";
 import { HelpDialog } from "./help-dialog";
 import { useReveal } from "@/hooks/use-presence-open";
 import { useSoundsEnabled } from "@/hooks/use-sounds-enabled";
@@ -66,6 +68,7 @@ export function SidebarUser() {
   const { isLoaded, user } = useUser();
   const { openUserProfile, signOut } = useClerk();
   const [helpOpen, setHelpOpen] = useState(false);
+  const [prioritiesOpen, setPrioritiesOpen] = useState(false);
   const { isMobile } = useSidebar();
   const reveal = useReveal(!isLoaded || !user);
   const sounds = useSoundsEnabled();
@@ -154,8 +157,8 @@ export function SidebarUser() {
               <CreditCardIcon />
               Billing
             </DropdownMenuItem>
-            {/* The report header's "Within 15 min" amenity tiles: off until
-                turned on, saved in this browser (report/shortcuts-pref).
+            {/* The report header's "Within 15 min" amenity tiles: on until
+                turned off, saved in this browser (report/shortcuts-pref).
                 Like Sounds below, the row is the toggle and the switch
                 shows its state. */}
             <DropdownMenuCheckboxItem
@@ -174,6 +177,12 @@ export function SidebarUser() {
                 className="pointer-events-none ml-auto"
               />
             </DropdownMenuCheckboxItem>
+            {/* What matters to them: weighs every analysis's fit score
+                (saved on their account, so on every device). */}
+            <DropdownMenuItem onClick={() => setPrioritiesOpen(true)}>
+              <TargetIcon />
+              Your priorities
+            </DropdownMenuItem>
             {/* Notification sounds: saved in this browser (lib/sounds). The
                 row is the toggle; the switch shows its state instead of the
                 usual check. */}
@@ -212,6 +221,11 @@ export function SidebarUser() {
         </DropdownMenu>
         {/* Outside the menu, so it stays open once the menu closes. */}
         <HelpDialog open={helpOpen} onOpenChange={setHelpOpen} />
+        <PrioritiesDialog
+          key={prioritiesOpen ? "open" : "closed"}
+          open={prioritiesOpen}
+          onOpenChange={setPrioritiesOpen}
+        />
       </SidebarMenuItem>
     </SidebarMenu>
   );

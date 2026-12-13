@@ -71,6 +71,8 @@ const FEATURES: { group: string; rows: [string, Cell, Cell, Cell][] }[] = [
       ],
       ["AI chat messages", chatCell(PLANS[0].chat), chatCell(PLANS[1].chat), chatCell(PLANS[2].chat)],
       ["Compare two homes side by side", true, true, true],
+      ["Mark homes you've toured, rate them 1 to 5, and pick up where you left off", true, true, true],
+      ["Personal fit score: every home weighed by what matters to you", true, true, true],
     ],
   },
   {
@@ -121,6 +123,12 @@ const FEATURES: { group: string; rows: [string, Cell, Cell, Cell][] }[] = [
         false,
         true,
       ],
+      [
+        "Open house dates with add-to-calendar, a Request a tour button and one-tap social sharing",
+        false,
+        false,
+        true,
+      ],
       ["Leads tab with follow-up status, and an email for every new lead", false, false, true],
       ["Your logo and details on every PDF page, video and shared analysis", false, false, true],
     ],
@@ -129,7 +137,7 @@ const FEATURES: { group: string; rows: [string, Cell, Cell, Cell][] }[] = [
     group: "Tools",
     rows: [
       [
-        "13 calculators: mortgage, land transfer tax, closing costs and more",
+        "15 calculators: mortgage, down payment, land transfer tax and more",
         true,
         true,
         true,

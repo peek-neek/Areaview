@@ -27,6 +27,23 @@ function readStored(): SavedCalculators | null {
   }
 }
 
+/** `preset`'s fields over `stored`'s, one calculator at a time. */
+function withPreset(
+  stored: SavedCalculators | null,
+  preset: SavedCalculators | undefined,
+): SavedCalculators | null {
+  if (!preset) return stored;
+  const merged: Record<string, unknown> = { ...stored };
+  for (const [key, fields] of Object.entries(preset)) {
+    const current = merged[key];
+    merged[key] =
+      fields && typeof fields === "object" && current && typeof current === "object"
+        ? { ...current, ...fields }
+        : fields;
+  }
+  return merged as SavedCalculators;
+}
+
 const subscribe = () => () => {};
 
 /**
@@ -38,6 +55,7 @@ export function StandaloneCalculators({
   initialCalculator,
   place,
   fit = false,
+  preset,
 }: {
   /** The calculator shown first; the full set stays one click away. */
   initialCalculator?: CalculatorId;
@@ -48,6 +66,11 @@ export function StandaloneCalculators({
   place?: { province: Province; city?: "toronto" | "montreal"; municipality?: string };
   /** Inputs and results on one screen (the free calculator pages). */
   fit?: boolean;
+  /**
+   * Starting figures that win over saved ones, field by field (a page about
+   * mortgage penalties opens partway through the term, for example).
+   */
+  preset?: SavedCalculators;
 } = {}) {
   const inBrowser = useSyncExternalStore(
     subscribe,
@@ -56,7 +79,10 @@ export function StandaloneCalculators({
   );
   // Read once; CalculatorsTab only uses `saved` for its first state.
   const [saved] = useState(() => {
-    const stored = typeof window === "undefined" ? null : readStored();
+    const stored = withPreset(
+      typeof window === "undefined" ? null : readStored(),
+      preset,
+    );
     if (!place) return stored;
     const cityTax =
       place.province === "ON" ? propertyTaxRateFor(place.municipality) : null;

@@ -94,7 +94,14 @@ function glanceNotes(data: DemographicsData) {
   return notes;
 }
 
-export function NeighbourhoodTab({ data }: { data: DemographicsData }) {
+export function NeighbourhoodTab({
+  data,
+  rentCard,
+}: {
+  data: DemographicsData;
+  /** CMHC rents for the area (a full-width card after the census panels). */
+  rentCard?: React.ReactNode;
+}) {
   const area = data.area.values;
   const city = data.city?.values;
   const cityLabel = data.city?.label ?? null;
@@ -207,6 +214,8 @@ export function NeighbourhoodTab({ data }: { data: DemographicsData }) {
             }))}
           />
         ))}
+
+        {rentCard}
       </div>
 
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground/50">

@@ -2,6 +2,8 @@
 
 import {
   Building2Icon,
+  CalendarCheckIcon,
+  DoorOpenIcon,
   FileDownIcon,
   GlobeIcon,
   KeyRoundIcon,
@@ -19,7 +21,9 @@ import { useEffect, useRef, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { IconTile } from "./dash-card";
-import { LeadDialog } from "./lead-dialog";
+import type { OpenHouse } from "@/lib/open-house";
+import { LeadDialog, type LeadPurpose } from "./lead-dialog";
+import { OpenHouseList } from "./open-house";
 import { REPORT_TABS, tabAccent, type TabId } from "./report-tabs";
 import { ShareUnlockProvider } from "./share-unlock";
 import { WIDGET } from "./widget-styles";
@@ -67,11 +71,17 @@ export function LeadCapture({
   agent,
   smsAvailable,
   locked,
+  address,
+  openHouses,
   children,
 }: {
   token: string;
   agent: LeadAgent;
   smsAvailable: boolean;
+  /** The home, for the calendar buttons. */
+  address: string;
+  /** Upcoming open houses the agent set, soonest first. */
+  openHouses: OpenHouse[];
   /** Some shared tabs wait for the visitor to confirm their contact. */
   locked: boolean;
   /** The shared report. */
@@ -79,7 +89,15 @@ export function LeadCapture({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const openForm = () => setOpen(true);
+  const [purpose, setPurpose] = useState<LeadPurpose>(locked ? "unlock" : "download");
+  const openForm = () => {
+    setPurpose(locked ? "unlock" : "download");
+    setOpen(true);
+  };
+  const requestTour = () => {
+    setPurpose("tour");
+    setOpen(true);
+  };
   const ctaLabel = locked ? "Unlock the full analysis" : "Get the full analysis";
   const CtaIcon = locked ? LockOpenIcon : FileDownIcon;
 
@@ -102,16 +120,34 @@ export function LeadCapture({
         ref={heroRef}
         agent={agent}
         cta={
-          <Button onClick={openForm} className="h-11 w-full px-5 text-sm font-semibold sm:w-auto">
-            <CtaIcon data-icon="inline-start" aria-hidden />
-            {ctaLabel}
-          </Button>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <Button onClick={openForm} className="h-11 px-5 text-sm font-semibold">
+              <CtaIcon data-icon="inline-start" aria-hidden />
+              {ctaLabel}
+            </Button>
+            <Button variant="outline" onClick={requestTour} className="h-11 bg-card/80 px-5 text-sm font-semibold">
+              <CalendarCheckIcon data-icon="inline-start" aria-hidden />
+              Request a tour
+            </Button>
+          </div>
+        }
+        openHouses={
+          openHouses.length > 0 && (
+            <OpenHouseStrip slots={openHouses} address={address} />
+          )
         }
       />
 
       <ShareUnlockProvider value={locked ? openForm : null}>{children}</ShareUnlockProvider>
 
-      <ClosingPanel agent={agent} locked={locked} onCta={openForm} ctaLabel={ctaLabel} CtaIcon={CtaIcon} />
+      <ClosingPanel
+        agent={agent}
+        locked={locked}
+        onCta={openForm}
+        onTour={requestTour}
+        ctaLabel={ctaLabel}
+        CtaIcon={CtaIcon}
+      />
 
       {/* Phones only: the agent and the next step, always one tap away. */}
       <AnimatePresence>
@@ -141,6 +177,15 @@ export function LeadCapture({
                   <PhoneIcon aria-hidden />
                 </Button>
               )}
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label="Request a tour"
+                onClick={requestTour}
+                className="size-10"
+              >
+                <CalendarCheckIcon aria-hidden />
+              </Button>
               <Button onClick={openForm} className="h-10 px-4">
                 <CtaIcon data-icon="inline-start" aria-hidden />
                 {locked ? "Unlock" : "Get PDF"}
@@ -154,7 +199,9 @@ export function LeadCapture({
         token={token}
         agent={agent}
         smsAvailable={smsAvailable}
-        purpose={locked ? "unlock" : "download"}
+        purpose={purpose}
+        locked={locked}
+        openHouses={openHouses}
         // The verify call remembered the unlock (a cookie): reload the
         // report with every tab.
         onVerified={() => {
@@ -183,10 +230,13 @@ function AgentHero({
   ref,
   agent,
   cta,
+  openHouses,
 }: {
   ref: React.Ref<HTMLElement>;
   agent: LeadAgent;
   cta: React.ReactNode;
+  /** The open house strip along the bottom, when there are any. */
+  openHouses?: React.ReactNode;
 }) {
   const showBrokerage = agent.brokerage && agent.brokerage !== agent.name;
   return (
@@ -276,7 +326,26 @@ function AgentHero({
           </ul>
         </div>
       </div>
+      {openHouses}
     </section>
+  );
+}
+
+/** Along the agent card's foot: each upcoming open house, with its calendar button. */
+function OpenHouseStrip({ slots, address }: { slots: OpenHouse[]; address: string }) {
+  return (
+    <div className="flex flex-col gap-3 border-t bg-primary/[0.04] px-5 py-4 sm:flex-row sm:items-center sm:gap-6 sm:px-6">
+      <p className="flex shrink-0 items-center gap-2 text-sm font-semibold">
+        <DoorOpenIcon aria-hidden className="size-4 text-primary" />
+        {slots.length > 1 ? "Open houses" : "Open house"}
+        <span className="font-normal text-foreground/55">· drop in, no appointment</span>
+      </p>
+      <OpenHouseList
+        slots={slots}
+        address={address}
+        className="flex-1 gap-x-6 sm:grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]"
+      />
+    </div>
   );
 }
 
@@ -327,12 +396,14 @@ function ClosingPanel({
   agent,
   locked,
   onCta,
+  onTour,
   ctaLabel,
   CtaIcon,
 }: {
   agent: LeadAgent;
   locked: boolean;
   onCta: () => void;
+  onTour: () => void;
   ctaLabel: string;
   CtaIcon: LucideIcon;
 }) {
@@ -374,15 +445,25 @@ function ClosingPanel({
           <p className="max-w-md text-sm text-white/65">
             {locked
               ? "Every score explained, with maps and the numbers, plus a PDF to keep."
-              : "Every section as a PDF, with maps, photos and the numbers."}
+              : "Every section as a PDF, with maps and the numbers."}
           </p>
         </div>
 
         <div className="flex flex-col gap-4 lg:items-end">
-          <Button onClick={onCta} className="h-12 px-6 text-sm font-semibold shadow-[0_10px_30px_-10px_var(--color-primary)]">
-            <CtaIcon data-icon="inline-start" aria-hidden />
-            {ctaLabel}
-          </Button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button onClick={onCta} className="h-12 px-6 text-sm font-semibold shadow-[0_10px_30px_-10px_var(--color-primary)]">
+              <CtaIcon data-icon="inline-start" aria-hidden />
+              {ctaLabel}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={onTour}
+              className="h-12 border-white/20 bg-white/5 px-6 text-sm font-semibold text-white hover:bg-white/10 hover:text-white"
+            >
+              <CalendarCheckIcon data-icon="inline-start" aria-hidden />
+              Request a tour
+            </Button>
+          </div>
           <div className="flex items-center gap-2.5">
             <AgentAvatar agent={agent} className="size-8 after:hidden" />
             <p className="text-xs text-white/60">

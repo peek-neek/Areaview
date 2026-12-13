@@ -9,10 +9,12 @@ import {
   type LucideIcon,
   PencilIcon,
   PlusIcon,
+  RulerIcon,
   TagIcon,
 } from "lucide-react";
+import { formatPerSqFt, formatSqFt, pricePerSqFt } from "@/lib/finance/size";
 import { cn } from "cn";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -20,7 +22,9 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { type ListingData } from "@/lib/report-sections";
+import { upcomingOpenHouses } from "@/lib/open-house";
 import { EditListingDialog } from "./edit-listing-dialog";
+import { OpenHouseFact } from "./open-house";
 import { formatPrice, type ReportData } from "./report-format";
 
 function Fact({
@@ -48,6 +52,12 @@ type FactItem = {
   value: string;
 };
 
+/** "1,450 sq ft ($896/sq ft)", the price part only with a list price. */
+export function sizeText(squareFeet: number, listPrice: number | null) {
+  const per = pricePerSqFt(listPrice, squareFeet);
+  return `${formatSqFt(squareFeet)}${per ? ` (${formatPerSqFt(per)})` : ""}`;
+}
+
 /** The facts the agent has given about the home, in display order. */
 function homeFacts(report: ReportData, listing: ListingData | null) {
   const unit = report.property?.unitNumber;
@@ -72,6 +82,11 @@ function homeFacts(report: ReportData, listing: ListingData | null) {
       label: "Bathrooms",
       value: String(listing.bathrooms),
     },
+    listing?.squareFeet != null && {
+      icon: RulerIcon,
+      label: "Size",
+      value: sizeText(listing.squareFeet, listing.listPrice),
+    },
     unit && { icon: DoorOpenIcon, label: "Unit", value: `Unit ${unit}` },
   ].filter(Boolean) as FactItem[];
 }
@@ -91,26 +106,42 @@ export function HomeFactsLine({
   report,
   listing,
   className,
+  afterPrice,
+  after,
 }: {
   report: ReportData;
   listing: ListingData | null;
   className?: string;
+  /** Shown right after the list price, such as the monthly estimate. */
+  afterPrice?: React.ReactNode;
+  /** Last on the line, such as the owner's fit score (may render nothing). */
+  after?: React.ReactNode;
 }) {
   const facts = homeFacts(report, listing);
-  if (facts.length === 0) return null;
+  const openHouses = upcomingOpenHouses(listing?.openHouses);
+  if (facts.length === 0 && openHouses.length === 0 && !after) return null;
   return (
     <ul
       aria-label="Home details"
       className={cn(
-        "mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-foreground/60",
+        // empty:hidden: only `after`, and it rendered nothing.
+        "mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-foreground/60 empty:hidden",
         className,
       )}
     >
       {facts.map((f) => (
-        <Fact key={f.label} icon={f.icon} label={f.label}>
-          {f.value}
-        </Fact>
+        <Fragment key={f.label}>
+          <Fact icon={f.icon} label={f.label}>
+            {f.value}
+          </Fact>
+          {f.label === "List price" && afterPrice}
+        </Fragment>
       ))}
+      <OpenHouseFact
+        slots={openHouses}
+        address={report.property?.formattedAddress ?? report.inputAddress}
+      />
+      {after}
     </ul>
   );
 }
@@ -124,7 +155,8 @@ export function EditHomeDetailsButton({ report, listing, onSaved }: FactsProps) 
   const [editing, setEditing] = useState(false);
   const { readOnly } = useReportAccess();
   if (readOnly) return null;
-  const adding = homeFacts(report, listing).length === 0;
+  const adding =
+    homeFacts(report, listing).length === 0 && !listing?.openHouses?.length;
 
   return (
     <>
@@ -143,11 +175,7 @@ export function EditHomeDetailsButton({ report, listing, onSaved }: FactsProps) 
           {adding ? <PlusIcon /> : <PencilIcon />}
         </TooltipTrigger>
         <TooltipContent>
-          {adding
-            ? "Add home details"
-            : listing?.features
-              ? `Edit details · ${listing.features}`
-              : "Edit details"}
+          {adding ? "Add home details" : "Edit details"}
         </TooltipContent>
       </Tooltip>
       <EditListingDialog

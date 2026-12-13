@@ -1,3 +1,4 @@
+import { formatSqFt } from "@/lib/finance/size";
 import { Text, View } from "@react-pdf/renderer";
 import {
   BuildingIcon,
@@ -863,6 +864,15 @@ export function DetailsPage({ d, n }: { d: PdfData; n: number }) {
                 label="List price"
                 value={l.listPrice != null ? money(l.listPrice) : "—"}
               />,
+              ...(l.squareFeet != null
+                ? [
+                    <Stat
+                      key="sz"
+                      label="Size"
+                      value={formatSqFt(l.squareFeet)}
+                    />,
+                  ]
+                : []),
             ]}
           </Grid>
           {l.features ? (

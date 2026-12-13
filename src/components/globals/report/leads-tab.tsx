@@ -6,6 +6,7 @@ import { cn } from "cn";
 import {
   ArrowDownUpIcon,
   BadgeCheckIcon,
+  CalendarCheckIcon,
   InboxIcon,
   LayoutGridIcon,
   LockIcon,
@@ -55,6 +56,36 @@ const when = new Intl.DateTimeFormat("en-CA", {
   minute: "2-digit",
 });
 
+
+/** "Tour request": when suits them and their note, on hover or focus. */
+function TourRequest({
+  lead,
+}: {
+  lead: { tourRequestedAt: Date | string | null; tourTimes: string | null; tourMessage: string | null };
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Badge
+            tabIndex={0}
+            className="cursor-default gap-1 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400"
+          />
+        }
+      >
+        <CalendarCheckIcon aria-hidden />
+        Tour request
+      </TooltipTrigger>
+      <TooltipContent className="max-w-72 text-left">
+        <p className="font-medium">{lead.tourTimes ?? "Any time"}</p>
+        {lead.tourMessage && <p className="mt-1 opacity-80">&ldquo;{lead.tourMessage}&rdquo;</p>}
+        {lead.tourRequestedAt && (
+          <p className="mt-1 opacity-60">Asked {when.format(new Date(lead.tourRequestedAt))}</p>
+        )}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 function Verified({ how }: { how: string }) {
   return (
@@ -154,8 +185,9 @@ export function LeadsTab({ reportId }: { reportId: string }) {
           </EmptyMedia>
           <EmptyTitle>Get leads from your shared analyses</EmptyTitle>
           <EmptyDescription>
-            On Pro, people who open your share link can get the full PDF after confirming
-            their email or phone. Their details land here, and you get an email for each one.
+            On Pro, people who open your share link can get the full PDF or request a tour
+            after confirming their email or phone. Their details land here, and you get an
+            email for each one.
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
@@ -174,7 +206,7 @@ export function LeadsTab({ reportId }: { reportId: string }) {
           <EmptyTitle>No leads yet</EmptyTitle>
           <EmptyDescription>
             Share this analysis on your listing page or an open-house QR code. Anyone who asks
-            for the PDF shows up here.
+            for the PDF or requests a tour shows up here.
           </EmptyDescription>
         </EmptyHeader>
       </Empty>
@@ -309,7 +341,12 @@ export function LeadsTab({ reportId }: { reportId: string }) {
                         status={lead.status}
                       />
                     </TableCell>
-                    <TableCell className="font-medium">{lead.name}</TableCell>
+                    <TableCell className="font-medium">
+                      <span className="inline-flex items-center gap-2">
+                        {lead.name}
+                        {lead.tourRequestedAt && <TourRequest lead={lead} />}
+                      </span>
+                    </TableCell>
                     <TableCell>
                       <span className="inline-flex items-center gap-1.5">
                         <Button

@@ -7,7 +7,9 @@ import { AUDIENCES } from "@/components/globals/landing/audiences";
 import { AFFORDABILITY_CITIES, affordabilityCityPath } from "@/components/globals/landing/affordability-cities";
 import { closingPlacePath } from "@/components/globals/landing/closing-places";
 import { commissionPlacePath } from "@/components/globals/landing/commission-places";
-import { LTT_PLACES, lttPlacePath } from "@/components/globals/landing/ltt-places";
+import { LTT_PLACES, lttPlacePath, money } from "@/components/globals/landing/ltt-places";
+import { RENT_CITIES, rentCityPath, twoBed } from "@/components/globals/landing/rent-cities";
+import { CMHC_RENT_YEAR } from "@/lib/finance/cmhc-rents";
 import { TOOLS, toolPath } from "@/components/globals/landing/tools";
 
 // No request data, so with Cache Components this prerenders at build time.
@@ -15,7 +17,7 @@ export function GET() {
   const u = site.url;
   const body = `# Areaview
 
-> Property analysis for Canadian real estate agents, for Canadian addresses only. Type any Canadian address and see how easy or hard it will be to sell, rent or buy there (a 1-to-5 sell / rent / buy score with the fact behind every factor), plus neighbourhood research, compliant listing copy, a showing playbook, 13 calculators on Canadian rules, a branded PDF, a map video and a view-only link to share with clients. Two analyses free. Starter (for buyers) adds unlimited analyses and AI chat, with ${pricingPlans[1].newAreasPer30Days} new neighbourhoods every 30 days (homes near a recent analysis are free); Pro (for sellers) adds the marketing kit, playbook, map video, share links and verified leads (visitors unlock the full analysis with a code sent by email or text). Plans from ${formatCad(pricingPlans[1].monthly)} a month, plus tax.
+> Property analysis for Canadian real estate agents, for Canadian addresses only. Type any Canadian address and see how easy or hard it will be to sell, rent or buy there (a 1-to-5 sell / rent / buy score with the fact behind every factor), plus neighbourhood research, compliant listing copy, a showing playbook, 15 calculators on Canadian rules, a branded PDF, a map video and a view-only link to share with clients. Buyers can mark homes as toured, rate them 1 to 5 stars, and set their priorities (errands, transit, commute, schools, safety, quiet, growth, affordability) to see a personal fit score out of 100 for every home. Two analyses free. Starter (for buyers) adds unlimited analyses and AI chat, with ${pricingPlans[1].newAreasPer30Days} new neighbourhoods every 30 days (homes near a recent analysis are free); Pro (for sellers) adds the marketing kit, playbook, map video, share links and verified leads (visitors unlock the full analysis with a code sent by email or text, and can request a tour or add the open house to their calendar). Plans from ${formatCad(pricingPlans[1].monthly)} a month, plus tax.
 
 ## Main pages
 
@@ -41,6 +43,10 @@ ${LTT_PLACES.map((p) => `- ${p.name}: [${p.taxName}](${u}${lttPlacePath(p)}), [c
 ## How much house you can afford, by Ontario city
 
 ${AFFORDABILITY_CITIES.map((c) => `- [${c.name}](${u}${affordabilityCityPath(c)})`).join("\n")}
+
+## Average rent by metro area (CMHC, October ${CMHC_RENT_YEAR})
+
+${RENT_CITIES.map((c) => `- [${c.name}](${u}${rentCityPath(c)}): 1 bedroom ${money(c.rents.one!)}, 2 bedrooms ${money(twoBed(c))} a month`).join("\n")}
 
 ## For AI agents
 

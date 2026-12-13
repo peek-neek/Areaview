@@ -161,6 +161,7 @@ export async function generateVideoScript(report: Report, mode: TravelMode) {
       type: listing?.propertyType,
       bedrooms: listing?.bedrooms,
       bathrooms: listing?.bathrooms,
+      squareFeet: listing?.squareFeet,
       agentNotes: listing?.features,
     },
     locationHeadline: insights?.headline,
