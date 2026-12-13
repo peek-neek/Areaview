@@ -82,7 +82,7 @@ export function FitFact({
         variant="ghost"
         size="xs"
         onClick={() => setOpen(true)}
-        className="-mx-1 h-auto gap-1.5 px-1 py-0 text-sm font-normal text-foreground/60 tabular-nums underline decoration-foreground/25 decoration-dotted underline-offset-4 hover:text-foreground"
+        className="-mx-1 h-auto gap-1.5 px-1 py-0 text-sm font-normal text-foreground/60 tabular-nums underline decoration-foreground/25 decoration-dotted underline-offset-4 hover:text-foreground max-sm:mx-0 max-sm:h-7 max-sm:border max-sm:border-border max-sm:bg-card max-sm:px-2 max-sm:text-[13px] max-sm:no-underline"
         aria-label={`${fit.percent}% fit for your priorities (${fit.label}). Show the breakdown`}
       >
         <TargetIcon

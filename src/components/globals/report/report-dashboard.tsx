@@ -365,10 +365,12 @@ export function ReportDashboard({
               // The comparison header shows the address; keep the PDF right.
               <div className="flex-1" />
             ) : (
-              <div className="min-w-0 flex-1">
-                <div className="flex min-w-0 items-center gap-2.5">
+              // A grid, so the note, pen and star sit beside the address on
+              // wider screens but drop to the date line's right on phones,
+              // where the address needs the room.
+              <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 sm:grid-cols-[minmax(0,max-content)_1fr]">
                   {/* Opens the listing (share links) or Google Maps. */}
-                  <h1 className="min-w-0 truncate text-2xl font-semibold tracking-tight sm:text-3xl">
+                  <h1 className="col-span-2 row-start-1 min-w-0 truncate text-xl font-semibold tracking-tight sm:col-span-1 sm:text-3xl">
                     <a
                       href={addressLink.href}
                       // Counted on share links (share-visit-tracker).
@@ -385,7 +387,7 @@ export function ReportDashboard({
                   {/* The agent's private note, then the pen for the home's
                       details: never on a shared link. */}
                   {!readOnly && (
-                    <>
+                    <div className="col-start-2 row-start-4 flex items-center gap-2 justify-self-end max-sm:mt-2 sm:row-start-1 sm:gap-2.5 sm:justify-self-start">
                       <StickyNote
                         key={report.id}
                         report={report}
@@ -397,15 +399,15 @@ export function ReportDashboard({
                         onSaved={() => setDetailsChanged(true)}
                       />
                       <YourTake reportId={report.id} visit={visit} />
-                    </>
+                    </div>
                   )}
-                </div>
-                <p className="mt-0.5 flex items-center gap-1.5 text-sm text-foreground/60">
+                <p className="col-span-2 row-start-2 mt-0.5 flex items-center gap-1.5 text-[13px] text-foreground/60 sm:text-sm">
                   <MapPinIcon aria-hidden className="size-3.5 shrink-0" />
                   <span className="truncate">{place || "Canada"}</span>
                 </p>
                 {/* The home's details, in the place line's colour. */}
                 <HomeFactsLine
+                  className="col-span-2 row-start-3"
                   report={report}
                   listing={data.listing}
                   afterPrice={
@@ -425,7 +427,7 @@ export function ReportDashboard({
                 />
                 {/* Date and build time on their own line, so the place
                     isn't squeezed on phones. */}
-                <p className="mt-0.5 flex items-center gap-1.5 text-sm text-foreground/60">
+                <p className="col-start-1 row-start-4 mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-foreground/60 max-sm:mt-2 sm:col-span-2 sm:text-sm">
                   <CalendarIcon aria-hidden className="size-3.5 shrink-0" />
                   <span className="shrink-0 tabular-nums">
                     {formatNumericDate(report.createdAt)}

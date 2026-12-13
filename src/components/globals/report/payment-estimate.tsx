@@ -78,7 +78,7 @@ export function PaymentEstimate({
             <Button
               variant="ghost"
               size="xs"
-              className="-mx-1 h-auto gap-1.5 px-1 py-0 text-sm font-normal text-foreground/60 tabular-nums underline decoration-foreground/25 decoration-dotted underline-offset-4 hover:text-foreground"
+              className="-mx-1 h-auto gap-1.5 px-1 py-0 text-sm font-normal text-foreground/60 tabular-nums underline decoration-foreground/25 decoration-dotted underline-offset-4 hover:text-foreground max-sm:text-[13px]"
               aria-label={`About ${money(e.total)} a month. Show the breakdown`}
             />
           }

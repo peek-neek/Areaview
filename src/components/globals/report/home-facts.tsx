@@ -30,15 +30,24 @@ import { formatPrice, type ReportData } from "./report-format";
 function Fact({
   icon: Icon,
   label,
+  strong,
   children,
 }: {
   icon: LucideIcon;
   label: string;
+  /** Stands out on phones (the price), where the line is all there is. */
+  strong?: boolean;
   children: React.ReactNode;
 }) {
   return (
     // Plain text, like the place and date lines around it.
-    <li title={label} className="flex shrink-0 items-center gap-1.5 tabular-nums">
+    <li
+      title={label}
+      className={cn(
+        "flex shrink-0 items-center gap-1.5 tabular-nums",
+        strong && "max-sm:font-medium max-sm:text-foreground",
+      )}
+    >
       <Icon aria-hidden className="size-3.5 shrink-0 text-foreground" />
       <span className="sr-only">{label}: </span>
       {children}
@@ -120,29 +129,42 @@ export function HomeFactsLine({
   const facts = homeFacts(report, listing);
   const openHouses = upcomingOpenHouses(listing?.openHouses);
   if (facts.length === 0 && openHouses.length === 0 && !after) return null;
+  // One row on wider screens (both lists `sm:contents`). On phones the facts
+  // wrap on their own, and the open house and fit sit under them as chips.
   return (
-    <ul
-      aria-label="Home details"
+    <div
       className={cn(
-        // empty:hidden: only `after`, and it rendered nothing.
-        "mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-foreground/60 empty:hidden",
+        "flex flex-col gap-2 text-[13px] text-foreground/60 max-sm:mt-1.5 sm:mt-0.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3 sm:gap-y-0.5 sm:text-sm",
         className,
       )}
     >
-      {facts.map((f) => (
-        <Fragment key={f.label}>
-          <Fact icon={f.icon} label={f.label}>
-            {f.value}
-          </Fact>
-          {f.label === "List price" && afterPrice}
-        </Fragment>
-      ))}
-      <OpenHouseFact
-        slots={openHouses}
-        address={report.property?.formattedAddress ?? report.inputAddress}
-      />
-      {after}
-    </ul>
+      {facts.length > 0 && (
+        <ul
+          aria-label="Home details"
+          className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:contents"
+        >
+          {facts.map((f) => (
+            <Fragment key={f.label}>
+              <Fact icon={f.icon} label={f.label} strong={f.label === "List price"}>
+                {f.value}
+              </Fact>
+              {f.label === "List price" && afterPrice}
+            </Fragment>
+          ))}
+        </ul>
+      )}
+      {/* empty:hidden: `after` may render nothing. */}
+      <ul
+        aria-label="Visits and fit"
+        className="flex flex-wrap items-center gap-2 empty:hidden sm:contents"
+      >
+        <OpenHouseFact
+          slots={openHouses}
+          address={report.property?.formattedAddress ?? report.inputAddress}
+        />
+        {after}
+      </ul>
+    </div>
   );
 }
 

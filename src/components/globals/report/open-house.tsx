@@ -132,7 +132,7 @@ export function OpenHouseFact({ slots, address }: { slots: OpenHouse[]; address:
             <Button
               variant="ghost"
               size="xs"
-              className="-mx-1.5 h-auto gap-1.5 px-1.5 py-0.5 text-sm font-medium text-primary hover:text-primary"
+              className="-mx-1.5 h-auto gap-1.5 px-1.5 py-0.5 text-sm font-medium text-primary hover:text-primary max-sm:mx-0 max-sm:h-7 max-sm:border max-sm:border-border max-sm:bg-card max-sm:px-2 max-sm:text-[13px] max-sm:no-underline"
             />
           }
         >

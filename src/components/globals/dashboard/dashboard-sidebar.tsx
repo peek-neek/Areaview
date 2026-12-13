@@ -312,6 +312,41 @@ const HISTORY_VIEWS = [
   { id: "compare", label: "Compare", icon: GitCompareArrowsIcon },
 ] as const satisfies readonly SegmentOption<HistoryView>[];
 
+/*
+ * Which list (Single or Compare) the agent last chose, remembered in this
+ * browser. Null until they've picked one.
+ */
+const VIEW_KEY = "areaview:sidebar-history-view";
+const viewListeners = new Set<() => void>();
+const subscribeView = (cb: () => void) => {
+  viewListeners.add(cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    viewListeners.delete(cb);
+    window.removeEventListener("storage", cb);
+  };
+};
+const readView = (): HistoryView | null => {
+  try {
+    const v = localStorage.getItem(VIEW_KEY);
+    return v === "single" || v === "compare" ? v : null;
+  } catch {
+    return null;
+  }
+};
+
+function useHistoryView() {
+  // The server and hydration render Single; the saved choice follows.
+  const saved = useSyncExternalStore(subscribeView, readView, () => null);
+  const setView = (next: HistoryView) => {
+    try {
+      localStorage.setItem(VIEW_KEY, next);
+    } catch {}
+    viewListeners.forEach((l) => l());
+  };
+  return { view: saved ?? "single", setView };
+}
+
 /** Search text, list shown and mobile-close handler, shared with the history slot. */
 const HistoryContext = createContext<{
   search: string;
@@ -416,8 +451,14 @@ export function ReportHistory() {
   const pathname = usePathname();
   const { search, view, setView, onNavigate } = use(HistoryContext);
   // Opening a comparison shows the Compare list, and a property analysis the
-  // Single one, so the open item is always in the list shown.
+  // Single one, so the open item is always in the list shown. Not on first
+  // load when the agent already chose a list: a refresh keeps their choice.
+  const lastPath = useRef<string | null>(null);
   useEffect(() => {
+    const first = lastPath.current === null;
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
+    if (first && readView()) return;
     if (pathname.startsWith("/compare/")) setView("compare");
     else if (pathname.startsWith("/reports/")) setView("single");
   }, [pathname, setView]);
@@ -732,7 +773,7 @@ function PageLinksLive({ onNavigate }: { onNavigate: () => void }) {
 export function DashboardSidebar({ history }: { history: React.ReactNode }) {
   const { isMobile, setOpenMobile, setOpen } = useSidebar();
   const [search, setSearch] = useState("");
-  const [view, setView] = useState<HistoryView>("single");
+  const { view, setView } = useHistoryView();
   const searchRef = useRef<HTMLInputElement>(null);
   const closeOnMobile = () => {
     if (isMobile) setOpenMobile(false);
