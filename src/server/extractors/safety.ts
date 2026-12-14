@@ -1,10 +1,13 @@
 // Runs inside the Trigger.dev "safety" task: crime rates, flood/erosion
 // regulation, noise sources and air quality. Crime severity (StatCan, by
 // police service) covers all of Canada; Toronto adds neighbourhood rates
-// from Toronto Police. Highways and rail: in Ontario the Ontario Road and
+// from Toronto Police, and Vancouver, Edmonton, Winnipeg and Ottawa
+// neighbourhood counts from their police (bundled). Highways and rail: in Ontario the Ontario Road and
 // Railway Networks; elsewhere (and if those are down) Transport Canada's
 // National Highway System and the North American Rail Network. Flood
-// regulation from TRCA; air quality from Google.
+// hazards from Ontario's conservation authorities (flood-ontario.ts), the
+// Alberta and BC provincial maps (flood-provincial.ts) and Québec's flood
+// zones (flood-quebec.ts); air quality from Google.
 import {
   CRIME_TYPES,
   type SafetyData,
@@ -12,6 +15,11 @@ import {
 } from "../../lib/report-sections";
 import { atPoint, queryLayer } from "../arcgis";
 import { areaCrimeAt } from "../crime-severity";
+import { neighbourhoodCrimeAt, neighbourhoodCrimeCities } from "../neighbourhood-crime";
+import { ontarioFloodAt } from "../flood-ontario";
+import { albertaFloodAt, bcFloodAt } from "../flood-provincial";
+import { quebecFloodAt } from "../flood-quebec";
+import { REGIONAL_FLOOD, regionalFloodAt } from "../flood-regional";
 import { distanceMeters, distanceToPathsMeters, type LatLng } from "../geo";
 import { reportStore } from "../report-store";
 import { cached, HOUR } from "../lookup-cache";
@@ -19,10 +27,6 @@ import { cached, HOUR } from "../lookup-cache";
 const SOURCES = {
   crime:
     "https://services.arcgis.com/S9th0jAJ7bqgIRjw/arcgis/rest/services/Neighbourhood_Crime_Rates_Open_Data/FeatureServer/0",
-  conservationAuthorities:
-    "https://ws.lioservices.lrc.gov.on.ca/arcgis2/rest/services/LIO_OPEN_DATA/LIO_Open03/MapServer/11",
-  trcaRegulated:
-    "https://services1.arcgis.com/d0ZCwU7eGKVeNiEE/arcgis/rest/services/TRCA_Regulation_2025/FeatureServer/37",
   /** Ontario Road Network segments (province-wide, with road class). */
   roads:
     "https://services1.arcgis.com/TJH5KDher0W13Kgo/arcgis/rest/services/Ontario_Road_Network_Composite_Service/FeatureServer/5",
@@ -48,10 +52,8 @@ const ONTARIO_NOISE_SOURCE = "Ontario Road Network and Ontario Railway Network";
 const CANADA_NOISE_SOURCE =
   "Transport Canada National Highway System and the North American Rail Network (US DOT)";
 
-const TRCA = "Toronto and Region Conservation Authority";
 /** Distance at which a highway or rail line is worth mentioning. */
 const NOISE_RADIUS_M = 500;
-const FLOOD_NEARBY_M = 100;
 
 /** `radiusKm`: rough distance within which aircraft noise may be noticeable. */
 const AIRPORTS = [
@@ -98,8 +100,15 @@ const AIRPORTS = [
 ] as const;
 
 // ---------------------------------------------------------------------------
-// Crime (Toronto Police Service, neighbourhood crime rates)
+// Crime (Toronto Police Service, neighbourhood crime rates). Other cities'
+// neighbourhoods come from the bundled counts in ../neighbourhood-crime.
 // ---------------------------------------------------------------------------
+
+/** "Toronto, Edmonton, Ottawa, Vancouver and Winnipeg" */
+const CRIME_RATE_CITIES = (() => {
+  const cities = ["Toronto", ...neighbourhoodCrimeCities().sort()];
+  return `${cities.slice(0, -1).join(", ")} and ${cities.at(-1)}`;
+})();
 
 type Attrs = Record<string, string | number | null>;
 
@@ -160,6 +169,7 @@ async function crimeAt(point: LatLng): Promise<SafetyData["crime"]> {
 
   return {
     source: "Toronto Police Service",
+    city: "Toronto",
     neighbourhood: String(a.AREA_NAME ?? "This neighbourhood"),
     population,
     year,
@@ -183,98 +193,6 @@ async function crimeAt(point: LatLng): Promise<SafetyData["crime"]> {
       ownRate == null || rates.length === 0
         ? null
         : rates.filter((r) => r > ownRate).length / rates.length,
-  };
-}
-
-// ---------------------------------------------------------------------------
-// Flood & erosion hazards (conservation authority regulated areas)
-// ---------------------------------------------------------------------------
-
-/** Plain-language names for TRCA's regulation criteria layers. */
-const CRITERIA_LABELS: [RegExp, string][] = [
-  [/flood/i, "Flood hazard"],
-  [/erosion/i, "Erosion hazard"],
-  [/crest|slope|valley/i, "Valley slope"],
-  [/meander/i, "Stream meander belt"],
-  [/wetland/i, "Wetland"],
-  [/shoreline|lake/i, "Shoreline hazard"],
-  [/watercourse|stream/i, "Watercourse"],
-];
-
-/** "Total Criteria Layers: 2\nCrest of Slope\nFlood Hazard Engineered" → labels */
-function parseCriteria(value: unknown) {
-  return String(value ?? "")
-    .split("\n")
-    .map((s) => s.trim())
-    .filter((s) => s && !s.startsWith("Total Criteria"))
-    .map((s) => CRITERIA_LABELS.find(([re]) => re.test(s))?.[1] ?? s);
-}
-
-async function floodAt(point: LatLng): Promise<SafetyData["flood"]> {
-  const [ca] = await queryLayer<{ COMMON_NAME?: string; LEGAL_NAME?: string }>(
-    SOURCES.conservationAuthorities,
-    {
-      ...atPoint(point),
-      outFields: "COMMON_NAME,LEGAL_NAME",
-      returnGeometry: false,
-    },
-  );
-  const authority =
-    ca?.attributes.COMMON_NAME ?? ca?.attributes.LEGAL_NAME ?? null;
-
-  if (authority !== TRCA) {
-    return {
-      authority,
-      status: "unknown",
-      criteria: [],
-      note: authority
-        ? `Regulation mapping for ${authority} isn't connected yet. Check the authority's online mapping or ask them directly.`
-        : "This property isn't within a conservation authority's area.",
-    };
-  }
-
-  const query = (distance?: number) =>
-    queryLayer<Attrs>(SOURCES.trcaRegulated, {
-      ...atPoint(point, distance),
-      outFields: "criteria_layers_contribution",
-      returnGeometry: false,
-    });
-
-  const inside = await query();
-  if (inside.length > 0) {
-    return {
-      authority,
-      status: "inside",
-      criteria: [
-        ...new Set(
-          inside.flatMap((f) =>
-            parseCriteria(f.attributes.criteria_layers_contribution),
-          ),
-        ),
-      ],
-      note: "Inside TRCA's regulated area. Additions, pools, grading or new structures may need a TRCA permit; it doesn't mean the home floods. Confirm with TRCA.",
-    };
-  }
-  const near = await query(FLOOD_NEARBY_M);
-  if (near.length > 0) {
-    return {
-      authority,
-      status: "nearby",
-      criteria: [
-        ...new Set(
-          near.flatMap((f) =>
-            parseCriteria(f.attributes.criteria_layers_contribution),
-          ),
-        ),
-      ],
-      note: `Within ${FLOOD_NEARBY_M} m of TRCA's regulated area (valley, stream or hazard land). Check whether any part of the lot is regulated.`,
-    };
-  }
-  return {
-    authority,
-    status: "clear",
-    criteria: [],
-    note: "Outside TRCA's regulated area for flood and erosion hazards.",
   };
 }
 
@@ -450,16 +368,51 @@ async function fetchAirQuality(point: LatLng) {
 // ---------------------------------------------------------------------------
 
 /**
- * Outside Ontario: flood regulation (conservation authorities) and the road
- * and rail networks used for noise are Ontario datasets, so say so rather
- * than report "clear".
+ * Flood hazards for the address's province: Ontario's conservation
+ * authorities, the provincial maps of every other province (Nova Scotia:
+ * Halifax's) and Yukon's; the Northwest Territories and Nunavut have none
+ * that can be checked by address. Where nothing is mapped,
+ * or the map can't be reached, say so rather than report "clear".
  */
-const OUTSIDE_ONTARIO_FLOOD: SafetyData["flood"] = {
-  authority: null,
-  status: "unknown",
-  criteria: [],
-  note: "Flood and erosion regulation mapping is connected for Ontario only so far. Check the province's or municipality's flood hazard maps.",
+/** Territories whose flood maps can't be checked by address. */
+const TERRITORY_FLOOD_NOTES: Record<string, string> = {
+  NT: "The Northwest Territories publishes flood hazard maps for Aklavik, Fort Simpson, Hay River, Kátł’odeeche First Nation and Nahanni Butte as PDF maps, not data we can check by address. See the GNWT's flood mapping page or ask the community.",
+  NU: "Nunavut doesn't publish flood hazard maps. Ask the hamlet or community about local flooding.",
 };
+
+async function floodFor(point: LatLng, province: string | null | undefined) {
+  const regional = province ? REGIONAL_FLOOD[province] : undefined;
+  const lookup = regional
+    ? (p: LatLng) => regionalFloodAt(regional, p)
+    : province === "AB"
+      ? albertaFloodAt
+      : province === "BC"
+        ? bcFloodAt
+        : province === "QC"
+          ? quebecFloodAt
+          : province == null || province === "ON"
+            ? ontarioFloodAt
+            : null;
+  if (!lookup) {
+    return {
+      authority: null,
+      status: "unknown",
+      criteria: [],
+      note: TERRITORY_FLOOD_NOTES[province ?? ""] ?? "Flood hazard mapping isn't available for this address. Check the municipality's flood maps.",
+    } satisfies SafetyData["flood"];
+  }
+  try {
+    return await lookup(point);
+  } catch (error) {
+    console.error("[safety] flood", error);
+    return {
+      authority: null,
+      status: "unknown",
+      criteria: [],
+      note: "Flood mapping couldn't be loaded. Regenerate this section to retry.",
+    } satisfies SafetyData["flood"];
+  }
+}
 
 export async function extractSafety(reportId: string) {
   const report = await reportStore.findWithDetails(reportId);
@@ -471,15 +424,18 @@ export async function extractSafety(reportId: string) {
   const province = report?.property?.province;
   const outsideOntario = province != null && province !== "ON";
 
+  // Bundled neighbourhood counts (Vancouver, Edmonton, Winnipeg, Ottawa)
+  // first; otherwise Toronto's live rates, which are null outside Toronto.
+  const localCrime = neighbourhoodCrimeAt(point);
   const [crime, areaCrime, flood, air, noise] = await Promise.all([
-    crimeAt(point),
+    localCrime ?? crimeAt(point),
     // Area figures are a bonus next to Toronto's neighbourhood detail, and
     // the only crime data elsewhere: never fail the step over them.
     areaCrimeAt(point, report?.property?.province).catch((error) => {
       console.error("[safety] crime severity", error);
       return null;
     }),
-    outsideOntario ? OUTSIDE_ONTARIO_FLOOD : floodAt(point),
+    floodFor(point, province),
     airQualityAt(point),
     noiseAt(point, !outsideOntario),
   ]);
@@ -489,7 +445,7 @@ export async function extractSafety(reportId: string) {
     crimeNote: crime
       ? null
       : areaCrime
-        ? "Neighbourhood-level rates are published for Toronto only; this shows the local police service's crime severity."
+        ? `Neighbourhood crime rates are available for ${CRIME_RATE_CITIES}; elsewhere this shows the local police service's crime severity.`
         : "Crime data couldn't be loaded for this address. Try again shortly.",
     areaCrime,
     flood,

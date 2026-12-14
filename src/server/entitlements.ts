@@ -10,7 +10,6 @@ import {
   CHAT_WINDOW_MS,
   FAIR_USE,
   type Limits,
-  NEIGHBOURHOOD_METERS,
   PLAN_LIMITS,
 } from "@/lib/plan-limits";
 
@@ -198,7 +197,6 @@ export async function newAreaRefusal(reportId: string): Promise<string | null> {
   const planLabel = plan === "pro" ? "Pro" : "Starter";
   return [
     `This home is in a new neighbourhood, and you've analysed ${used} new neighbourhoods in the last 30 days, your ${planLabel} plan's limit.`,
-    `Homes within ${NEIGHBOURHOOD_METERS} m of any recent analysis are still unlimited.`,
     `Another new neighbourhood opens up in ${days} day${days === 1 ? "" : "s"}${
       plan === "starter" ? `, or Pro includes ${PLAN_LIMITS.pro.newAreasPer30Days} every 30 days` : ""
     }.`,

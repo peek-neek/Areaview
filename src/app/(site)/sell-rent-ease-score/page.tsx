@@ -54,17 +54,17 @@ const FACTORS = [
   {
     name: "Schools",
     weight: 15,
-    text: "The nearest elementary school: in Ontario, its EQAO results against the provincial average, nudged up or down by how easy it is to reach.",
+    text: "The nearest elementary school: its provincial test results against the provincial average (EQAO in Ontario, FSA in BC), nudged up or down by how easy it is to reach.",
   },
   {
     name: "Safety",
     weight: 15,
-    text: "The local crime severity index against the province's (half the province's earns full marks, one and a half times earns none). In Toronto, the share of Toronto areas with more crime.",
+    text: "The local crime severity index against the province's (half the province's earns full marks, one and a half times earns none). In Toronto, Ottawa, Vancouver, Edmonton and Winnipeg, the share of the city's neighbourhoods with more crime.",
   },
   {
     name: "Flood & noise",
     weight: 10,
-    text: "Starts full and loses points for a flood or erosion regulated area (Ontario), a highway or rail line within 250 m, a nearby airport, or poor air quality.",
+    text: "Starts full and loses points for a flood or erosion regulated area (where it's mapped), a highway or rail line within 250 m, a nearby airport, or poor air quality.",
   },
   {
     name: "Future upside",
@@ -195,7 +195,7 @@ export default function Page() {
               <AddressSearch />
             </div>
             <p className="mt-5 text-sm text-foreground/50">
-              Score your first address free · No card needed
+              Your first two analyses are free · No card needed
             </p>
           </div>
           <div className="lg:col-span-6">

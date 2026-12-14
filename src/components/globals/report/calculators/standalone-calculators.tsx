@@ -6,7 +6,7 @@ import {
   type SavedCalculators,
   savedCalculatorsSchema,
 } from "@/lib/finance/scenario";
-import { propertyTaxRateFor } from "@/lib/finance/property-tax-rates";
+import { municipalTaxRate } from "@/lib/finance/property-tax-rates";
 import type { Province } from "@/lib/finance/provinces";
 import { CalcFitContext } from "./calc-ui";
 import { type CalculatorId, CalculatorsTab } from "./calculators-tab";
@@ -61,7 +61,7 @@ export function StandaloneCalculators({
   initialCalculator?: CalculatorId;
   /**
    * Opens on this province (and Toronto or Montréal), over saved figures.
-   * `municipality` (an Ontario city on file) also sets its property tax rate.
+   * `municipality` (a city on file in that province) also sets its property tax rate.
    */
   place?: { province: Province; city?: "toronto" | "montreal"; municipality?: string };
   /** Inputs and results on one screen (the free calculator pages). */
@@ -84,8 +84,9 @@ export function StandaloneCalculators({
       preset,
     );
     if (!place) return stored;
-    const cityTax =
-      place.province === "ON" ? propertyTaxRateFor(place.municipality) : null;
+    const cityTax = place.municipality
+      ? municipalTaxRate(place.province, place.municipality)
+      : null;
     // A province page: its place wins over whatever was saved last.
     return {
       ...stored,
@@ -95,7 +96,7 @@ export function StandaloneCalculators({
         toronto: place.city === "toronto",
         montreal: place.city === "montreal",
       },
-      // A city page: its 2025 property tax rate wins too.
+      // A city page: its property tax rate wins too.
       ...(cityTax && {
         afford: { ...stored?.afford, taxRate: cityTax.rate },
         tax: { ...stored?.tax, municipality: cityTax.name },

@@ -13,10 +13,7 @@ import {
   TYPICAL_PROPERTY_TAX,
   transferTax,
 } from "./provinces";
-import {
-  ONTARIO_MEDIAN_TAX_RATE,
-  propertyTaxRateFor,
-} from "./property-tax-rates";
+import { ONTARIO_MEDIAN_TAX_RATE, taxRateFor } from "./property-tax-rates";
 
 const money = z.number().min(0).max(1_000_000_000);
 const rate = z.number().min(0).max(1);
@@ -283,8 +280,8 @@ export function defaultInputs({
   const cityName = city?.trim().toLowerCase() ?? "";
   const toronto = province === "ON" && cityName === "toronto";
   const montreal = province === "QC" && (cityName === "montréal" || cityName === "montreal");
-  // Municipal rates are on file for Ontario; elsewhere, a provincial typical.
-  const cityTax = province === "ON" ? propertyTaxRateFor(city) : null;
+  // The municipality's rate when it's on file; else a typical one.
+  const cityTax = taxRateFor(province, city);
   const taxRate =
     cityTax?.rate ?? (province === "ON" ? TYPICAL.propertyTaxOther : TYPICAL_PROPERTY_TAX[province]);
   const legalWithTax = TYPICAL.buyerLegalFees * (1 + LEGAL_FEE_TAX[province].rate);

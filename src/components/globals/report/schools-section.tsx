@@ -10,23 +10,41 @@ import { locatorForBoard } from "@/lib/school-catchments";
 import { Badge } from "@/components/ui/badge";
 import { ModeSwap, useTravelMode } from "@/components/globals/travel-mode";
 import {
-  EQAO_FIELDS,
-  type EqaoFieldId,
+  type ResultFieldId,
   SCHOOL_MAP_RADIUS_M,
   SCHOOL_SYSTEMS,
   type School,
   type SchoolsData,
+  type SchoolTest,
   schoolMapLabels,
+  schoolTest,
 } from "@/lib/report-sections";
 import { SnapshotMap } from "./snapshot-map";
 import { formatDistance } from "./report-format";
 import { ReportSubsection } from "./report-layout";
 
+type ResultRow = { label: string; fields: { id: ResultFieldId; short: string }[] };
+
+/** FSA scores grouped by grade. */
+const FSA_ROWS: ResultRow[] = [
+  {
+    label: "Gr. 4",
+    fields: [
+      { id: "fsa4Literacy", short: "Literacy" },
+      { id: "fsa4Numeracy", short: "Numeracy" },
+    ],
+  },
+  {
+    label: "Gr. 7",
+    fields: [
+      { id: "fsa7Literacy", short: "Literacy" },
+      { id: "fsa7Numeracy", short: "Numeracy" },
+    ],
+  },
+];
+
 /** EQAO results grouped by grade, e.g. "Grade 3" → reading/writing/math. */
-const RESULT_ROWS: {
-  label: string;
-  fields: { id: EqaoFieldId; short: string }[];
-}[] = [
+const RESULT_ROWS: ResultRow[] = [
   {
     label: "Gr. 3",
     fields: [
@@ -52,16 +70,19 @@ const RESULT_ROWS: {
   },
 ];
 
-function SchoolResults({ school }: { school: School }) {
-  const rows = RESULT_ROWS.map((row) => ({
-    ...row,
-    fields: row.fields.filter((f) => school.results[f.id] != null),
-  })).filter((row) => row.fields.length > 0);
+function SchoolResults({ school, test }: { school: School; test: SchoolTest }) {
+  const rows = (test.id === "FSA" ? FSA_ROWS : RESULT_ROWS)
+    .map((row) => ({
+      ...row,
+      fields: row.fields.filter((f) => school.results[f.id] != null),
+    }))
+    .filter((row) => row.fields.length > 0);
 
   if (rows.length === 0) {
     return (
       <p className="mt-1.5 text-xs text-foreground/50">
-        EQAO results not reported (small or new school).
+        {test.name} results not reported
+        {test.id === "FSA" ? " (no grade 4 or 7, or too few students)." : " (small or new school)."}
       </p>
     );
   }
@@ -73,11 +94,16 @@ function SchoolResults({ school }: { school: School }) {
           {row.fields.map((f) => (
             <dd key={f.id} className="tabular-nums">
               <span className="text-foreground/60">{f.short}</span>{" "}
-              <span className="font-medium">{school.results[f.id]}%</span>
+              <span className="font-medium">{test.format(school.results[f.id]!)}</span>
             </dd>
           ))}
         </div>
       ))}
+      {school.participation != null && (
+        <div className="col-span-full text-foreground/55 tabular-nums">
+          {school.participation}% of students wrote it
+        </div>
+      )}
     </dl>
   );
 }
@@ -86,10 +112,12 @@ function SchoolRow({
   school,
   label,
   color,
+  test,
 }: {
   school: School;
   label?: string;
   color: string;
+  test: SchoolTest | null;
 }) {
   const travel = useTravelMode();
   return (
@@ -131,7 +159,7 @@ function SchoolRow({
           )}
           {school.board && <span>{school.board}</span>}
         </div>
-        {!school.id.startsWith("g:") && <SchoolResults school={school} />}
+        {test && <SchoolResults school={school} test={test} />}
       </div>
     </li>
   );
@@ -158,9 +186,19 @@ export function SchoolsSection({
         .filter((entry): entry is readonly [string, string] => Boolean(entry[0] && entry[1])),
     ),
   ];
-  const average = (id: EqaoFieldId) => schools.provincialAverage[id];
+  const average = (id: ResultFieldId) => schools.provincialAverage[id];
   const nearby = schools.coverage === "nearby";
   const canada = schools.coverage === "canada";
+  const test = schoolTest(schools);
+  const averages = test
+    ? test.fields
+        .filter((f) => average(f.id) != null)
+        .map(
+          (f) =>
+            `${f.label.replace("Grade 10 literacy (OSSLT)", "Grade 10 literacy")} ${test.format(average(f.id)!)}`,
+        )
+        .join(", ")
+    : "";
 
   if (systems.length === 0) {
     return (
@@ -238,6 +276,7 @@ export function SchoolsSection({
                           school={school}
                           label={labels.get(school.id)}
                           color={system.meta.color}
+                          test={test}
                         />
                       ))}
                     </ol>
@@ -251,20 +290,15 @@ export function SchoolsSection({
 
       <p className="text-xs leading-relaxed text-foreground/55">
         {nearby ? (
-          "Nearest schools from Google Maps: public, Catholic, French-language and private schools alike. Test results are shown for Ontario schools only for now."
+          "Nearest schools from Google Maps: public, Catholic, French-language and private schools alike. Test results are shown for Ontario and BC schools only for now."
+        ) : canada && test?.id === "FSA" ? (
+          `Public and Catholic schools in each school system, from Statistics Canada's school list (${schools.dataYear}); private schools aren't listed. FSA: ${test.measure}, ${test.year} school year (BC Ministry of Education and Child Care). BC public averages: ${averages}. Not every student writes it, so each school shows the share who did.`
         ) : canada ? (
-          `Public and Catholic schools in each school system, from Statistics Canada's school list (${schools.dataYear}). Private schools aren't listed, and test results are shown for Ontario schools only for now.`
+          `Public and Catholic schools in each school system, from Statistics Canada's school list (${schools.dataYear}). Private schools aren't listed, and test results are shown for Ontario and BC schools only for now.`
         ) : (
           <>
             EQAO: share of students meeting the provincial standard,{" "}
-            {schools.dataYear} school year. Ontario school averages:{" "}
-            {EQAO_FIELDS.filter((f) => average(f.id) != null)
-              .map(
-                (f) =>
-                  `${f.label.replace("Grade 10 literacy (OSSLT)", "Grade 10 literacy")} ${average(f.id)}%`,
-              )
-              .join(", ")}
-            .
+            {schools.dataYear} school year. Ontario school averages: {averages}.
           </>
         )}
       </p>

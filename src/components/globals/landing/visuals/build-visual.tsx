@@ -10,7 +10,7 @@ const STEPS = [
   "Confirming the address",
   `Finding ${AMENITY_CATEGORIES.length} kinds of nearby places`,
   "Timing every trip on foot and by car",
-  "Checking schools, EQAO and boards",
+  "Checking schools and their boards",
   "Reading crime, flood, noise and air data",
   "Census housing and planned projects",
   "Writing the copy in three travel modes",

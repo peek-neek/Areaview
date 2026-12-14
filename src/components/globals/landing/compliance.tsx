@@ -29,7 +29,7 @@ const RULES: { icon: LucideIcon; title: string; text: string }[] = [
   {
     icon: RulerIcon,
     title: "Distances, not catchments",
-    text: "Analyses never promise a school boundary. They give distances (and EQAO results in Ontario), and remind you to confirm attendance areas with the board or district.",
+    text: "Analyses never promise a school boundary. They give distances (and EQAO or FSA results in Ontario and BC), and remind you to confirm attendance areas with the board or district.",
   },
   {
     icon: CalendarCheckIcon,

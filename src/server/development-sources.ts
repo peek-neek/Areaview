@@ -1,6 +1,6 @@
 // Development applications outside Toronto, queried live from municipal open
-// data: ArcGIS layers, Socrata datasets (Calgary, Edmonton, Winnipeg) and
-// Opendatasoft (Vancouver). Each city publishes its own fields and statuses,
+// data: ArcGIS layers, Socrata datasets (Calgary, Edmonton, Winnipeg),
+// Opendatasoft (Vancouver) and CKAN datastores (Montréal, Québec City). Each city publishes its own fields and statuses,
 // so every source maps its records to one shape. Toronto's applications come
 // from the imported table instead (datasets/toronto-development.ts).
 //
@@ -89,7 +89,25 @@ type OdsSource = BaseSource & {
   where?: string;
 };
 
-type Source = ArcgisSource | SocrataSource | OdsSource;
+/**
+ * CKAN datastore resource (donnees.montreal.ca, donneesquebec.ca), queried
+ * by SQL: a box around the radius, then the exact distance below.
+ */
+type CkanSource = BaseSource & {
+  kind: "ckan";
+  /** Portal root, e.g. "https://donnees.montreal.ca". */
+  base: string;
+  resource: string;
+  /** Latitude and longitude text columns. */
+  lat: string;
+  lng: string;
+  /** SQL filter, ANDed with the box (column names double-quoted). */
+  where: string;
+  /** Issued permits: keep only those from the last few years. */
+  since: { column: string; years: number };
+};
+
+type Source = ArcgisSource | SocrataSource | OdsSource | CkanSource;
 
 // --- value helpers ----------------------------------------------------------
 
@@ -197,6 +215,36 @@ function significant(description: string) {
 /** Small works filed as site plans (Brampton): not development. */
 const MINOR_WORK =
   /interior alteration|exhaust|window|signage|\bsign\b|patio|canopy|fa[cç]ade|roof top unit|rooftop unit|\bhvac\b|generator|accessible ramp|parking lot (re)?surfac|change of (occupancy|use)/i;
+
+/** French storeys: "bâtiment de 17 étages" → 17. */
+const frenchStoreys = (v: string | null) => {
+  const values = [...(v ?? "").matchAll(/(\d{1,3})\s*(?:étages?|etages?)\b/gi)]
+    .map((m) => Number(m[1]))
+    .filter((n) => n > 0 && n < 120);
+  return values.length ? Math.max(...values) : null;
+};
+
+/** Québec City's new-building permit reasons, in English. */
+const QUEBEC_CITY_REASONS: [RegExp, string][] = [
+  [/9 logements et plus/i, "New apartment building (9 or more homes)"],
+  [/4 à 8 logements/i, "New multi-unit residential building (4 to 8 homes)"],
+  [/mixité d'usages/i, "New mixed-use building"],
+  [/commercial/i, "New commercial building"],
+  [/usage public/i, "New public building"],
+  [/industriel/i, "New industrial building"],
+];
+
+/**
+ * Surrey's project numbers start with the year: "24-0015-00" and
+ * "7925-0087-00" (a planning prefix, then the year) → 2024, 2025.
+ */
+export const surreyYear = (id: string) => {
+  const yy = /^(?:7\d)?(\d{2})-\d{4}-/.exec(id)?.[1];
+  if (!yy) return null;
+  const now = new Date().getFullYear() % 100;
+  const year = Number(yy) > now ? 1900 + Number(yy) : 2000 + Number(yy);
+  return `${year}-01-01T00:00:00.000Z`;
+};
 
 /** "NEW: MULTI-RESIDENTIAL DEVELOPMENT" → "New: multi-residential development". */
 const sentence = (v: string | null) =>
@@ -845,11 +893,129 @@ const SOURCES: Source[] = [
       };
     },
   },
+  {
+    // Planning files: rezonings, subdivisions, development and temporary
+    // use permits. Not variance-only or engineering (works and services)
+    // files. The layer has no dates: the year comes from the file number.
+    label: "City of Surrey",
+    province: "BC",
+    municipalities: ["surrey"],
+    url: "https://services5.arcgis.com/YRpe0VKTJytZSSIB/arcgis/rest/services/Development%20Applications/FeatureServer/0",
+    where:
+      "STATUS NOT IN ('Concluded', 'Closed', 'Cancelled', 'Rejected', 'Error', 'Construction', 'Final Maintenance', 'Ok for Occupancy', 'Project main', 'Project acc')",
+    outFields: ["PROJECT_NO", "STATUS", "DESCRIPTION", "WEBLINK"],
+    map: (a) => {
+      const id = text(a.PROJECT_NO);
+      const description = text(a.DESCRIPTION);
+      const status = text(a.STATUS) ?? "In process";
+      if (
+        !id ||
+        !description ||
+        /^(delegated )?development variance permit\b/i.test(description) ||
+        /works\s*(and|&)?\s*services|engineering purposes|utility extension|sanitary|sewer|water ?main|drainage|road (works|improvement)/i.test(description)
+      ) {
+        return null;
+      }
+      // The type is what the file is first: "Rezoning …; Subdivision …".
+      const first = description.split(/[;(]/)[0];
+      return {
+        id,
+        type: /rezon|official community plan|\bocp\b/i.test(first)
+          ? "OZ"
+          : /subdivi/i.test(first)
+            ? "SB"
+            : /temporary use permit/i.test(first)
+              ? "Temporary use permit"
+              : "Development permit",
+        status,
+        stage: /approval|ok for bp|sa to dev/i.test(status) ? "approved" : stageOf(status),
+        submittedAt: surreyYear(id),
+        // Polygons with no address: the file number stands in.
+        address: id,
+        description,
+        url: text(a.WEBLINK)?.replace(/ seq=/, "&seq=") ?? null,
+      };
+    },
+  },
+  {
+    // Issued permits for new buildings with three or more homes, or
+    // commercial, mixed-use, institutional and industrial buildings. Not
+    // renovations, pools, tree cutting or accessory buildings.
+    label: "Ville de Montréal",
+    province: "QC",
+    municipalities: ["montreal"],
+    kind: "ckan",
+    base: "https://donnees.montreal.ca",
+    resource: "5232a72d-235a-48eb-ae20-bb9d501300ad",
+    lat: "latitude",
+    lng: "longitude",
+    where: [
+      `"code_type_base_demande" = 'CO'`,
+      `"description_type_demande" ~* '(construction|nouveau)'`,
+      `"description_type_demande" !~* '(piscine|transformation|r[ée]novation|agrandissement|excavation)'`,
+      // No coalesce(): the portal allows only some SQL functions.
+      `("description_categorie_batiment" IS NULL OR "description_categorie_batiment" !~* 'd[ée]pendance')`,
+      `((CASE WHEN "nb_logements" ~ '^[0-9]+$' THEN "nb_logements"::int ELSE 0 END) >= 3 OR "description_type_batiment" ~* '(commerc|mixte|institution|industri|gouvernement|public)')`,
+    ].join(" AND "),
+    since: { column: "date_emission", years: 3 },
+    map: (a) => {
+      const id = text(a.no_demande) ?? text(a.id_permis);
+      const description = text(a.nature_travaux);
+      // Sales offices and other temporary buildings aren't development.
+      if (!id || /temporaire|bureau de ventes?/i.test(description ?? "")) return null;
+      return {
+        id,
+        type: "Building permit",
+        status: "Permit issued",
+        stage: "approved",
+        submittedAt: date(a.date_debut) ?? date(a.date_emission),
+        address: address(a.emplacement) ?? id,
+        description: sentence(description),
+        url: null,
+        units: num(a.nb_logements),
+        storeys: frenchStoreys(description),
+      };
+    },
+  },
+  {
+    // Issued permits for new buildings: multi-unit residential (4 homes or
+    // more), commercial, mixed-use, public and industrial. Not houses.
+    label: "Ville de Québec",
+    province: "QC",
+    municipalities: ["quebec"],
+    kind: "ckan",
+    base: "https://www.donneesquebec.ca/recherche",
+    resource: "9555031e-cfc5-4b78-bec9-4ab84b549f67",
+    lat: "LATITUDE",
+    lng: "LONGITUDE",
+    where: `"DOMAINE" = 'Construction d''un bâtiment principal' AND "RAISON" ~* '(logements et plus|4 à 8 logements|commercial|usage public|industriel|mixité)'`,
+    since: { column: "DATE_DELIVRANCE", years: 3 },
+    map: (a) => {
+      const id = text(a.NUMERO_PERMIS);
+      const reason = text(a.RAISON) ?? "";
+      const label = QUEBEC_CITY_REASONS.find(([re]) => re.test(reason))?.[1];
+      if (!id || !label) return null;
+      // "4601 Rue Saint-Félix Québec Québec G1Y3B4" → "4601 Rue Saint-Félix".
+      const street = text(a.ADRESSE_TRAVAUX)?.replace(/\s+Québec\s+Québec\b.*$/i, "");
+      return {
+        id,
+        type: "Building permit",
+        status: "Permit issued",
+        stage: "approved",
+        submittedAt: date(a.DATE_DELIVRANCE),
+        address: street || id,
+        description: label,
+        url: null,
+      };
+    },
+  },
 ];
 
-/** "WHITCHURCH-STOUFFVILLE" → "whitchurch stouffville". */
+/** "WHITCHURCH-STOUFFVILLE" → "whitchurch stouffville"; "Montréal" → "montreal". */
 const norm = (s: string) =>
   s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
@@ -951,6 +1117,42 @@ async function odsRecords(source: OdsSource, point: LatLng, radius: number) {
   });
 }
 
+async function ckanRecords(source: CkanSource, point: LatLng, radius: number) {
+  const dLat = radius / 111_320;
+  const dLng = radius / (111_320 * Math.cos((point.lat * Math.PI) / 180));
+  // Text columns: blanks can't be cast, so only numbers are compared.
+  const coord = (column: string) =>
+    `(CASE WHEN "${column}" ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN "${column}"::float END)`;
+  const since = new Date();
+  since.setFullYear(since.getFullYear() - source.since.years);
+  const sql = [
+    `SELECT * FROM "${source.resource}" WHERE`,
+    `${coord(source.lat)} BETWEEN ${point.lat - dLat} AND ${point.lat + dLat}`,
+    `AND ${coord(source.lng)} BETWEEN ${point.lng - dLng} AND ${point.lng + dLng}`,
+    `AND "${source.since.column}" >= '${since.toISOString().slice(0, 10)}'`,
+    `AND (${source.where})`,
+    "LIMIT 500",
+  ].join(" ");
+  // These portals take SQL only as a POST body.
+  const res = await fetch(`${source.base}/api/3/action/datastore_search_sql`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sql }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (!res.ok) throw new Error(`${source.label}: HTTP ${res.status}`);
+  const json = (await res.json()) as { success?: boolean; result?: { records?: Attrs[] } };
+  if (!json.success) throw new Error(`${source.label}: query failed`);
+  return (json.result?.records ?? []).map((attrs): Located => {
+    const lat = Number(attrs[source.lat]);
+    const lng = Number(attrs[source.lng]);
+    return {
+      attrs,
+      position: Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null,
+    };
+  });
+}
+
 /** Open applications within `radius` of a point, nearest first. */
 export async function liveApplicationsNear(
   group: NonNullable<ReturnType<typeof developmentSourceFor>>,
@@ -964,7 +1166,9 @@ export async function liveApplicationsNear(
           ? await socrataRecords(source, point, radius)
           : source.kind === "ods"
             ? await odsRecords(source, point, radius)
-            : await arcgisRecords(source, point, radius);
+            : source.kind === "ckan"
+              ? await ckanRecords(source, point, radius)
+              : await arcgisRecords(source, point, radius);
       return records.map((r) => ({ ...r, source }));
     }),
   );

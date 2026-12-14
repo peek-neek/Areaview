@@ -57,6 +57,12 @@ export type BocRate = {
   /** The value before the latest change, and when it changed. */
   previous: number | null;
   changedOn: string | null;
+  /**
+   * Prime only: the Bank of Canada moved its rate after the latest weekly
+   * prime figure, so this is that figure moved by the same step (the big
+   * banks change prime the day the policy rate changes).
+   */
+  followsPolicy?: boolean;
 };
 
 export type BocRates = {
@@ -127,8 +133,62 @@ export function parseBocRates(res: ValetResponse): BocRates | null {
     }
     rates[id] = { value: last[1], date: last[0], previous, changedOn };
   }
+  rates.prime = primeAfterPolicy(rates.prime, series.prime, series.policy);
   const asOf = IDS.map((id) => rates[id].date).sort().at(-1)!;
   return { rates, asOf };
+}
+
+/** The policy rate's steps: the effective date and the size of each. */
+function stepsOf(points: [string, number][]) {
+  const steps: { date: string; by: number }[] = [];
+  for (let i = 1; i < points.length; i++) {
+    const by = Math.round((points[i][1] - points[i - 1][1]) * 100) / 100;
+    if (by !== 0) steps.push({ date: points[i][0], by });
+  }
+  return steps;
+}
+
+/**
+ * Prime is published weekly, the policy rate daily, and the big banks move
+ * prime the day the policy rate changes. So a policy step after the latest
+ * prime figure is carried into prime at once, and a prime step is dated to
+ * the policy step it followed, not to the next weekly figure.
+ */
+export function primeAfterPolicy(
+  prime: BocRate,
+  primePoints: [string, number][],
+  policyPoints: [string, number][],
+): BocRate {
+  const steps = stepsOf(policyPoints);
+  const pending = steps.filter((s) => s.date > prime.date);
+  if (pending.length > 0) {
+    const by = pending.reduce((sum, s) => sum + s.by, 0);
+    const value = Math.round((prime.value + by) * 100) / 100;
+    if (value !== prime.value) {
+      const last = pending.at(-1)!;
+      return {
+        value,
+        date: last.date,
+        previous: prime.value,
+        changedOn: last.date,
+        followsPolicy: true,
+      };
+    }
+  }
+  if (prime.changedOn && prime.previous != null) {
+    // The weekly figure before the one that showed the change.
+    const i = primePoints.findIndex(([d]) => d === prime.changedOn);
+    const before = i > 0 ? primePoints[i - 1][0] : null;
+    const by = Math.round((prime.value - prime.previous) * 100) / 100;
+    const step = steps.findLast(
+      (s) =>
+        s.by === by &&
+        s.date <= prime.changedOn! &&
+        (before === null || s.date > before),
+    );
+    if (step) return { ...prime, changedOn: step.date };
+  }
+  return prime;
 }
 
 /**

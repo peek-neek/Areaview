@@ -19,7 +19,7 @@ export function GET() {
   const u = site.url;
   const body = `# Areaview
 
-> Property analysis for Canadian real estate agents, for Canadian addresses only. Type any Canadian address and see how easy or hard it will be to sell, rent or buy there (a 1-to-5 sell / rent / buy score with the fact behind every factor), plus neighbourhood research, compliant listing copy, a showing playbook, 16 calculators on Canadian rules, a branded PDF, a map video and a view-only link to share with clients. Buyers can mark homes as toured, rate them 1 to 5 stars, and set their priorities (errands, transit, commute, schools, safety, quiet, growth, affordability) to see a personal fit score out of 100 for every home. For condos, the condo fee check shows the fee per square foot against the usual range and what the fee covers. Two analyses free. Starter (for buyers) adds unlimited analyses and AI chat, with ${pricingPlans[1].newAreasPer30Days} new neighbourhoods every 30 days (homes near a recent analysis are free); Pro (for sellers) adds the marketing kit, playbook, map video, share links and verified leads (visitors unlock the full analysis with a code sent by email or text, and can request a tour or add the open house to their calendar). Plans from ${formatCad(pricingPlans[1].monthly)} a month, plus tax.
+> Property analysis for Canadian real estate agents, for Canadian addresses only. Type any Canadian address and see how easy or hard it will be to sell, rent or buy there (a 1-to-5 sell / rent / buy score with the fact behind every factor), plus neighbourhood research, compliant listing copy, a showing playbook, 16 calculators on Canadian rules, a branded PDF, a map video and a view-only link to share with clients. Buyers can mark homes as toured, rate them 1 to 5 stars, and set their priorities (errands, transit, commute, schools, safety, quiet, growth, affordability) to see a personal fit score out of 100 for every home. For condos, the condo fee check shows the fee per square foot against the usual range and what the fee covers. Two analyses free. Starter (for buyers) adds unlimited analyses and AI chat, with ${pricingPlans[1].newAreasPer30Days} new neighbourhoods every 30 days; Pro (for sellers) adds the marketing kit, playbook, map video, share links and verified leads (visitors unlock the full analysis with a code sent by email or text, and can request a tour or add the open house to their calendar). Plans from ${formatCad(pricingPlans[1].monthly)} a month, plus tax.
 
 ## Main pages
 
@@ -55,7 +55,7 @@ ${MARKET_AREAS.map((a) => `- [${a.name}](${u}/new-home-prices/${a.slug})`).join(
 
 ${LTT_PLACES.map((p) => `- ${p.name}: [${p.taxName}](${u}${lttPlacePath(p)}), [closing costs](${u}${closingPlacePath(p)})${p.city ? "" : `, [real estate commission](${u}${commissionPlacePath(p)})`}`).join("\n")}
 
-## How much house you can afford, by Ontario city
+## How much house you can afford, by city (with each city's property tax rate)
 
 ${AFFORDABILITY_CITIES.map((c) => `- [${c.name}](${u}${affordabilityCityPath(c)})`).join("\n")}
 
@@ -69,7 +69,7 @@ ${RENT_CITIES.map((c) => `- [${c.name}](${u}${rentCityPath(c)}): 1 bedroom ${mon
 
 ## Data sources
 
-Google Maps Platform, Statistics Canada (2021 Census, crime severity), Toronto Police Service, Land Information Ontario, Transport Canada, conservation authority flood mapping, Ontario school data and EQAO, Ontario Builds, Alberta and BC major projects, Infrastructure Canada and municipal open data. Analyses are for reference only.
+Google Maps Platform, Statistics Canada (2021 Census, crime severity, the national school list, new housing prices), CMHC, Bank of Canada, Transport Canada, Infrastructure Canada and municipal open data, plus provincial sources where they add detail (Ontario Builds, Alberta and BC major projects, EQAO, BC's Foundation Skills Assessment, the Toronto, Ottawa, Vancouver, Edmonton and Winnipeg police services' neighbourhood crime data, and flood mapping from Ontario's conservation authorities, the other provinces, Halifax and Yukon). Analyses are for reference only.
 `;
   return new Response(body, {
     headers: { "Content-Type": "text/plain; charset=utf-8" },

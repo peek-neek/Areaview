@@ -117,7 +117,7 @@ export const AUDIENCES = {
         id: "listing-video",
         name: "Map video",
         title: "A listing video, without filming a thing.",
-        body: "A 30-second vertical map tour of the home: lines out to the groceries, the GO station and the schools, each with its real travel time, under an AI voiceover and captions. Ready for Reels, TikTok and Stories the day you list.",
+        body: "A 30-second vertical map tour of the home: lines out to the groceries, the train station and the schools, each with its real travel time, under an AI voiceover and captions. Ready for Reels, TikTok and Stories the day you list.",
         points: [
           {
             lead: "Real places, real times",
@@ -142,7 +142,7 @@ export const AUDIENCES = {
       },
       {
         q: "Can I run an analysis before I've signed the listing?",
-        a: "Yes. All you need is the address. Add the list price, beds and baths whenever you have them; the list price adds the price point factor to the score and fills in the calculators. Your first address is free.",
+        a: "Yes. All you need is the address. Add the list price, beds and baths whenever you have them; the list price adds the price point factor to the score and fills in the calculators. Your first two analyses are free.",
       },
       {
         q: "Can I show the seller what they'll walk away with?",
@@ -174,7 +174,7 @@ export const AUDIENCES = {
     questions: [
       {
         q: "What doesn't the listing say?",
-        a: "The watch-outs up front: crime severity compared with the province, the nearest highway and main rail line, airports, flood regulation in Ontario, air quality and what's being built nearby.",
+        a: "The watch-outs up front: crime severity compared with the province, the nearest highway and main rail line, airports, flood regulation where it's mapped, air quality and what's being built nearby.",
       },
       {
         q: "Can my client afford it?",
@@ -190,7 +190,7 @@ export const AUDIENCES = {
         id: "watch-outs",
         name: "Watch-outs",
         title: "Facts your buyer should know before they offer.",
-        body: "Crime severity compared with the province, neighbourhood crime rates in Toronto, flood regulation in Ontario, highway and rail distances across Canada, airports and air quality, each with its source.",
+        body: "Crime severity compared with the province for every police service in Canada, highway and rail distances, airports and air quality, plus flood hazard maps wherever the province or conservation authority has mapped them and neighbourhood crime rates in Toronto, Ottawa, Vancouver, Edmonton and Winnipeg, each with its source.",
         points: [
           {
             lead: "Crime, compared",
@@ -211,7 +211,7 @@ export const AUDIENCES = {
         id: "buyer-commute",
         name: "Commute",
         title: "The real commute, at rush hour.",
-        body: "The nearest GO station, subway, LRT and bus stops, and door-to-door trips to downtowns and airports, timed at a weekday 8:00 a.m. departure by transit and by car.",
+        body: "The nearest train station, subway, LRT and bus stops, and door-to-door trips to downtowns and airports, timed at a weekday 8:00 a.m. departure by transit and by car.",
         points: [
           {
             lead: "Transit and car side by side",
@@ -232,15 +232,15 @@ export const AUDIENCES = {
         id: "buyer-schools",
         name: "Schools",
         title: "The nearest schools, in every system.",
-        body: "The closest elementary and secondary schools (English and French, public and Catholic), with walk and drive times, anywhere in Canada. In Ontario, EQAO results next to the provincial average.",
+        body: "The closest elementary and secondary schools (English and French, public and Catholic), with walk and drive times, anywhere in Canada. In Ontario and BC, test results (EQAO or FSA) next to the provincial average.",
         points: [
           {
             lead: "Every board",
             text: "not just the one closest to the home.",
           },
           {
-            lead: "EQAO in context",
-            text: "for Ontario schools, each result next to the provincial average.",
+            lead: "Test results in context",
+            text: "EQAO in Ontario and FSA in BC, each result next to the provincial average.",
           },
           {
             lead: "Boundary-safe",
@@ -274,7 +274,7 @@ export const AUDIENCES = {
     faqs: [
       {
         q: "How do I check a neighbourhood for a buyer client?",
-        a: "Type the address. In a few minutes you have errands and transit timed on foot and by car, the rush-hour commute, the nearest schools, crime compared with the province, highway and rail distances, flood regulation in Ontario, air quality and planned development, each with its source. Share it as a view-only link or a PDF.",
+        a: "Type the address. In a few minutes you have errands and transit timed on foot and by car, the rush-hour commute, the nearest schools, crime compared with the province, highway and rail distances, flood regulation where it's mapped, air quality and planned development, each with its source. Share it as a view-only link or a PDF.",
       },
       {
         q: "Does it show how close a home is to a highway or rail line?",
@@ -355,7 +355,7 @@ export const AUDIENCES = {
         id: "rent-transit",
         name: "Transit",
         title: "What a tenant without a car can reach.",
-        body: "The nearest GO station, subway, LRT and bus stops, with door-to-door trips to downtowns and airports timed at weekday rush hour, by transit and by car.",
+        body: "The nearest train station, subway, LRT and bus stops, with door-to-door trips to downtowns and airports timed at weekday rush hour, by transit and by car.",
         points: [
           {
             lead: "Rapid transit first",

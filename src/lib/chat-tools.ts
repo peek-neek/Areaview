@@ -155,7 +155,7 @@ export const rentVsBuySchema = tool({
 
 export const propertyTaxSchema = tool({
   description:
-    "Estimate property tax from the assessed value and a residential rate: Ontario has 128 municipalities' 2025 rates; elsewhere a typical provincial rate is used (say so).",
+    "Estimate property tax from the assessed value and a residential rate: Ontario municipalities' 2025 rates and 2026 rates for the larger cities elsewhere (Vancouver, Calgary, Edmonton, Winnipeg, Montréal, Halifax and more); other places use a typical provincial rate (say so).",
   inputSchema: z.object({
     assessedValue: moneyInput(
       "Assessed value (in Ontario the MPAC value, often below today's price).",

@@ -24,7 +24,7 @@ import { type CondoFeeCheck, condoFeeCheck, formatFeePerSqFt } from "@/lib/condo
 import { motion } from "motion/react";
 import { useTravelMode } from "@/components/globals/travel-mode";
 import { eqaoMean } from "@/lib/section-scores";
-import { TRANSIT_KINDS } from "@/lib/report-sections";
+import { crimeCity, schoolTest, sharedSchoolTest, TRANSIT_KINDS } from "@/lib/report-sections";
 import { sectionTiles } from "@/components/globals/report/overview-tab";
 import {
   formatDistance,
@@ -356,13 +356,20 @@ function keyRows(
       ? Math.round(eqaos.reduce((x, y) => x + y, 0) / eqaos.length)
       : null;
   });
+  const sharedTest = sharedSchoolTest(props.map((p) => p.data.schools));
   const crime = props.map((p) =>
     p.data.safety ? crimeTile(p.data.safety) : null,
   );
-  // Toronto's neighbourhood ranking when every home has it, else severity.
-  const crimeWinner = props.every(
-    (p) => p.data.safety?.crime?.lowerRateThanShare != null,
-  )
+  // The neighbourhood ranking when every home has one in the same city,
+  // else crime severity.
+  const rankedCities = new Set(
+    props.map((p) => {
+      const c = p.data.safety?.crime;
+      return c?.lowerRateThanShare != null ? crimeCity(c) : null;
+    }),
+  );
+  const crimeWinner =
+    rankedCities.size === 1 && !rankedCities.has(null)
     ? best(props, (p) => p.data.safety?.crime?.lowerRateThanShare, {
         tolerance: 0.05,
       })
@@ -451,10 +458,14 @@ function keyRows(
     {
       id: "eqao",
       label: "School results",
-      hint: "EQAO average, 4 nearest schools",
+      hint: `${sharedTest?.name ?? "Test"} average, 4 nearest schools`,
       icon: GraduationCapIcon,
-      cells: results.map((r) => (r != null ? { value: `${r}%` } : null)),
-      winner: bestIn(results, { tolerance: 1 }),
+      cells: results.map((r, i) => {
+        const test = props[i].data.schools ? schoolTest(props[i].data.schools) : null;
+        return r != null && test ? { value: test.format(r), sub: sharedTest ? undefined : test.name } : null;
+      }),
+      // Only on one test: EQAO and FSA aren't on one scale.
+      winner: sharedTest ? bestIn(results, { tolerance: sharedTest.scoreSpan / 30 }) : null,
     },
     {
       id: "crime",
@@ -469,7 +480,7 @@ function keyRows(
     },
     {
       id: "flood",
-      label: "Flood regulation",
+      label: "Flood hazard",
       icon: WavesIcon,
       cells: flood.map((f) =>
         f && f !== "unknown" ? { value: FLOOD_BADGES[f].label } : null,

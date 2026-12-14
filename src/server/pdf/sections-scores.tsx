@@ -91,14 +91,14 @@ const SECTIONS = [
     label: "Schools",
     icon: GraduationCapIcon,
     measures:
-      "The closest schools and how far away they are, with EQAO results against the Ontario average for Ontario schools. Attendance boundaries aren't scored; confirm with the board or district.",
+      "The closest schools and how far away they are, with test results against the provincial average where they're published (EQAO in Ontario, FSA in BC). Attendance boundaries aren't scored; confirm with the board or district.",
   },
   {
     id: "safety",
     label: "Safety",
     icon: AlertTriangleIcon,
     measures:
-      "Police-reported crime against the province (or Toronto's neighbourhood ranking), plus flood regulation, highway, rail and airport noise, and air quality where available.",
+      "Police-reported crime against the province (or the neighbourhood's ranking in its city, where police publish one), plus flood regulation, highway, rail and airport noise, and air quality where available.",
   },
   {
     id: "neighbourhood",

@@ -91,7 +91,7 @@ export function ReportPitch({ audience }: { audience: Tool["audience"] }) {
             render={<Link href="/sign-up" />}
             className="group h-11 px-5"
           >
-            Check your first address free
+            Try two analyses free
             <ArrowRightIcon
               data-icon="inline-end"
               className="transition-transform group-hover:translate-x-0.5"

@@ -1,8 +1,9 @@
 // Runs inside the Trigger.dev "schools" task. Ontario: reads the School
 // table (ministry data: boards and EQAO results). Elsewhere in Canada: the
 // CanadaSchool table (Statistics Canada: public and Catholic schools by
-// board and language, no test results). Both need no external calls except
-// travel times. Where neither has schools nearby: Google Maps.
+// board and language), with FSA results for BC schools (bc-fsa.ts). Both
+// need no external calls except travel times. Where neither has schools
+// nearby: Google Maps.
 import {
   EQAO_FIELDS,
   type EqaoFieldId,
@@ -10,6 +11,7 @@ import {
   type SchoolsData,
   SECTION_KEYS,
 } from "../../lib/report-sections";
+import { FSA_PROVINCIAL_AVERAGE, FSA_YEAR, fsaForSchool } from "../bc-fsa";
 import { db } from "../db";
 import { distanceMeters, type LatLng } from "../geo";
 import { type NearbyResult, searchNearby } from "../google-places";
@@ -151,8 +153,11 @@ export async function canadaSchools(origin: LatLng): Promise<SchoolsData | null>
   );
   const timeById = new Map(timed.map((t) => [t.id, t]));
 
+  // BC: the Foundation Skills Assessment (grades 4 and 7).
+  const fsa = (s: CanadaSchoolRow) => (s.province === "BC" ? fsaForSchool(s.id) : null);
   const toSchool = (s: CanadaSchoolRow, level: "Elementary" | "Secondary") => {
     const t = timeById.get(s.id)!;
+    const tested = fsa(s);
     return {
       id: `ca:${s.id}`,
       name: s.name,
@@ -171,9 +176,11 @@ export async function canadaSchools(origin: LatLng): Promise<SchoolsData | null>
       walkEstimated: t.walkEstimated || s.approximate,
       driveMinutes: t.driveMinutes,
       driveEstimated: Boolean(t.driveEstimated) || s.approximate,
-      results: {},
+      results: tested?.results ?? {},
+      ...(tested ? { participation: tested.participation } : {}),
     };
   };
+  const bc = [...unique.values()].some((s) => s.province === "BC");
 
   return {
     systems: picked.map((p) => ({
@@ -182,7 +189,8 @@ export async function canadaSchools(origin: LatLng): Promise<SchoolsData | null>
       secondary: p.secondary.map((s) => toSchool(s, "Secondary")),
     })),
     coverage: "canada",
-    provincialAverage: {},
+    ...(bc ? { test: "FSA" as const, testYear: FSA_YEAR } : {}),
+    provincialAverage: bc ? FSA_PROVINCIAL_AVERAGE : {},
     dataYear: candidates[0].dataYear,
     fetchedAt: new Date().toISOString(),
   };

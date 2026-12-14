@@ -5,6 +5,7 @@ import {
   formatRateDate,
   parseBocRates,
   postedFor,
+  primeAfterPolicy,
   type ValetResponse,
 } from "./boc-rates";
 
@@ -39,7 +40,8 @@ describe("Bank of Canada rates", () => {
 
   it("reads the latest value of every series", () => {
     expect(r.rates.policy.value).toBe(2.75);
-    expect(r.rates.prime.value).toBe(4.7);
+    // The policy step on Dec 10 came after the Dec 9 weekly prime.
+    expect(r.rates.prime.value).toBe(4.95);
     expect(r.rates.fixed5.value).toBe(6.19);
     expect(r.rates.bond5.value).toBe(3.33);
     expect(r.asOf).toBe("2026-12-10");
@@ -47,7 +49,11 @@ describe("Bank of Canada rates", () => {
 
   it("finds the last step change, not the previous observation", () => {
     expect(r.rates.policy).toMatchObject({ previous: 2.5, changedOn: "2026-12-10" });
-    expect(r.rates.prime).toMatchObject({ previous: 4.45, changedOn: "2026-12-02" });
+    expect(r.rates.prime).toMatchObject({
+      previous: 4.7,
+      changedOn: "2026-12-10",
+      followsPolicy: true,
+    });
     expect(r.rates.fixed1).toMatchObject({ previous: null, changedOn: null });
     // The bond yield compares with the prior close.
     expect(r.rates.bond5).toMatchObject({ previous: 3.48, changedOn: "2026-12-10" });
@@ -84,5 +90,38 @@ describe("Bank of Canada rates", () => {
     expect(formatRateChange(2.75, 2.5)).toBe("+0.25 pts");
     expect(formatRateChange(2.5, 2.75)).toBe("−0.25 pts");
     expect(formatRateChange(2.5, 2.5)).toBe("no change");
+  });
+});
+
+describe("primeAfterPolicy", () => {
+  const policy: [string, number][] = [
+    ["2026-10-27", 2.25],
+    ["2026-10-29", 2.5],
+    ["2026-12-09", 2.5],
+    ["2026-12-10", 2.75],
+  ];
+  const primePoints: [string, number][] = [
+    ["2026-10-28", 4.45],
+    ["2026-11-04", 4.7],
+    ["2026-12-09", 4.7],
+  ];
+  const weekly = { value: 4.7, date: "2026-12-09", previous: 4.45, changedOn: "2026-11-04" };
+
+  it("carries a policy step made after the latest weekly prime", () => {
+    expect(primeAfterPolicy(weekly, primePoints, policy)).toEqual({
+      value: 4.95,
+      date: "2026-12-10",
+      previous: 4.7,
+      changedOn: "2026-12-10",
+      followsPolicy: true,
+    });
+  });
+
+  it("dates a prime step to the policy step it followed", () => {
+    const caughtUp = policy.slice(0, 3);
+    expect(primeAfterPolicy(weekly, primePoints, caughtUp)).toEqual({
+      ...weekly,
+      changedOn: "2026-10-29",
+    });
   });
 });

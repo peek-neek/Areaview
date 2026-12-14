@@ -16,7 +16,7 @@ import type {
   SchoolsData,
   UpsideData,
 } from "./report-sections";
-import { CORE_AMENITY_CATEGORIES } from "./report-sections";
+import { CORE_AMENITY_CATEGORIES, schoolTest } from "./report-sections";
 import { destinationTime, type TravelMode, travelTime } from "./travel";
 
 /**
@@ -157,14 +157,15 @@ export function schoolsScore(schools: SchoolsData | null, mode: TravelMode) {
     .sort((a, b) => a.distanceMeters - b.distanceMeters)
     .slice(0, 4);
   if (nearby.length === 0) return null;
-  const ontario = eqaoMean(schools.provincialAverage as School["results"]);
-  // Each school: its results vs Ontario (±15 points spans the scale), and
-  // how close it is. Missing results count as average.
+  const provincial = eqaoMean(schools.provincialAverage as School["results"]);
+  const span = schoolTest(schools)?.scoreSpan ?? 30;
+  // Each school: its test results vs the province's (EQAO: ±15 points
+  // spans the scale), and how close it is. Missing results count as average.
   const each = nearby.map((s) => {
-    const eqao = eqaoMean(s.results);
+    const own = eqaoMean(s.results);
     const results =
-      eqao != null && ontario != null
-        ? clamp(0.5 + (eqao - ontario) / 30)
+      own != null && provincial != null
+        ? clamp(0.5 + (own - provincial) / span)
         : 0.5;
     const proximity = scale(
       travelTime(s, mode).minutes,
@@ -180,7 +181,7 @@ export function schoolsScore(schools: SchoolsData | null, mode: TravelMode) {
 export function safetyScore(safety: SafetyData | null) {
   if (!safety) return null;
   const parts: number[] = [];
-  // Crime: Toronto's neighbourhood ranking, else severity vs the province.
+  // Crime: the neighbourhood ranking in its city, else severity vs the province.
   if (safety.crime?.lowerRateThanShare != null) {
     parts.push(safety.crime.lowerRateThanShare);
   } else if (safety.areaCrime?.csi != null && safety.areaCrime.province.csi) {

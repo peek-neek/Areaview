@@ -2,8 +2,10 @@
 
 import { LandmarkIcon } from "lucide-react";
 import {
+  CANADA_TAX_RATES_YEAR,
+  municipalitiesFor,
+  municipalTaxRate,
   ONTARIO_MEDIAN_TAX_RATE,
-  PROPERTY_TAX_RATES,
   PROPERTY_TAX_RATES_YEAR,
 } from "@/lib/finance/property-tax-rates";
 import {
@@ -26,7 +28,6 @@ import {
 import type { TaxState } from "./calculators-tab";
 
 const CUSTOM = "__custom";
-const MUNICIPALITIES = Object.keys(PROPERTY_TAX_RATES).sort();
 
 export function PropertyTaxCalculator({
   state,
@@ -40,13 +41,15 @@ export function PropertyTaxCalculator({
   price: number;
   province: Province;
 }) {
-  // Municipal rates are on file for Ontario; elsewhere the agent enters the
-  // rate, starting from a typical one for the province.
+  // Municipal rates are on file for Ontario and the larger cities
+  // elsewhere; otherwise the agent enters the rate, starting from a typical
+  // one for the province. A municipality saved under another province
+  // (after switching it) counts as "Other".
   const ontario = province === "ON";
-  const rate =
-    !ontario || state.municipality === CUSTOM
-      ? state.customRate
-      : (PROPERTY_TAX_RATES[state.municipality] ?? state.customRate);
+  const municipalities = municipalitiesFor(province);
+  const selected =
+    state.municipality === CUSTOM ? null : municipalTaxRate(province, state.municipality);
+  const rate = selected?.rate ?? state.customRate;
   const annual = state.assessedValue * rate;
   const reference = ontario
     ? ONTARIO_MEDIAN_TAX_RATE
@@ -58,22 +61,26 @@ export function PropertyTaxCalculator({
     <CalcLayout
       inputs={
         <>
-          {ontario && (
+          {municipalities.length > 0 && (
             <SelectField
               label="Municipality"
-              value={state.municipality}
+              value={selected ? selected.name : CUSTOM}
               onChange={(v) => set({ municipality: v })}
               options={[
-                ...MUNICIPALITIES.map((m) => ({
-                  value: m,
-                  label: `${m} (${pct(PROPERTY_TAX_RATES[m], 3)})`,
+                ...municipalities.map((m) => ({
+                  value: m.name,
+                  label: `${m.name} (${pct(m.rate, 3)})`,
                 })),
                 { value: CUSTOM, label: "Other (enter the rate)" },
               ]}
-              hint={`${PROPERTY_TAX_RATES_YEAR} residential rate, municipal and education combined.`}
+              hint={
+                selected?.note
+                  ? `${selected.year} residential rate. ${selected.note}`
+                  : `${ontario ? PROPERTY_TAX_RATES_YEAR : CANADA_TAX_RATES_YEAR} residential rate, municipal and ${ontario ? "education" : "school or provincial"} combined.`
+              }
             />
           )}
-          {!ontario || state.municipality === CUSTOM ? (
+          {!selected ? (
             <PercentField
               label="Tax rate"
               value={state.customRate}
@@ -134,15 +141,18 @@ export function PropertyTaxCalculator({
               <p className="text-sm text-foreground/70">
                 Property tax is the assessed value times the municipality&apos;s
                 total residential rate (municipal levy plus any school or
-                provincial portion). Rates are set each year; check the
-                municipality&apos;s rates page for this year&apos;s figure.
+                provincial portion). Where only part of the value is taxed
+                (Saskatchewan and Manitoba), the rate shown is already a share
+                of the full assessed value. Rates are set each year.
               </p>
             )}
           </Panel>
           <Notice>
             {ontario
               ? `Rates: BMA ${PROPERTY_TAX_RATES_YEAR} Municipal Study (Toronto matches toronto.ca). New rates are set each spring; the tax bill is final.`
-              : `The starting rate is a typical ${region} figure, not this municipality's. The tax bill is final.`}
+              : selected
+                ? `Rate: ${selected.name}'s ${selected.year} tax rates, with the school or provincial portion. New rates are set each spring; the tax bill is final.`
+                : `The starting rate is a typical ${region} figure, not this municipality's. The tax bill is final.`}
           </Notice>
         </>
       }

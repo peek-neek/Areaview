@@ -248,11 +248,12 @@ async function findStops(origin: LatLng, province: string | null) {
       radius: 3000,
       maxResults: 4,
     }),
-    // GO (and other rail) stations: Text Search so they rank by distance
-    // over a wide radius without subway stations crowding them out.
+    // Commuter rail (GO in Ontario) and other train stations: Text Search
+    // so they rank by distance over a wide radius without subway stations
+    // crowding them out.
     searchTextNearby({
       ...origin,
-      query: "GO station",
+      query: province === "ON" ? "GO station" : "train station",
       type: "train_station",
       radius: 10_000,
     }),

@@ -349,7 +349,13 @@ export function ReportView({ report }: { report: ReportData }) {
           number={5}
           title="Schools"
           icon={GraduationCapIcon}
-          description="The nearest schools in each of Ontario's four school systems, with EQAO results."
+          description={
+            schools?.coverage === "canada"
+              ? `The nearest public and Catholic schools in each school system${schools.test === "FSA" ? ", with FSA results" : ""}.`
+              : schools?.coverage === "nearby"
+                ? "The nearest schools."
+                : "The nearest schools in each of Ontario's four school systems, with EQAO results."
+          }
         >
           {sectionBody(
             JOB_KINDS.schools,
@@ -453,13 +459,28 @@ export function ReportView({ report }: { report: ReportData }) {
               maps
               {amenities && ` (as of ${formatShortDate(amenities.fetchedAt)})`}.
             </li>
-            {schools && (
+            {schools && (!schools.coverage || schools.coverage === "ontario") && (
               <li>
                 <span className="text-foreground/75">
                   Ontario Ministry of Education:
                 </span>{" "}
                 school locations, enrolment and EQAO results ({schools.dataYear}
                 ).
+              </li>
+            )}
+            {schools?.coverage === "canada" && (
+              <li>
+                <span className="text-foreground/75">Statistics Canada:</span>{" "}
+                Open Database of Educational Facilities ({schools.dataYear}).
+                {schools.test === "FSA" && (
+                  <>
+                    {" "}
+                    <span className="text-foreground/75">
+                      BC Ministry of Education and Child Care:
+                    </span>{" "}
+                    Foundation Skills Assessment results ({schools.testYear}).
+                  </>
+                )}
               </li>
             )}
             {demographics && (
@@ -476,8 +497,7 @@ export function ReportView({ report }: { report: ReportData }) {
                 {[
                   safety.crime &&
                     `${safety.crime.source} (${safety.crime.year})`,
-                  safety.flood.status !== "unknown" &&
-                    "Toronto and Region Conservation Authority regulation mapping",
+                  safety.flood.status !== "unknown" && safety.flood.authority,
                   safety.areaCrime &&
                     `Statistics Canada Crime Severity Index (${safety.areaCrime.year})`,
                   safety.noise.roadsCovered &&

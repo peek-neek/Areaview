@@ -1,16 +1,18 @@
-// Schools: the headline numbers beside the school map, every school's EQAO
-// average against Ontario as one chart, then each school in full (Street
-// View photo, map label, address, grades, enrolment, board, distance,
-// walking and car times, and every EQAO score as a bar beside the Ontario
-// average), grouped by school system and level. Ontario's averages close it.
+// Schools: the headline numbers beside the school map, every school's test
+// average (EQAO in Ontario, FSA in BC) against the province as one chart,
+// then each school in full (Street View photo, map label, address, grades,
+// enrolment, board, distance, walking and car times, and every test result
+// as a bar beside the provincial average), grouped by school system and
+// level. The provincial averages close it.
 import { Image, Text, View } from "@react-pdf/renderer";
 import { BarChart3Icon, GraduationCapIcon } from "lucide-react";
 import {
-  EQAO_FIELDS,
-  type EqaoFieldId,
+  type ResultFieldId,
   SCHOOL_SYSTEMS,
   type School,
+  type SchoolTest,
   schoolMapLabels,
+  schoolTest,
 } from "@/lib/report-sections";
 import { eqaoMean } from "@/lib/section-scores";
 import { BarList, CHART } from "./charts";
@@ -35,8 +37,9 @@ const tiny = themed((c) => ({ fontSize: 6.8, color: c.muted, lineHeight: 1.3 }) 
 const MAP_W = PAGE.content - 150 - 10 - 2;
 const PHOTO = 58;
 
-const pct = (v: number | null | undefined) => (v == null ? "—" : `${Math.round(v)}%`);
 const shortField = (label: string) => label.replace("Grade ", "Gr ").replace(" (OSSLT)", "");
+/** Bars run to 100% for EQAO; FSA scores sit around 300–650. */
+const barMax = (test: SchoolTest) => (test.id === "FSA" ? 650 : 100);
 const byDistance = (list: School[]) => [...list].sort((a, b) => a.distanceMeters - b.distanceMeters);
 const nearestOf = (list: School[]) => byDistance(list)[0];
 
@@ -57,20 +60,23 @@ function SchoolRow({
   photo,
   provincial,
   provincialAverage,
+  test,
 }: {
   x: School;
   color: string;
   label?: string;
   photo?: PdfImages["schools"][string];
   provincial: number | null;
-  provincialAverage: Partial<Record<EqaoFieldId, number | null>>;
+  provincialAverage: Partial<Record<ResultFieldId, number | null>>;
+  test: SchoolTest | null;
 }) {
-  const avg = eqaoMean(x.results);
+  const avg = test ? eqaoMean(x.results) : null;
   const diff = avg != null && provincial != null ? Math.round(avg - provincial) : null;
-  const results = EQAO_FIELDS.filter((f) => x.results[f.id] != null);
+  const results = test ? test.fields.filter((f) => x.results[f.id] != null) : [];
   const facts = [
     x.gradeRange ? `Grades ${x.gradeRange}` : null,
     x.enrolment != null ? `${x.enrolment.toLocaleString("en-CA")} students` : null,
+    x.participation != null ? `${x.participation}% wrote the FSA` : null,
   ].filter(Boolean);
   return (
     <View
@@ -101,31 +107,31 @@ function SchoolRow({
           <Times times={placeTimes(x)} size={7.2} />
           <Text style={tiny}>{km(x.distanceMeters)}</Text>
         </View>
-        {avg != null ? (
+        {avg != null && test ? (
           <View style={[s.row, { alignItems: "center", gap: 4, marginTop: 4 }]}>
-            <Text style={{ fontSize: 7.6, fontWeight: 700, color: C.ink }}>{`EQAO ${pct(avg)}`}</Text>
+            <Text style={{ fontSize: 7.6, fontWeight: 700, color: C.ink }}>{`${test.name} ${test.format(avg)}`}</Text>
             {diff != null ? (
               <Text style={{ fontSize: 7, fontWeight: 600, color: diff < 0 ? C.warn : C.good }}>
-                {`${diff >= 0 ? "+" : ""}${diff} vs Ontario`}
+                {`${test.formatGap(diff)} vs ${test.place}`}
               </Text>
             ) : null}
           </View>
         ) : null}
       </View>
 
-      {results.length > 0 ? (
+      {results.length > 0 && test ? (
         <View style={{ width: 210, justifyContent: "center" }}>
           <BarList
             labelWidth={58}
             valueWidth={24}
-            max={100}
+            max={barMax(test)}
             thickness={5}
             gap={2.5}
             color={color}
             rows={results.map((f) => ({
               label: shortField(f.label),
               value: x.results[f.id] ?? null,
-              display: pct(x.results[f.id]),
+              display: x.results[f.id] != null ? test.format(x.results[f.id]!) : "—",
               ref: provincialAverage[f.id] ?? null,
             }))}
           />
@@ -139,19 +145,21 @@ export function SchoolsPage({ d, images, n }: { d: PdfData; images: PdfImages; n
   const sc = d.schools;
   if (!sc) return null;
   const labels = schoolMapLabels(sc);
-  const provincial = eqaoMean(sc.provincialAverage);
+  const test = schoolTest(sc);
+  const provincial = test ? eqaoMean(sc.provincialAverage) : null;
+  const fmt = (v: number | null | undefined) => (v == null || !test ? "—" : test.format(v));
   const all = sc.systems.flatMap((x) => [...x.elementary, ...x.secondary]);
   const nearestElem = nearestOf(all.filter((x) => x.level === "Elementary"));
   const nearestSec = nearestOf(all.filter((x) => x.level === "Secondary"));
   const best = all
-    .map((x) => ({ x, avg: eqaoMean(x.results) }))
+    .map((x) => ({ x, avg: test ? eqaoMean(x.results) : null }))
     .filter((r) => r.avg != null && r.x.distanceMeters <= 5000)
     .sort((a, b) => b.avg! - a.avg!)[0];
   const colorOf = (school: School) =>
     SCHOOL_SYSTEMS.find((sys) => sc.systems.find((x) => x.id === sys.id)?.[school.level === "Elementary" ? "elementary" : "secondary"].some((y) => y.id === school.id))?.color ?? C.ink;
   // Every school with results, nearest first, for the at-a-glance chart.
   const withResults = byDistance(
-    all.filter((x, i) => all.findIndex((y) => y.id === x.id) === i && eqaoMean(x.results) != null),
+    all.filter((x, i) => all.findIndex((y) => y.id === x.id) === i && test != null && eqaoMean(x.results) != null),
   );
   const systemsShown = SCHOOL_SYSTEMS.filter((sys) => {
     const x = sc.systems.find((y) => y.id === sys.id);
@@ -164,7 +172,7 @@ export function SchoolsPage({ d, images, n }: { d: PdfData; images: PdfImages; n
     { label: "Schools listed", value: String(all.length), sub: "" },
     nearestElem && { label: "Nearest elementary", value: `${nearestElem.walkMinutes} min`, sub: nearestElem.name, walk: true },
     nearestSec && { label: "Nearest secondary", value: `${nearestSec.walkMinutes} min`, sub: nearestSec.name, walk: true },
-    best && { label: "Top EQAO within 5 km", value: pct(best.avg), sub: best.x.name },
+    best && test && { label: `Top ${test.name} within 5 km`, value: fmt(best.avg), sub: best.x.name },
   ].filter((x): x is Stat => Boolean(x));
 
   return (
@@ -176,8 +184,10 @@ export function SchoolsPage({ d, images, n }: { d: PdfData; images: PdfImages; n
         eyebrow="Schools"
         title="Schools nearby"
         lede={
-          sc.coverage === "canada"
-            ? "Nearby public and Catholic schools in each school system (English and French), from Statistics Canada's school list. Test results are published for Ontario only."
+          sc.coverage === "canada" && test?.id === "FSA"
+            ? "Nearby public and Catholic schools in each school system (English and French), from Statistics Canada's school list, with BC's Foundation Skills Assessment (FSA) average scores for grades 4 and 7."
+            : sc.coverage === "canada"
+            ? "Nearby public and Catholic schools in each school system (English and French), from Statistics Canada's school list. Test results are shown for Ontario and BC only."
             : sc.coverage === "nearby"
               ? "The nearest schools, from Google Maps."
               : "Nearby schools in each of Ontario's four school systems, with EQAO results (share of students meeting the provincial standard)."
@@ -217,19 +227,19 @@ export function SchoolsPage({ d, images, n }: { d: PdfData; images: PdfImages; n
         ) : null}
       </View>
 
-      {withResults.length > 0 ? (
+      {withResults.length > 0 && test ? (
         <View wrap={false}>
           <H2 nav={{ section: "schools", record: d.recordSub }} icon={BarChart3Icon} color={C.accent}>
-            EQAO results at a glance
+            {`${test.name} results at a glance`}
           </H2>
           <View style={{ borderWidth: 1, borderColor: C.line, borderRadius: 6, padding: 10 }}>
             <BarList
               labelWidth={200}
               valueWidth={70}
-              max={100}
+              max={barMax(test)}
               thickness={6}
               gap={4}
-              reference={provincial != null ? { value: provincial, label: `Ontario average across all tests (${pct(provincial)})` } : undefined}
+              reference={provincial != null ? { value: provincial, label: `${test.place} average across all tests (${fmt(provincial)})` } : undefined}
               rows={withResults.map((x) => {
                 const avg = eqaoMean(x.results)!;
                 const diff = provincial != null ? Math.round(avg - provincial) : null;
@@ -238,13 +248,14 @@ export function SchoolsPage({ d, images, n }: { d: PdfData; images: PdfImages; n
                   note: `${x.level} · ${km(x.distanceMeters)}`,
                   value: avg,
                   color: colorOf(x),
-                  display: `${pct(avg)}${diff != null ? `  (${diff >= 0 ? "+" : ""}${diff})` : ""}`,
+                  display: `${fmt(avg)}${diff != null ? `  (${test.formatGap(diff)})` : ""}`,
                 };
               })}
             />
             <Text style={[tiny, { marginTop: 6 }]}>
-              Average share of students meeting the provincial standard across the school&apos;s EQAO tests. Bars use the
-              school system&apos;s colour; the number in brackets is points above or below Ontario.
+              {test.id === "FSA"
+                ? "The school's average FSA score across the grade 4 and 7 literacy and numeracy tests. Bars use the school system's colour; the number in brackets is points above or below the BC public average."
+                : "Average share of students meeting the provincial standard across the school's EQAO tests. Bars use the school system's colour; the number in brackets is points above or below Ontario."}
             </Text>
           </View>
         </View>
@@ -268,6 +279,7 @@ export function SchoolsPage({ d, images, n }: { d: PdfData; images: PdfImages; n
               photo={images.schools[x.id]}
               provincial={provincial}
               provincialAverage={sc.provincialAverage}
+              test={test}
             />
           );
           return (
@@ -290,34 +302,37 @@ export function SchoolsPage({ d, images, n }: { d: PdfData; images: PdfImages; n
         });
       })}
 
-      {EQAO_FIELDS.some((f) => sc.provincialAverage[f.id] != null) ? (
+      {test && test.fields.some((f) => sc.provincialAverage[f.id] != null) ? (
         <View wrap={false}>
-          <H2 nav={{ section: "schools", record: d.recordSub }}>Ontario average, for comparison</H2>
+          <H2 nav={{ section: "schools", record: d.recordSub }}>{`${test.place} average, for comparison`}</H2>
           <View style={{ borderWidth: 1, borderColor: C.line, borderRadius: 6, padding: 10 }}>
             <BarList
               labelWidth={120}
               valueWidth={30}
-              max={100}
+              max={barMax(test)}
               thickness={6}
               gap={4}
               color={CHART.compare}
-              rows={EQAO_FIELDS.map((f) => ({
+              rows={test.fields.map((f) => ({
                 label: f.label,
                 value: sc.provincialAverage[f.id] ?? null,
-                display: pct(sc.provincialAverage[f.id]),
+                display: fmt(sc.provincialAverage[f.id]),
               }))}
             />
             <Text style={[tiny, { marginTop: 6 }]}>
-              Unweighted average across Ontario schools. The thin dark mark on each school&apos;s bars is this figure for
-              that test.
+              {test.averageNote} The thin dark mark on each school&apos;s bars is this figure for that test.
+              {test.id === "FSA" ? " Not every student writes the FSA, so each school shows the share who did." : ""}
             </Text>
           </View>
         </View>
       ) : null}
 
       <Note>
-        EQAO results for {sc.dataYear}. School locations from the Ontario Ministry of Education; photos from Google
-        Street View. Updated {date(sc.fetchedAt)}.
+        {sc.coverage === "canada"
+          ? `School list from Statistics Canada's Open Database of Educational Facilities (${sc.dataYear})${test?.id === "FSA" ? `; FSA results for ${test.year} from the BC Ministry of Education and Child Care` : ""}; photos from Google Street View. Updated ${date(sc.fetchedAt)}.`
+          : sc.coverage === "nearby"
+            ? `Schools from Google Maps; photos from Google Street View. Updated ${date(sc.fetchedAt)}.`
+            : `EQAO results for ${sc.dataYear}. School locations from the Ontario Ministry of Education; photos from Google Street View. Updated ${date(sc.fetchedAt)}.`}
       </Note>
     </ReportPage>
   );

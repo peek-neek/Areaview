@@ -10,7 +10,12 @@ import {
   WavesIcon,
   WindIcon,
 } from "lucide-react";
-import { CRIME_TYPES, JOB_KINDS, type SafetyData } from "@/lib/report-sections";
+import {
+  crimeCity,
+  crimeTypeLabel,
+  JOB_KINDS,
+  type SafetyData,
+} from "@/lib/report-sections";
 import { formatDistance } from "@/components/globals/report/report-format";
 import { FLOOD_BADGES } from "@/components/globals/report/safety-section";
 import { bestOf, type CompareProperty } from "./compare-shared";
@@ -35,21 +40,29 @@ export function CompareSafety({
 
   const crimeRows: CompareRow[] = [];
   const share = (s: SafetyData | null) => s?.crime?.lowerRateThanShare ?? null;
+  // Rankings are within each home's own city: only crown a winner when the
+  // homes share one.
+  const cities = new Set(
+    safety.flatMap((s) => (share(s) != null ? [crimeCity(s!.crime!)] : [])),
+  );
+  const oneCity = cities.size === 1 ? [...cities][0] : null;
   if (safety.some((s) => share(s) != null)) {
     crimeRows.push({
       id: "ranking",
       label: "Crime ranking",
-      hint: "Toronto neighbourhoods, total rate",
+      hint: oneCity
+        ? `${oneCity} neighbourhoods, total rate`
+        : "Against each home's city, total rate",
       icon: ShieldCheckIcon,
       cells: safety.map((s) =>
         share(s) != null
           ? {
               value: `Lower than ${Math.round(share(s)! * 100)}%`,
-              sub: `of Toronto areas · ${s!.crime!.neighbourhood}`,
+              sub: `of ${crimeCity(s!.crime!)} areas · ${s!.crime!.neighbourhood}`,
             }
           : null,
       ),
-      winner: bestBy(share, { tolerance: 0.05 }),
+      winner: oneCity ? bestBy(share, { tolerance: 0.05 }) : null,
     });
   }
   const csi = (
@@ -81,15 +94,20 @@ export function CompareSafety({
       winner: bestBy((s) => csi(s, key), { higher: false, tolerance: 3 }),
     });
   }
-  // Toronto offence rates, where two or more homes have them.
+  // Neighbourhood offence rates, where two or more homes have them. Each
+  // city publishes its own categories; a row per category any home has.
   if (safety.filter((s) => s?.crime).length > 1) {
-    for (const type of CRIME_TYPES) {
+    const types = new Map<string, string>();
+    for (const t of safety.flatMap((s) => s?.crime?.types ?? [])) {
+      if (!types.has(t.id)) types.set(t.id, crimeTypeLabel(t));
+    }
+    for (const [id, label] of types) {
       const rate = (s: SafetyData | null) =>
-        s?.crime?.types.find((t) => t.id === type.id)?.rate ?? null;
+        s?.crime?.types.find((t) => t.id === id)?.rate ?? null;
       if (safety.every((s) => rate(s) == null)) continue;
       crimeRows.push({
-        id: type.id,
-        label: type.label,
+        id,
+        label,
         hint: "Per 100,000 residents",
         icon: AlertTriangleIcon,
         cells: safety.map((s) =>
@@ -124,7 +142,7 @@ export function CompareSafety({
   const environmentRows: CompareRow[] = [
     {
       id: "flood",
-      label: "Flood regulation",
+      label: "Flood hazard",
       icon: WavesIcon,
       cells: safety.map((s) =>
         flood(s) && flood(s) !== "unknown"
@@ -202,7 +220,7 @@ export function CompareSafety({
           crimeRows.length === 0
             ? (safety.find((s) => s?.crimeNote)?.crimeNote ??
               "No crime figures for these areas.")
-            : "Statistics Canada crime severity, and Toronto Police neighbourhood rates where available."
+            : "Statistics Canada crime severity, and police neighbourhood rates where available."
         }
       />
       <CompareTable

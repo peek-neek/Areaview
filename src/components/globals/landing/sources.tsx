@@ -11,10 +11,11 @@ import { Button } from "@/components/ui/button";
 export const SOURCES = [
   "Google Maps Platform",
   "Statistics Canada",
-  "Toronto Police Service",
-  "Land Information Ontario",
-  "Conservation authorities",
-  "Ontario school data and EQAO",
+  "Transport Canada",
+  "CMHC",
+  "Bank of Canada",
+  "Infrastructure Canada",
+  "Provincial open data",
   "Municipal open data",
 ];
 

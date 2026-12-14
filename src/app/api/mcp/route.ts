@@ -35,15 +35,11 @@ import { maxAffordable, incomeToQualify } from "@/lib/finance/affordability";
 import { DEFAULTS } from "@/lib/finance/defaults";
 import { rentalAnalysis } from "@/lib/finance/investing";
 import { RULES_CHECKED } from "@/lib/finance/ontario-rules";
-import {
-  ONTARIO_MEDIAN_TAX_RATE,
-  propertyTaxRateFor,
-} from "@/lib/finance/property-tax-rates";
+import { fallbackTaxRate, taxRateFor } from "@/lib/finance/property-tax-rates";
 import {
   PROVINCE_CODES,
   PROVINCE_NAMES,
   type Province,
-  TYPICAL_PROPERTY_TAX,
   transferTax,
 } from "@/lib/finance/provinces";
 
@@ -55,11 +51,9 @@ const money = (n: number) =>
   `${n < 0 ? "−" : ""}$${Math.abs(Math.round(n)).toLocaleString("en-CA")}`;
 const pct = (n: number, digits = 1) => `${(n * 100).toFixed(digits)}%`;
 
-/** Property tax as a share of the price: Ontario city rates, else typical. */
+/** Property tax as a share of the price: the city's rate, else typical. */
 const taxRate = (code: Province, city?: string) =>
-  code === "ON"
-    ? (propertyTaxRateFor(city)?.rate ?? ONTARIO_MEDIAN_TAX_RATE)
-    : TYPICAL_PROPERTY_TAX[code];
+  taxRateFor(code, city)?.rate ?? fallbackTaxRate(code);
 
 const FOOTER = `\n\nEstimates from Areaview's calculators (Canadian rules checked ${RULES_CHECKED}). Not financial advice. For the full picture of a specific address (neighbourhood, schools, commute, a 1-to-5 sell / rent / buy score and every calculator), use the start_property_report tool or ${site.url}.`;
 

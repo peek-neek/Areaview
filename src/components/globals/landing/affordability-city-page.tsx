@@ -9,7 +9,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { DEFAULTS } from "@/lib/finance/defaults";
-import { PROPERTY_TAX_RATES_YEAR } from "@/lib/finance/property-tax-rates";
 import {
   AFFORD_DOWN,
   AFFORD_INCOMES,
@@ -22,9 +21,10 @@ import {
   affordabilityNotes,
   cityIncomeNeeded,
   cityMaxPrice,
+  cityTax,
   cityTaxRate,
 } from "./affordability-cities";
-import { money, rate } from "./ltt-places";
+import { LTT_PLACES, money, rate } from "./ltt-places";
 import { PlaceLinkGrid, PlacePageShell, WorkedTable, placeMetadata } from "./place-page-shell";
 import { checkedOn } from "./tool-page";
 import { ESTIMATE, toolBySlug } from "./tools";
@@ -40,7 +40,7 @@ export function AffordabilityCityLinks({ current }: { current?: string }) {
   return (
     <PlaceLinkGrid
       id="afford-cities-title"
-      title="How much house you can afford in Ontario's cities."
+      title="How much house you can afford in Canada's cities."
       parent={parent}
       showAll={!!current}
       items={AFFORDABILITY_CITIES.filter((c) => c.slug !== current).map((c) => ({
@@ -55,7 +55,11 @@ export function AffordabilityCityLinks({ current }: { current?: string }) {
 export function AffordabilityCityPage({ city: c }: { city: AffordabilityCity }) {
   const copy = affordabilityCopy(c);
   const toronto = c.municipality === "Toronto";
-  const slugFor = toronto ? "toronto" : "ontario";
+  const montreal = c.municipality === "Montréal";
+  // The city's own transfer tax page (Toronto, Montréal), else its province's.
+  const place =
+    LTT_PLACES.find((p) => p.province === c.province && p.city === (toronto ? "toronto" : montreal ? "montreal" : undefined)) ??
+    LTT_PLACES.find((p) => p.province === c.province && !p.city)!;
 
   return (
     <PlacePageShell
@@ -66,14 +70,18 @@ export function AffordabilityCityPage({ city: c }: { city: AffordabilityCity }) 
       h1={copy.h1}
       intro={copy.intro}
       description={copy.metaDescription}
-      calculator={{ province: "ON", city: toronto ? "toronto" : undefined, municipality: c.municipality }}
+      calculator={{
+        province: c.province,
+        city: toronto ? "toronto" : montreal ? "montreal" : undefined,
+        municipality: c.municipality,
+      }}
       notesIcon={WalletCardsIcon}
       notesEyebrow="What lenders count"
       notesTitle={`Qualifying for a mortgage in ${c.name}.`}
       notes={affordabilityNotes(c)}
       related={[
-        { href: `/tools/closing-costs-calculator/${slugFor}`, label: `Cash needed to close in ${toronto ? "Toronto" : "Ontario"}` },
-        { href: `/tools/land-transfer-tax-calculator/${slugFor}`, label: `${toronto ? "Toronto" : "Ontario"} land transfer tax` },
+        { href: `/tools/closing-costs-calculator/${place.slug}`, label: `Cash needed to close in ${place.name}` },
+        { href: `/tools/land-transfer-tax-calculator/${place.slug}`, label: `${place.name} ${place.taxName}` },
         { href: `/tools/property-tax-calculator/${c.slug}`, label: `Property tax in ${c.name}` },
       ]}
       faqs={affordabilityFaqs(c, ESTIMATE)}
@@ -118,7 +126,7 @@ export function AffordabilityCityPage({ city: c }: { city: AffordabilityCity }) 
             note={
               <>
                 {money(AFFORD_DOWN)} down and {money(DEFAULTS.monthlyDebts)} a month of
-                other debts. {c.name}&apos;s {PROPERTY_TAX_RATES_YEAR} rate; rules
+                other debts. {c.name}&apos;s {cityTax(c).year} rate; rules
                 checked {checkedOn}.
               </>
             }

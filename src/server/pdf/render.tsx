@@ -166,7 +166,9 @@ function sectionsFor(
       title: "Schools",
       description:
         d.schools?.coverage === "canada"
-          ? "Public and Catholic schools in each school system"
+          ? d.schools.test === "FSA"
+            ? "Public and Catholic schools in each school system, with FSA results"
+            : "Public and Catholic schools in each school system"
           : d.schools?.coverage === "nearby"
             ? "The nearest schools"
             : "All four school systems with EQAO results",

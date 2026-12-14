@@ -15,13 +15,11 @@ import type {
   SchoolsData,
   UpsideData,
 } from "./report-sections";
-import { provinceOr, TYPICAL_PROPERTY_TAX } from "./finance/provinces";
+import { crimeCity, schoolTest } from "./report-sections";
+import { provinceOr } from "./finance/provinces";
 import { incomeToQualify } from "./finance/affordability";
 import { DEFAULTS } from "./finance/defaults";
-import {
-  ONTARIO_MEDIAN_TAX_RATE,
-  propertyTaxRateFor,
-} from "./finance/property-tax-rates";
+import { fallbackTaxRate, taxRateFor } from "./finance/property-tax-rates";
 import { THRESHOLDS } from "./section-scores";
 import {
   destinationTime,
@@ -174,12 +172,15 @@ function schoolsFactor(
     .flatMap((s) => s.elementary)
     .sort((a, b) => a.distanceMeters - b.distanceMeters)[0];
   if (!elementary) return null;
-  const eqao = average(elementary.results);
-  const ontario = average(schools.provincialAverage as School["results"]);
-  // Results vs Ontario (±15 points spans the scale), nudged by how easy
-  // the school is to reach in the selected mode.
+  const test = schoolTest(schools);
+  const own = average(elementary.results);
+  const provincial = average(schools.provincialAverage as School["results"]);
+  // Results vs the province's (EQAO: ±15 points spans the scale), nudged
+  // by how easy the school is to reach in the selected mode.
   const results =
-    eqao != null && ontario != null ? clamp(0.5 + (eqao - ontario) / 30) : 0.5;
+    own != null && provincial != null && test
+      ? clamp(0.5 + (own - provincial) / test.scoreSpan)
+      : 0.5;
   const [best, worst] = THRESHOLDS[mode].school;
   const minutes = travelTime(elementary, mode).minutes;
   const walkable = minutes <= best + 5 ? 0.15 : minutes > worst ? -0.15 : 0;
@@ -188,7 +189,7 @@ function schoolsFactor(
     label: "Schools",
     weight: 15,
     score: clamp(results + walkable),
-    detail: `${elementary.name}${eqao != null && ontario != null ? `: EQAO ${Math.round(eqao)}% vs Ontario ${Math.round(ontario)}%` : ""}`,
+    detail: `${elementary.name}${own != null && provincial != null && test ? `: ${test.name} ${test.format(own)} vs ${test.place} ${test.format(provincial)}` : ""}`,
   };
 }
 
@@ -201,7 +202,7 @@ function safetyFactor(safety: SafetyData | null): MarketFactor | null {
       label: "Safety",
       weight: 15,
       score: share,
-      detail: `Lower crime than ${Math.round(share * 100)}% of Toronto areas`,
+      detail: `Lower crime than ${Math.round(share * 100)}% of ${crimeCity(safety.crime)} areas`,
     };
   }
   const area = safety.areaCrime;
@@ -225,10 +226,10 @@ function environment(safety: SafetyData | null): MarketFactor | null {
   let score = 1;
   if (safety.flood.status === "inside") {
     score -= 0.45;
-    notes.push("inside a flood/erosion regulated area");
+    notes.push("inside a mapped flood or erosion hazard area");
   } else if (safety.flood.status === "nearby") {
     score -= 0.15;
-    notes.push("near a regulated area");
+    notes.push("near a mapped hazard area");
   }
   const { highway, railway, airport } = safety.noise;
   if (highway && highway.meters <= 250) {
@@ -301,13 +302,10 @@ function pricePoint(
   city: string | null | undefined,
   province: string | null | undefined,
 ): MarketFactor | null {
-  // Municipal rates are on file for Ontario only; elsewhere a typical
-  // provincial rate (a same-named Ontario town must not match).
+  // The municipality's rate where it's on file (within its own province, so
+  // a same-named town elsewhere never matches); else a typical rate.
   const code = provinceOr(province);
-  const taxRate =
-    code === "ON"
-      ? (propertyTaxRateFor(city)?.rate ?? ONTARIO_MEDIAN_TAX_RATE)
-      : TYPICAL_PROPERTY_TAX[code];
+  const taxRate = taxRateFor(code, city)?.rate ?? fallbackTaxRate(code);
   if (!listPrice || listPrice <= 0) return null;
   const income = incomeToQualify({
     price: listPrice,

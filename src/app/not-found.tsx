@@ -52,9 +52,8 @@ export default function NotFound() {
               Location, location… wrong location.
             </h1>
             <blockquote className="mt-6 max-w-xl text-lg leading-relaxed text-foreground/70 text-pretty">
-              &ldquo;This page is like a detached house under $500K in
-              Toronto: everyone&apos;s heard of one, but nobody can find
-              it.&rdquo;
+              &ldquo;This page went firm before you got here: conditions
+              waived, sign on the lawn, off the market.&rdquo;
             </blockquote>
             <p className="mt-4 text-sm text-foreground/50">
               The link may be old, or the address has a typo.

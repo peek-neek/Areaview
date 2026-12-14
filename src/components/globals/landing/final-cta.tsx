@@ -39,7 +39,7 @@ export function FinalCta() {
         <div className="relative z-20 text-foreground lg:col-span-6">
           <AddressSearch />
           <p className="mt-4 text-sm text-white/65">
-            Your first address is free · No card needed
+            Your first two analyses are free · No card needed
           </p>
         </div>
       </motion.div>

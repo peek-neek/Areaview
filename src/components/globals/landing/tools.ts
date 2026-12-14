@@ -4,10 +4,19 @@
 // with the calculator it names.
 import type { CalculatorId } from "@/components/globals/report/calculators/calculators-tab";
 import {
+  CANADA_TAX_RATES,
+  CANADA_TAX_RATES_YEAR,
+  municipalitiesFor,
   ONTARIO_MEDIAN_TAX_RATE,
   PROPERTY_TAX_RATES,
   PROPERTY_TAX_RATES_YEAR,
 } from "@/lib/finance/property-tax-rates";
+import type { Province } from "@/lib/finance/provinces";
+import {
+  buyerPrograms,
+  HOME_BUYERS_CREDIT,
+  ONTARIO_HST_RELIEF,
+} from "@/lib/finance/first-time-buyer";
 import type { SavedCalculators } from "@/lib/finance/scenario";
 
 /** What the visitor is doing, for grouping the calculators. */
@@ -44,6 +53,34 @@ export type Tool = {
 const pct = (r: number) => `${(r * 100).toFixed(2)}%`;
 const taxRates = Object.entries(PROPERTY_TAX_RATES).sort((a, b) => a[1] - b[1]);
 const [lowestTax, highestTax] = [taxRates[0], taxRates.at(-1)!];
+/** The larger cities outside Ontario with 2026 rates on file, lowest first. */
+const otherTax = (Object.keys(CANADA_TAX_RATES) as Province[])
+  .flatMap((p) => municipalitiesFor(p))
+  .sort((a, b) => a.rate - b.rate);
+
+/** Worked examples for the first-time buyer page, from the calculator's own rules. */
+const ftbExample = (over: Partial<Parameters<typeof buyerPrograms>[0]>) =>
+  buyerPrograms({
+    price: 800_000,
+    province: "ON",
+    toronto: false,
+    montreal: false,
+    firstTimeBuyer: true,
+    newBuild: false,
+    buyers: 1,
+    ...over,
+  });
+function money0(v: number) {
+  return `$${Math.round(v).toLocaleString("en-CA")}`;
+}
+const ftbToronto = ftbExample({ toronto: true });
+const ftbBc = ftbExample({ province: "BC", price: 700_000 });
+const ftbNewAlberta = ftbExample({ province: "AB", price: 600_000, newBuild: true });
+const ftbCredit = money0(HOME_BUYERS_CREDIT.amount * HOME_BUYERS_CREDIT.rate);
+const ontarioUntil = new Date(`${ONTARIO_HST_RELIEF.until}T12:00:00Z`).toLocaleDateString(
+  "en-CA",
+  { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" },
+);
 
 export const ESTIMATE =
   "No. The results are estimates from the figures you enter and the published rules, which we last checked on the date shown on this page. Confirm the final numbers with a lawyer, lender or accountant before you rely on them.";
@@ -136,6 +173,54 @@ export const TOOLS: Tool[] = [
       {
         q: "Which provinces don't charge a land transfer tax?",
         a: "Alberta, Saskatchewan and Newfoundland and Labrador charge land titles or registration fees instead, which are much smaller, and the territories charge land titles fees. In Nova Scotia the deed transfer tax is set by each municipality. The calculator shows the right charge for each province.",
+      },
+      { q: "Is this financial advice?", a: ESTIMATE },
+    ],
+  },
+  {
+    slug: "first-time-home-buyer-calculator",
+    calculator: "firstTimeBuyer",
+    name: "First-time buyer",
+    metaTitle: "First-Time Home Buyer Calculator: Rebates in Canada",
+    metaDescription:
+      "Add up every first-time home buyer rebate in Canada for your price and province: land transfer tax relief, the GST/HST rebate on new homes, Ontario's HST relief, the home buyers' tax credit, and FHSA and RRSP money for the down payment.",
+    h1: "First-time home buyer calculator",
+    intro:
+      "Everything a first-time buyer can get back on a home, added up for your price and province, and how much the FHSA and the RRSP Home Buyers' Plan put toward the down payment.",
+    covers: [
+      "First-time buyer land transfer tax relief in every province, Toronto and Montréal",
+      "The GST/HST new housing rebate and the first-time buyers' rebate on new homes",
+      `Ontario's HST relief on new homes, for agreements signed by ${ontarioUntil}`,
+      `The home buyers' tax credit: ${ftbCredit} for ${HOME_BUYERS_CREDIT.year}`,
+      "FHSA and RRSP Home Buyers' Plan limits, for one buyer or a couple",
+    ],
+    audience: "everyone",
+    group: "buying",
+    preset: { purchase: { firstTimeBuyer: true } },
+    faqs: [
+      {
+        q: "How much do first-time home buyers get back in Canada?",
+        a: `It depends on the province, the price and whether the home is new. On an $800,000 resale home in Toronto, a first-time buyer gets ${money0(ftbToronto.landTransferRelief)} off land transfer tax and the ${ftbCredit} tax credit: ${money0(ftbToronto.total)} in all. On a new home, the GST rebate adds up to $50,000 more, and in Ontario much of the HST comes back too.`,
+      },
+      {
+        q: "Is there a GST rebate for first-time buyers of new homes?",
+        a: `Yes. First-time buyers get back all the GST, or the federal part of the HST, on a new home worth up to $1 million, up to $50,000, reduced between $1 million and $1.5 million. On a $600,000 new home in Alberta that's ${money0(ftbNewAlberta.federalSalesTax)}.`,
+      },
+      {
+        q: "What HST relief is there on new homes in Ontario?",
+        a: `For agreements signed from April 1, 2026 to ${ontarioUntil}, any buyer of a new home they'll live in, first-time or not, can get back the whole 13% HST on a home up to $1 million, a flat $130,000 up to $1.5 million, and less above that, down to $24,000 at $1.85 million. After that, first-time buyers can still get Ontario's part back, up to $80,000.`,
+      },
+      {
+        q: "What is the first-time home buyers' tax credit worth?",
+        a: `${ftbCredit} for ${HOME_BUYERS_CREDIT.year}: you claim $10,000, credited at the lowest federal tax rate of ${Math.round(HOME_BUYERS_CREDIT.rate * 100)}%. A couple can split it, but the total can't go over ${ftbCredit}.`,
+      },
+      {
+        q: "Which provinces give first-time buyers land transfer tax relief?",
+        a: `Ontario (and Toronto on top), BC, Quebec (and Montréal) and PEI. In BC, a first-time buyer of a $700,000 home saves ${money0(ftbBc.landTransferRelief)}. The other provinces and territories charge first-time buyers the same as everyone else.`,
+      },
+      {
+        q: "Do the FHSA and Home Buyers' Plan count as savings?",
+        a: "Not in the total: they're your own money, taken out tax-free. Each buyer can use up to $40,000 from an FHSA and $60,000 from their RRSPs, so a couple can put $200,000 toward the down payment. FHSA contributions also lower your income tax the year you make them.",
       },
       { q: "Is this financial advice?", a: ESTIMATE },
     ],
@@ -485,16 +570,16 @@ export const TOOLS: Tool[] = [
     slug: "property-tax-calculator",
     calculator: "propertyTax",
     name: "Property tax",
-    metaTitle: `Property Tax Calculator for Ontario (${PROPERTY_TAX_RATES_YEAR} Rates)`,
-    metaDescription: `Estimate a home's yearly property tax from its assessed value, with ${PROPERTY_TAX_RATES_YEAR} total residential rates for ${taxRates.length} Ontario municipalities and a typical rate for every other province.`,
+    metaTitle: "Property Tax Calculator for Canada (City Rates)",
+    metaDescription: `Estimate a home's yearly property tax from its assessed value, with ${PROPERTY_TAX_RATES_YEAR} rates for ${taxRates.length} Ontario municipalities, ${CANADA_TAX_RATES_YEAR} rates for ${otherTax.length} larger cities across Canada and a typical rate everywhere else.`,
     h1: "Property tax calculator",
-    intro: `How much property tax will a home cost? Pick an Ontario municipality to use its ${PROPERTY_TAX_RATES_YEAR} rate, or enter the rate for anywhere else in Canada, and see the yearly and monthly bill.`,
+    intro: `How much property tax will a home cost? Pick the municipality to use its total residential rate (Ontario's ${PROPERTY_TAX_RATES_YEAR} rates, and ${CANADA_TAX_RATES_YEAR} rates for Vancouver, Calgary, Edmonton, Winnipeg, Montréal, Halifax and other larger cities), or enter the rate for anywhere else in Canada, and see the yearly and monthly bill.`,
     covers: [
       `${PROPERTY_TAX_RATES_YEAR} total residential rates for ${taxRates.length} Ontario municipalities`,
-      "Municipal and education tax in one rate",
+      `${CANADA_TAX_RATES_YEAR} rates for ${otherTax.length} larger cities in the other provinces`,
+      "Municipal and school or provincial tax in one rate",
       "The yearly and monthly bill",
-      "How the rate compares with the Ontario median",
-      "A typical starting rate for every other province, to replace with your own",
+      "A typical starting rate for every other place, to replace with your own",
     ],
     audience: "everyone",
     group: "owning",
@@ -504,12 +589,20 @@ export const TOOLS: Tool[] = [
         a: "The home's assessed value from MPAC times the municipality's total residential tax rate. That rate combines the municipal rate (upper and lower tier) and the provincial education rate.",
       },
       {
+        q: "How is property tax calculated in the other provinces?",
+        a: "The same way: the assessed value times the municipality's total residential rate. Who assesses differs (BC Assessment in BC, PVSC in Nova Scotia, the city in Alberta), and in Saskatchewan and Manitoba only part of the value is taxed, so the rates here are converted to a share of the full assessed value.",
+      },
+      {
         q: "Is property tax based on the price I paid?",
         a: "No. It's based on the assessed value, which is often below what a home sells for. The calculator works on the value you enter: use the assessment from the tax bill or MPAC for an accurate figure, or the price for a cautious one.",
       },
       {
         q: "Which Ontario municipality has the lowest property tax rate?",
         a: `Of the ${taxRates.length} municipalities on file, ${lowestTax[0]} has the lowest ${PROPERTY_TAX_RATES_YEAR} total residential rate (${pct(lowestTax[1])}) and ${highestTax[0]} the highest (${pct(highestTax[1])}). The Ontario median is ${pct(ONTARIO_MEDIAN_TAX_RATE)}. A lower rate doesn't always mean a lower bill: home values differ too.`,
+      },
+      {
+        q: "Which Canadian city has the lowest property tax rate?",
+        a: `Of the ${otherTax.length} larger cities outside Ontario on file, ${otherTax[0].name} has the lowest ${CANADA_TAX_RATES_YEAR} total residential rate (${pct(otherTax[0].rate)}) and ${otherTax.at(-1)!.name} the highest (${pct(otherTax.at(-1)!.rate)}). A lower rate doesn't always mean a lower bill: home values differ a lot between cities.`,
       },
       { q: "Is this financial advice?", a: ESTIMATE },
     ],

@@ -181,7 +181,7 @@ function PickerBody({
   const billing = isBillingError(message) ? message : null;
   const error = billing
     ? (BILLING_REFUSALS[billing]?.body ??
-      "You have no new analyses left on your plan. Pick one of your existing analyses (that's free), or choose a plan to add a new address.")
+      "You have no new analyses left on your plan. Pick one of your existing analyses, or choose a plan to add a new address.")
     : mutation.error
       ? (message ?? "Something went wrong. Try again.")
       : null;

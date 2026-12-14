@@ -224,22 +224,31 @@ const BELOW = "#d97706";
 export function SchoolScoresChart({
   rows,
   average,
+  place = "Ontario",
+  format = (v) => `${Math.round(v)}%`,
+  minSpan = 10,
   className,
 }: {
   rows: SchoolScoreRow[];
-  /** Ontario's school average: the centre line. */
+  /** The provincial average: the centre line. */
   average: number | null;
+  /** Whose average: "Ontario", "BC". */
+  place?: string;
+  /** A score as shown: "72%" (EQAO) or "471" (FSA). */
+  format?: (value: number) => string;
+  /** The smallest gap that fills the bar's half-width. */
+  minSpan?: number;
   className?: string;
 }) {
   const accent = SECTION_ACCENT.schools;
   if (average == null) return null;
   const deltas = rows.map((r) => r.score - average);
-  const span = Math.max(10, ...deltas.map(Math.abs));
+  const span = Math.max(minSpan, ...deltas.map(Math.abs));
   const above = deltas.filter((d) => d >= 0).length;
 
   return (
     <DashCard
-      title="Schools vs Ontario average"
+      title={`Schools vs ${place} average`}
       bodyClassName="@container"
       icon={BarChart3Icon}
       accent={accent}
@@ -252,7 +261,7 @@ export function SchoolScoresChart({
       }
     >
       <div className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <Headline value={`${above}/${rows.length}`} label="beat Ontario's average" color={above >= rows.length / 2 ? ABOVE : BELOW} />
+        <Headline value={`${above}/${rows.length}`} label={`beat ${place}'s average`} color={above >= rows.length / 2 ? ABOVE : BELOW} />
         <span aria-hidden className="flex gap-1">
           {deltas.map((d, i) => (
             <motion.span
@@ -304,14 +313,14 @@ export function SchoolScoresChart({
                     {Math.abs(Math.round(d))}
                   </span>
                 </div>
-                <span className="text-right text-[13px] font-semibold tabular-nums">{Math.round(r.score)}%</span>
+                <span className="text-right text-[13px] font-semibold tabular-nums">{format(r.score)}</span>
               </li>
             );
           })}
         </ul>
         <div className="mt-2 grid grid-cols-[minmax(0,1fr)_3rem] gap-x-3 @lg:grid-cols-[16rem_minmax(0,1fr)_3rem]">
           <span className="relative h-4 text-[10px] text-foreground/50 @lg:col-start-2">
-            <span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap">Ontario {Math.round(average)}%</span>
+            <span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap">{place} {format(average)}</span>
           </span>
         </div>
       </div>

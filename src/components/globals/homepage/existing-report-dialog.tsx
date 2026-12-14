@@ -29,8 +29,8 @@ const dateFormat = new Intl.DateTimeFormat("en-CA", {
 });
 
 /**
- * "You've analysed this home before": opening that analysis is free, a
- * fresh one runs every lookup again and counts as a new analysis.
+ * "You've analysed this home before": open that analysis, or start a new
+ * one (on Basic, a new one uses one of the free analyses).
  */
 export function ExistingReportDialog({
   report,
@@ -67,18 +67,18 @@ export function ExistingReportDialog({
             {shown?.name?.trim() && shown.name.trim() !== shown.address
               ? ` (${shown.address})`
               : ""}{" "}
-            was analysed on {when}. Opening it is free.{" "}
+            was analysed on {when}. Open that analysis, or start a new one.
             {freeLeft === null || freeLeft === undefined
-              ? "A fresh analysis looks everything up again and adds a second copy to your history."
+              ? ""
               : freeLeft > 0
-                ? `A fresh analysis looks everything up again and uses one of your ${freeLeft} free ${freeLeft === 1 ? "analysis" : "analyses"} left.`
-                : "A fresh analysis needs a plan: you have no free analyses left."}
+                ? ` A new one uses one of your ${freeLeft} free ${freeLeft === 1 ? "analysis" : "analyses"} left.`
+                : " A new one needs a plan: you've used your free analyses."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <Button variant="outline" onClick={onFresh}>
             <RefreshCwIcon data-icon="inline-start" />
-            Run a fresh one
+            Start a new one
           </Button>
           <Button
             nativeButton={false}

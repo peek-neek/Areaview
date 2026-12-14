@@ -396,7 +396,7 @@ export function NewHomesCityPage({ area: a, market: m }: { area: MarketArea; mar
               <AddressSearch />
             </div>
             <p className="mt-4 text-sm text-foreground/50">
-              Check any {a.name} address: neighbourhood, schools, commute and every calculator. First one free.
+              Check any {a.name} address: neighbourhood, schools, commute and every calculator. Your first two are free.
             </p>
           </div>
 

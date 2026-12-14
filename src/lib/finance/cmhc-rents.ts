@@ -1,7 +1,8 @@
 // Generated from Statistics Canada table 34-10-0133-01 (CMHC Rental Market
 // Survey, October 2025): average rent of occupied units in purpose-built
 // rental buildings (row and apartment, 3+ units). Values CMHC marked
-// unreliable or suppressed are null. Do not edit by hand.
+// unreliable or suppressed are null. Do not edit by hand: run
+// `npm run data:rents`.
 //
 // Key: "c" + census metropolitan area / agglomeration code (CMAUID),
 // "p" + the provincial part of a two-province area (CMAPUID),

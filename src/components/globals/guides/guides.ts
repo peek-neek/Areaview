@@ -21,6 +21,7 @@ import {
 import { COMMISSION_PLACES, commissionPlacePath } from "@/components/globals/landing/commission-places";
 import { LTT_PLACES, lttPlacePath, money, placeTax, rate } from "@/components/globals/landing/ltt-places";
 import { DEFAULTS } from "@/lib/finance/defaults";
+import { HOME_BUYERS_CREDIT, ONTARIO_HST_RELIEF } from "@/lib/finance/first-time-buyer";
 import { minDownPayment } from "@/lib/finance/mortgage";
 import { ONTARIO_MEDIAN_TAX_RATE, PROPERTY_TAX_RATES_YEAR } from "@/lib/finance/property-tax-rates";
 
@@ -65,6 +66,8 @@ const table = (head: string[], rows: string[][], text = false) =>
 
 const UPDATED = "2026-12-05";
 const NEW = "2026-12-12";
+/** The first-time buyer guide, after the 2026 credit and Ontario HST changes. */
+const FTB_UPDATED = "2026-12-14";
 
 // ---------------------------------------------------------------------------
 // Comparison tables, worked out with the calculators' rules
@@ -96,7 +99,8 @@ const closingTable = table(
 const priciest = closingRows[0];
 const cheapest = closingRows.at(-1)!;
 
-const cityRows = AFFORDABILITY_CITIES.map((c) => ({
+// This guide compares Ontario cities (one rate year, one assessment system).
+const cityRows = AFFORDABILITY_CITIES.filter((c) => c.province === "ON").map((c) => ({
   c,
   rate: cityTaxRate(c),
   need: cityIncomeNeeded(c, 1_000_000),
@@ -112,6 +116,17 @@ const highCity = cityRows.at(-1)!;
 // ---------------------------------------------------------------------------
 // Figures for the checklists and first-time buyer guide
 // ---------------------------------------------------------------------------
+
+const longDay = (iso: string) =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-CA", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+/** The home buyers' tax credit this year, e.g. "$1,400". */
+const credit = money(HOME_BUYERS_CREDIT.amount * HOME_BUYERS_CREDIT.rate);
+const ontarioReliefEnds = longDay(ONTARIO_HST_RELIEF.until);
 
 const share = (x: number) => `${(x * 100).toFixed(1)}%`;
 const closingSpread = `from about ${share(cheapest.r.closingCostShare)} of the price in ${cheapest.p.name} to ${share(priciest.r.closingCostShare)} in ${priciest.p.name}`;
@@ -622,10 +637,10 @@ export const GUIDES: Guide[] = [
     label: "First-time buyer programs",
     metaTitle: "First-Time Home Buyer Programs in Canada, Explained",
     metaDescription:
-      "Every first-time home buyer program in Canada: the FHSA, the RRSP Home Buyers' Plan, the $1,500 tax credit, the GST/HST rebate on new homes, 30-year insured mortgages and land transfer tax relief by province.",
+      "Every first-time home buyer program in Canada: the FHSA, the RRSP Home Buyers' Plan, the home buyers' tax credit, the GST/HST rebate on new homes, 30-year insured mortgages and land transfer tax relief by province.",
     h1: "First-time home buyer programs in Canada",
-    lede: `First-time buyers can save in a tax-free FHSA, borrow up to $60,000 from their RRSPs, claim a $1,500 tax credit and, on a new home, get back the GST. Several provinces also cut land transfer tax, by up to ${money(ftbBest.s)} in ${ftbBest.p.name} on an $800,000 home.`,
-    updated: NEW,
+    lede: `First-time buyers can save in a tax-free FHSA, borrow up to $60,000 from their RRSPs, claim a ${credit} tax credit and, on a new home, get back the GST. Several provinces also cut land transfer tax, by up to ${money(ftbBest.s)} in ${ftbBest.p.name} on an $800,000 home.`,
+    updated: FTB_UPDATED,
     readMinutes: 7,
     sections: [
       {
@@ -636,8 +651,8 @@ export const GUIDES: Guide[] = [
           [
             ["[First Home Savings Account (FHSA)](#fhsa)", "Deduct up to $8,000 a year, $40,000 in all, and withdraw tax-free for a home", "Room starts the year you open it, so open one early"],
             ["[RRSP Home Buyers' Plan](#hbp)", "Withdraw up to $60,000 from your RRSPs tax-free", "Repaid over 15 years"],
-            ["[First-time home buyers' tax credit](#tax-credit)", "$1,500 off your income tax", "Claimed for the year you buy"],
-            ["[GST/HST rebate on new homes](#gst)", "All the GST, or the federal part of the HST, on a new home up to $1 million", "Phases out up to $1.5 million"],
+            ["[First-time home buyers' tax credit](#tax-credit)", `${credit} off your income tax`, "Claimed for the year you buy"],
+            ["[GST/HST rebate on new homes](#gst)", "All the GST, or the federal part of the HST, on a new home up to $1 million", `Phases out up to $1.5 million; in Ontario, up to $130,000 of the HST for agreements signed by ${ontarioReliefEnds}`],
             ["[30-year insured mortgages](#amortization)", "Lower payments with under 20% down", "More interest over the life of the loan"],
             ["[Land transfer tax relief](#land-transfer-tax)", `Up to ${money(ftbBest.s)} off on an $800,000 home`, "Ontario, Toronto, BC, Quebec, Montréal and PEI"],
           ],
@@ -668,12 +683,12 @@ export const GUIDES: Guide[] = [
       {
         id: "tax-credit",
         heading: "First-time home buyers' tax credit",
-        body: "Claim $10,000 on your tax return for the year you buy a qualifying home, which cuts your federal tax by **$1,500**. You and your spouse or common-law partner can split it, as long as the total is no more than $1,500.",
+        body: `Claim $10,000 on your tax return for the year you buy a qualifying home, which cuts your federal tax by **${credit}** for ${HOME_BUYERS_CREDIT.year} (the credit is worked out at the lowest federal tax rate, now ${Math.round(HOME_BUYERS_CREDIT.rate * 100)}%). You and your spouse or common-law partner can split it, as long as the total is no more than ${credit}.`,
       },
       {
         id: "gst",
         heading: "GST/HST rebate on new homes",
-        body: "First-time buyers get back **100% of the GST**, or the federal part of the HST, on a new home worth up to $1 million: up to $50,000. The rebate shrinks between $1 million and $1.5 million. It covers a new home bought from a builder or one you build yourself, for agreements signed on or after May 27, 2025, and sits on top of the existing GST/HST new housing rebate.\n\n**In Ontario**, a matching provincial rebate returns up to $80,000 of Ontario's part of the HST, on the same conditions.",
+        body: `First-time buyers get back **100% of the GST**, or the federal part of the HST, on a new home worth up to $1 million: up to $50,000. The rebate shrinks between $1 million and $1.5 million. It covers a new home bought from a builder or one you build yourself, for agreements signed on or after May 27, 2025, and sits on top of the existing GST/HST new housing rebate.\n\n**In Ontario**, a matching provincial rebate returns up to $80,000 of Ontario's part of the HST, on the same conditions. On top of that, for agreements signed from April 1, 2026 to ${ontarioReliefEnds}, Ontario's temporary HST relief covers **any** buyer of a new home they'll live in, first-time or not: the whole 13% HST on a home up to $1 million, a flat $130,000 up to $1.5 million, and less above that, down to $24,000 at $1.85 million.\n\nAdd up what you'd get, with land transfer tax relief and the tax credit, in the [first-time home buyer calculator](/tools/first-time-home-buyer-calculator).`,
       },
       {
         id: "amortization",
@@ -688,7 +703,7 @@ export const GUIDES: Guide[] = [
       {
         id: "stack",
         heading: "How it adds up",
-        body: "The programs stack. A couple who each max out an FHSA ($40,000) and the Home Buyers' Plan ($60,000) can put **$200,000** toward a down payment, before any growth in the FHSAs. Add the $1,500 tax credit, land transfer tax relief where they live and, on a new home, the GST rebate. Work out the down payment you need with the [down payment calculator](/tools/down-payment-calculator).",
+        body: `The programs stack. A couple who each max out an FHSA ($40,000) and the Home Buyers' Plan ($60,000) can put **$200,000** toward a down payment, before any growth in the FHSAs. Add the ${credit} tax credit, land transfer tax relief where they live and, on a new home, the GST rebate: the [first-time home buyer calculator](/tools/first-time-home-buyer-calculator) adds it all up. Work out the down payment you need with the [down payment calculator](/tools/down-payment-calculator).`,
       },
     ],
     faqs: [
@@ -710,9 +725,9 @@ export const GUIDES: Guide[] = [
       },
     ],
     related: [
+      { href: "/tools/first-time-home-buyer-calculator", label: "First-time home buyer calculator" },
       { href: "/tools/down-payment-calculator", label: "Down payment calculator" },
       { href: "/tools/land-transfer-tax-calculator", label: "Land transfer tax calculator" },
-      { href: "/guides/home-buying-checklist-canada", label: "Home buying checklist" },
     ],
   },
 
@@ -979,7 +994,7 @@ export const GUIDES: Guide[] = [
     slug: "how-much-house-can-i-afford-ontario",
     label: "Affordability in Ontario's cities",
     metaTitle: "How Much House Can I Afford in Ontario? City by City",
-    metaDescription: `The household income needed for a $1,000,000 home in ${AFFORDABILITY_CITIES.length} Ontario cities, from ${money(lowCity.need)} in ${lowCity.c.name} to ${money(highCity.need)} in ${highCity.c.name}, with each city's ${PROPERTY_TAX_RATES_YEAR} property tax rate and the stress test.`,
+    metaDescription: `The household income needed for a $1,000,000 home in ${cityRows.length} Ontario cities, from ${money(lowCity.need)} in ${lowCity.c.name} to ${money(highCity.need)} in ${highCity.c.name}, with each city's ${PROPERTY_TAX_RATES_YEAR} property tax rate and the stress test.`,
     h1: "How much house can you afford in Ontario's cities?",
     lede: `The same $1,000,000 home needs about ${money(lowCity.need)} of household income in ${lowCity.c.name} and ${money(highCity.need)} in ${highCity.c.name}. The difference is property tax, which lenders count against the same 39% limit as your mortgage payment.`,
     updated: UPDATED,
@@ -1113,7 +1128,7 @@ export const GUIDES: Guide[] = [
       {
         id: "schools",
         heading: "Schools",
-        body: "List the nearest elementary and secondary schools with travel times. In Ontario you can add EQAO results against the provincial average. Always tell buyers to **confirm the catchment with the school board**: boundaries change, and a nearby school isn't always the assigned one.",
+        body: "List the nearest elementary and secondary schools with travel times. In Ontario (EQAO) and BC (FSA) you can add test results against the provincial average. Always tell buyers to **confirm the catchment with the school board**: boundaries change, and a nearby school isn't always the assigned one.",
       },
       {
         id: "watch-outs",
@@ -1152,7 +1167,7 @@ export const GUIDES: Guide[] = [
       },
       {
         q: "Where does crime data for a Canadian neighbourhood come from?",
-        a: "Statistics Canada publishes a crime severity index by police service area, and some police services, such as Toronto's, publish neighbourhood-level data.",
+        a: "Statistics Canada publishes a crime severity index by police service area, and some police services publish neighbourhood-level data: Toronto, Ottawa, Vancouver, Edmonton and Winnipeg among them.",
       },
     ],
     related: [

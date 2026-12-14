@@ -15,7 +15,7 @@ export function parseStoreys(text: string) {
 export function parseUnits(text: string) {
   const values = [
     ...text.matchAll(
-      /(\d{1,3}(?:,\d{3})*|\d+)\s+(?:new\s+)?(?:residential\s+|dwelling\s+|rental\s+|condominium\s+|affordable\s+)*(?:units|dwellings|apartments)\b/gi,
+      /(\d{1,3}(?:,\d{3})*|\d+)[\s-]+(?:new\s+)?(?:residential\s+|dwelling\s+|rental\s+|condominium\s+|affordable\s+)*(?:units?|dwellings|apartments)\b/gi,
     ),
   ]
     .map((m) => Number(m[1].replace(/,/g, "")))

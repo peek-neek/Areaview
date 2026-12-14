@@ -55,7 +55,7 @@ export function allSchools(schools: SchoolsData | null): NearbySchool[] {
     .sort((a, b) => a.distanceMeters - b.distanceMeters);
 }
 
-/** Mean of a school's reported EQAO results (% meeting the standard). */
+/** Mean of a school's reported test results (EQAO % or FSA score). */
 export function eqaoAverage(results: School["results"]) {
   const values = Object.values(results).filter(
     (v): v is number => typeof v === "number",

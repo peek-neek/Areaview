@@ -226,6 +226,14 @@ export function AddressSearch({ className, compareWith }: AddressSearchProps) {
   // Nothing left (plan or free Basic report): the button dims, and
   // submitting explains the options.
   const outOfReports = billing?.blocked === true && needsAllowance;
+  // Basic with some free analyses left, but fewer than the comparison's
+  // new addresses: explained before submitting, so nothing typed is lost.
+  const newAddresses = compare.filter((p) => !p.reportId).length;
+  const tooFewForCompare =
+    mode === "compare" &&
+    billing?.reportsLeft != null &&
+    billing.reportsLeft > 0 &&
+    newAddresses > billing.reportsLeft;
   // Back from Stripe Checkout: put the address they'd typed back in the box.
   // Read after mount (sessionStorage doesn't exist during server rendering,
   // so a lazy initial state would mismatch on hydration).
@@ -245,7 +253,7 @@ export function AddressSearch({ className, compareWith }: AddressSearchProps) {
   const skipCheck = useRef(false);
   // Single mode: an address they've analysed before opens a choice between
   // that analysis (free) and a fresh one. The address and place last
-  // cleared (nothing found, or "Run a fresh one") skip the lookup.
+  // cleared (nothing found, or "Start a new one") skip the lookup.
   const queryClient = useQueryClient();
   const [lookingUp, setLookingUp] = useState(false);
   const [existingReport, setExistingReport] = useState<ExistingReport | null>(
@@ -382,6 +390,11 @@ export function AddressSearch({ className, compareWith }: AddressSearchProps) {
                 if (found) setExistingReport(found);
                 else goOn();
               });
+            return;
+          }
+          if (tooFewForCompare) {
+            e.preventDefault();
+            setGate("compareLimit");
             return;
           }
           // Plan gates come first, before the (paid) address lookup.
@@ -728,6 +741,7 @@ export function AddressSearch({ className, compareWith }: AddressSearchProps) {
         gate={gate}
         status={billing}
         address={mode === "compare" ? "" : address.trim()}
+        newAddresses={newAddresses}
         onClose={() => setGate(null)}
       />
 
@@ -1155,11 +1169,6 @@ function CompareAddressField({
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      {/* {fromExisting && (
-        <span className="hidden text-xs text-foreground/55 sm:block">
-          Free
-        </span>
-      )} */}
     </div>
   );
 

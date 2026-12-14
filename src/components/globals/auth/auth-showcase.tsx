@@ -10,7 +10,7 @@ import {
 import { Logo } from "@/components/globals/homepage/logo";
 
 const facts = [
-  { value: "1 free", label: "Analysis, no card needed" },
+  { value: "2 free", label: "Analyses, no card needed" },
   { value: String(reportSections.length), label: "Analysis sections" },
   { value: String(dataSources.length), label: "Data sources" },
 ];

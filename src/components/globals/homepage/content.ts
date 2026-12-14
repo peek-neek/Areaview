@@ -1,5 +1,5 @@
 import { formatCad } from "@/lib/billing";
-import { BASIC_LIMITS, NEIGHBOURHOOD_METERS, PLAN_LIMITS } from "@/lib/plan-limits";
+import { BASIC_LIMITS, PLAN_LIMITS } from "@/lib/plan-limits";
 
 export const site = {
   name: "Areaview",
@@ -87,9 +87,9 @@ export const PRICING_TAGLINE = `${BASIC_LIMITS.reports} free analyses · No card
 
 export const exampleAddresses = [
   "100 Queen St W, Toronto, ON",
-  "1 Elm St, Ottawa, ON",
-  "77 King St N, Waterloo, ON",
-  "250 Lakeshore Rd E, Oakville, ON",
+  "800 Robson St, Vancouver, BC",
+  "275 Rue Notre-Dame E, Montréal, QC",
+  "5440 Spring Garden Rd, Halifax, NS",
 ];
 
 /** Every source the reports actually read from. */
@@ -98,12 +98,14 @@ export const dataSources = [
   "Statistics Canada (2021 Census, crime severity, school list, New Housing Price Index)",
   "CMHC (rents, housing starts)",
   "Bank of Canada (policy, prime and posted mortgage rates)",
-  "Toronto Police Service open data",
+  "Police open data for neighbourhood crime rates (Toronto, Ottawa, Vancouver, Edmonton and Winnipeg police services)",
   "Land Information Ontario (road and rail networks)",
   "Transport Canada National Highway System",
   "North American Rail Network (US DOT, with Transport Canada)",
-  "Conservation authority flood regulation mapping",
+  "Ontario conservation authorities (flood and erosion regulated areas)",
+  "Provincial flood hazard mapping from every other province, Yukon's flood maps and Halifax's flood maps",
   "Ontario school data and EQAO results",
+  "BC Foundation Skills Assessment (FSA) results",
   "School boards' open attendance boundaries (HWDSB, WRDSB, OCSB, Edmonton Public, Winnipeg SD, HRCE, Surrey)",
   "Ontario Builds, Alberta Major Projects, BC Major Projects Inventory",
   "Infrastructure Canada (federally funded projects)",
@@ -180,7 +182,7 @@ export const reportSections: ReportSection[] = [
       },
       {
         label: "Lot size, shape and boundaries",
-        source: "Ontario parcel data",
+        source: "Provincial parcel data",
         available: false,
       },
       {
@@ -277,7 +279,7 @@ export const reportSections: ReportSection[] = [
       },
       {
         label: "Flood zones and regulated areas",
-        source: "Conservation authorities",
+        source: "Conservation authorities and provincial flood maps",
         available: false,
       },
       {
@@ -364,7 +366,7 @@ export const reportSections: ReportSection[] = [
 export const faqs = [
   {
     q: "What exactly do I get for each address?",
-    a: `A full location analysis (amenities timed on foot and by car, commute and transit, nearby schools (with EQAO results in Ontario), crime, flood, noise and air quality, housing mix and planned development), a sell / rent / buy score, ready-to-post marketing copy, a showing playbook, 16 calculators, a downloadable PDF, a 30-second map video for Reels, TikTok and Stories, and an AI chat that can answer anything the analysis doesn't cover. You can also put up to five analyses side by side to compare them. On Pro, you also get a view-only link to share with clients, and every shared analysis collects verified leads.`,
+    a: `A full location analysis (amenities timed on foot and by car, commute and transit, nearby schools (with provincial test results where they're published), crime, flood, noise and air quality, housing mix and planned development), a sell / rent / buy score, ready-to-post marketing copy, a showing playbook, 16 calculators, a downloadable PDF, a 30-second map video for Reels, TikTok and Stories, and an AI chat that can answer anything the analysis doesn't cover. You can also put up to five analyses side by side to compare them. On Pro, you also get a view-only link to share with clients, and every shared analysis collects verified leads.`,
   },
   {
     q: "What is a neighbourhood analysis for real estate agents?",
@@ -380,11 +382,11 @@ export const faqs = [
   },
   {
     q: "Can I check a property before I take the listing?",
-    a: "Yes. Type the address before the listing appointment and you'll see the sell / rent / buy score, the highlights, the watch-outs and the neighbourhood facts in a few minutes. If it's a hard sell, you know why before you commit your time, and you walk in with the research to set the seller's expectations. Your first address is free.",
+    a: "Yes. Type the address before the listing appointment and you'll see the sell / rent / buy score, the highlights, the watch-outs and the neighbourhood facts in a few minutes. If it's a hard sell, you know why before you commit your time, and you walk in with the research to set the seller's expectations. Your first two analyses are free.",
   },
   {
     q: "Does it help with buyer clients and investors?",
-    a: "Yes. For buyers, the analysis puts the watch-outs up front (crime compared with the province, the nearest highway and rail line, flood regulation in Ontario and planned development) shows the monthly cost beside the list price (mortgage, property tax and condo fees, with the income a lender will want), and runs affordability, closing costs, land transfer tax and rent vs buy. For investors, the rental calculator gives monthly cash flow and cap rate. You can also compare up to five analyses side by side, mark the homes you've toured with your own 1-to-5 star rating, and see a personal fit score for each home based on what you said matters most. For a condo, the fee check shows the fee per square foot, whether it's high for its size and what it covers.",
+    a: "Yes. For buyers, the analysis puts the watch-outs up front (crime compared with the province, the nearest highway and rail line, flood regulation where it's mapped and planned development) shows the monthly cost beside the list price (mortgage, property tax and condo fees, with the income a lender will want), and runs affordability, closing costs, land transfer tax and rent vs buy. For investors, the rental calculator gives monthly cash flow and cap rate. You can also compare up to five analyses side by side, mark the homes you've toured with your own 1-to-5 star rating, and see a personal fit score for each home based on what you said matters most. For a condo, the fee check shows the fee per square foot, whether it's high for its size and what it covers.",
   },
   {
     q: "Can I use Areaview in ChatGPT or Claude?",
@@ -408,11 +410,11 @@ export const faqs = [
   },
   {
     q: "Which areas do you cover?",
-    a: "Addresses anywhere in Canada. Amenities, commute, crime severity, census figures, schools, air quality and the calculators cover every province and territory. Some details vary by province: EQAO results and flood regulation are Ontario-only for now; infrastructure projects are mapped in Ontario, Alberta and BC and listed by municipality elsewhere (federally funded); development applications cover Toronto, Brampton, Mississauga and ten more Ontario municipalities, plus Calgary, Edmonton, Winnipeg, Vancouver (new buildings), Victoria and Halifax; and Toronto adds neighbourhood crime rates. Each section says where its data came from.",
+    a: "Addresses anywhere in Canada. Amenities, commute, crime severity, census figures, schools, air quality and the calculators cover every province and territory. Some details vary by province: school test results are Ontario's EQAO and BC's FSA, and flood hazard maps cover what each province has mapped, the 14 Ontario conservation authorities that publish their maps, Halifax and Yukon; infrastructure projects are mapped in Ontario, Alberta and BC and listed by municipality elsewhere (federally funded); development applications cover Toronto, Brampton, Mississauga and ten more Ontario municipalities, plus Calgary, Edmonton, Winnipeg, Vancouver (new buildings), Victoria, Surrey and Halifax, and new-building permits in Montréal and Québec City; Toronto, Ottawa, Vancouver, Edmonton and Winnipeg add neighbourhood crime rates; and property tax uses the municipality's own rate in 128 Ontario municipalities and 26 large cities in the other provinces. Each section says where its data came from.",
   },
   {
     q: "Where does the data come from?",
-    a: "Google Maps Platform (Places, Routes, Static Maps and Air Quality), Statistics Canada (the 2021 Census, crime severity for every police service, and schools outside Ontario), Toronto Police Service, Land Information Ontario, Transport Canada, Ontario Builds, Alberta and BC major projects, Infrastructure Canada, conservation authority flood mapping, Ontario school data with EQAO results, and municipal open data.",
+    a: "Google Maps Platform (Places, Routes, Static Maps and Air Quality), Statistics Canada (the 2021 Census, crime severity for every police service, and the national list of schools), Transport Canada, the North American Rail Network, Infrastructure Canada, municipal open data, and provincial sources where they add detail: Ontario Builds, Alberta and BC major projects, EQAO and BC FSA results, police neighbourhood crime data, and flood mapping from Ontario's conservation authorities, the other provinces, Halifax and Yukon.",
   },
   {
     q: "Is the marketing copy safe to post?",
@@ -420,7 +422,7 @@ export const faqs = [
   },
   {
     q: "How do I write an MLS listing description that stays compliant?",
-    a: "Describe the home and what's around it, never the kind of person who should live there, and give facts instead of labels: say how far the school or the GO station is rather than calling an area safe or family-friendly. Areaview drafts MLS descriptions in four tones (Professional, Warm, Luxury and an MLS-length short version) from the home's real surroundings, with those rules built in. You review and publish.",
+    a: "Describe the home and what's around it, never the kind of person who should live there, and give facts instead of labels: say how far the school or the train station is rather than calling an area safe or family-friendly. Areaview drafts MLS descriptions in four tones (Professional, Warm, Luxury and an MLS-length short version) from the home's real surroundings, with those rules built in. You review and publish.",
   },
   {
     q: "Are the real estate calculators free?",
@@ -432,7 +434,7 @@ export const faqs = [
   },
   {
     q: "Can I try it for free?",
-    a: `Yes. Every account starts on Basic: ${BASIC_LIMITS.reports} full analyses with AI chat, free, no card needed, so you can compare two homes. After that, Starter (${formatCad(STARTER.monthly)} a month, plus tax) gives buyers unlimited analyses and AI chat across every tab, with ${STARTER.newAreasPer30Days} new neighbourhoods every 30 days; a home within ${NEIGHBOURHOOD_METERS} m of any recent analysis shares its map data and doesn't count. Pro (${formatCad(PRO.monthly)} a month) is for selling: ${PRO.newAreasPer30Days} new neighbourhoods, plus the marketing kit, showing playbook, map video, share links and verified leads. Cancel anytime. Prices may increase in the future; we'll tell you at least 30 days before a new price applies to your plan.`,
+    a: `Yes. Every account starts on Basic: ${BASIC_LIMITS.reports} full analyses with AI chat, free, no card needed, so you can compare two homes. After that, Starter (${formatCad(STARTER.monthly)} a month, plus tax) gives buyers unlimited analyses and AI chat across every tab, with ${STARTER.newAreasPer30Days} new neighbourhoods every 30 days. Pro (${formatCad(PRO.monthly)} a month) is for selling: ${PRO.newAreasPer30Days} new neighbourhoods, plus the marketing kit, showing playbook, map video, share links and verified leads. Cancel anytime. Prices may increase in the future; we'll tell you at least 30 days before a new price applies to your plan.`,
   },
   {
     q: "Are the figures guaranteed?",

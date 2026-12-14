@@ -26,7 +26,7 @@ import { ModeSwap, useTravelMode } from "@/components/globals/travel-mode";
 import { Reveal } from "@/components/globals/reveal";
 import { ListSkeleton, ParagraphSkeleton } from "./report-skeletons";
 import { type TravelTimes } from "@/lib/travel";
-import { JOB_KINDS, type JobKind } from "@/lib/report-sections";
+import { JOB_KINDS, type JobKind, schoolTest } from "@/lib/report-sections";
 import { DashCard, GlanceRow, KpiTile } from "./dash-card";
 import { NeighbourhoodMap } from "./neighbourhood-map";
 import { SECTION_ACCENT } from "./section-theme";
@@ -92,6 +92,7 @@ export function OverviewTab({
       ? { value: mins(s), unit }
       : { value: (s.distanceMeters / 1000).toFixed(1), unit: "km" };
   const nearbySchools = allSchools(schools).slice(0, 4);
+  const test = schools ? schoolTest(schools) : null;
   const homeType = dominantHomeType(demographics);
   const area = demographics?.area.values;
   const city = demographics?.city?.values;
@@ -405,9 +406,9 @@ export function OverviewTab({
                               {dist.value} {dist.unit === "km" ? "km" : "min"}
                             </ModeSwap>
                           </span>
-                          {eqao != null && (
+                          {eqao != null && test && (
                             <span className="block text-[11px] text-foreground/55 tabular-nums">
-                              EQAO {eqao}%
+                              {test.name} {test.format(eqao)}
                             </span>
                           )}
                         </span>
@@ -459,10 +460,10 @@ export function OverviewTab({
                       >
                         {
                           {
-                            inside: "Regulated",
+                            inside: "Hazard area",
                             nearby: "Nearby",
                             clear: "Clear",
-                            unknown: "Not checked",
+                            unknown: "Not mapped",
                           }[safety.flood.status]
                         }
                       </Badge>

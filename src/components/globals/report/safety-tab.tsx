@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
-import { CRIME_TYPES, type SafetyData } from "@/lib/report-sections";
+import { crimeCity, crimeTypeLabel, type SafetyData } from "@/lib/report-sections";
 import {
   DashCard,
   Gauge,
@@ -121,12 +121,12 @@ function NoiseLadder({ sources, covered }: { sources: NoiseSource[]; covered: bo
   );
 }
 
-/** Three steps, the current one filled: clear → nearby → regulated. */
+/** Three steps, the current one filled: clear → nearby → hazard area. */
 function FloodScale({ status }: { status: SafetyData["flood"]["status"] }) {
   const steps = [
     { id: "clear", label: "Clear", color: ACCENT },
     { id: "nearby", label: "Nearby", color: WARN },
-    { id: "inside", label: "Regulated", color: "#dc2626" },
+    { id: "inside", label: "Hazard area", color: "#dc2626" },
   ] as const;
   return (
     <div className="grid grid-cols-3 gap-1">
@@ -203,13 +203,13 @@ export function SafetyTab({ safety }: { safety: SafetyData }) {
           label="Flood & erosion"
           value={
             {
-              inside: "Regulated",
+              inside: "Hazard area",
               nearby: "Nearby",
               clear: "Clear",
               unknown: "—",
             }[flood.status]
           }
-          caption={flood.authority ?? "No conservation authority"}
+          caption={flood.authority ?? "Not mapped here"}
           tone={
             flood.status === "inside" || flood.status === "nearby"
               ? "solid"
@@ -285,12 +285,12 @@ export function SafetyTab({ safety }: { safety: SafetyData }) {
                 )}
                 <span>Per 100,000 residents, {crime.year}</span>
                 <span className="ml-auto">
-                  <VersusLegend referenceLabel="Toronto" />
+                  <VersusLegend referenceLabel={crimeCity(crime)} />
                 </span>
               </div>
               <ul className="divide-y">
                 {crime.types.map((t) => {
-                  const label = CRIME_TYPES.find((c) => c.id === t.id)!.label;
+                  const label = crimeTypeLabel(t);
                   const vs = compare(t.count, t.rate, t.cityRate);
                   return (
                     <li
@@ -310,7 +310,7 @@ export function SafetyTab({ safety }: { safety: SafetyData }) {
                         reference={t.cityRate}
                         max={maxRate}
                         verdict={vs}
-                        referenceLabel="Toronto"
+                        referenceLabel={crimeCity(crime)}
                       />
                       <span className="text-right leading-tight tabular-nums">
                         <span

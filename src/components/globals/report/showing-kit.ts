@@ -5,6 +5,7 @@ import {
   type AmenitiesData,
   type CommuteData,
   type DemographicsData,
+  crimeCity,
   type NearbyPlace,
   type SafetyData,
   type SchoolsData,
@@ -193,7 +194,7 @@ export function fastFacts(data: Data, mode: TravelMode): FastFact[] {
       question: "What does the crime data say?",
       answer:
         crime?.lowerRateThanShare != null
-          ? `${crime.source}: lower total crime rate than ${Math.round(crime.lowerRateThanShare * 100)}% of Toronto neighbourhoods (${crime.year}). Rates vary by street; buyers can check the source.`
+          ? `${crime.source}: lower total crime rate than ${Math.round(crime.lowerRateThanShare * 100)}% of ${crimeCity(crime)} neighbourhoods (${crime.year}). Rates vary by street; buyers can check the source.`
           : area?.csi != null
             ? `Statistics Canada Crime Severity Index ${Math.round(area.csi)} for ${area.level === "service" ? `the ${area.service} police service area` : `${area.province.name} overall`}, vs ${area.province.name} ${area.province.csi != null ? Math.round(area.province.csi) : "n/a"} (${area.year}). It covers the whole service area, not this street.`
             : (safety.crimeNote ??

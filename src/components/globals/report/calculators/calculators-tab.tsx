@@ -9,6 +9,7 @@ import {
   Building2Icon,
   CalculatorIcon,
   CheckIcon,
+  GiftIcon,
   HandCoinsIcon,
   HouseIcon,
   LandmarkIcon,
@@ -55,6 +56,7 @@ import { BridgeCalculator } from "./bridge-calculator";
 import { ClosingCostsCalculator } from "./closing-costs-calculator";
 import { CommissionCalculator } from "./commission-calculator";
 import { DownPaymentCalculator } from "./down-payment-calculator";
+import { FirstTimeBuyerCalculator } from "./first-time-buyer-calculator";
 import { LandTransferCalculator } from "./land-transfer-calculator";
 import { MortgageCalculator } from "./mortgage-calculator";
 import { OwnershipCalculator } from "./ownership-calculator";
@@ -145,6 +147,12 @@ const GROUPS = [
         description:
           "Every province's transfer tax, with first-time buyer relief",
         icon: LandmarkIcon,
+      },
+      {
+        id: "firstTimeBuyer",
+        label: "First-time buyer",
+        description: "Rebates, tax credits and tax-free savings for buyers",
+        icon: GiftIcon,
       },
     ],
   },
@@ -709,6 +717,13 @@ export function CalculatorsTab({
                 state={purchase}
                 set={patch(setPurchaseState)}
                 city={city}
+                {...priceProps}
+              />
+            )}
+            {active === "firstTimeBuyer" && (
+              <FirstTimeBuyerCalculator
+                state={purchase}
+                set={patch(setPurchaseState)}
                 {...priceProps}
               />
             )}

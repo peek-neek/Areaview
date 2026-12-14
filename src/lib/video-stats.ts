@@ -121,7 +121,7 @@ function safety(s: SafetyData | null) {
   if (!s) return null;
   const items: { label: string; value: string; tone: StatTone }[] = [];
 
-  // Crime: Toronto's neighbourhood ranking, else severity vs the province.
+  // Crime: the neighbourhood ranking in its city, else severity vs the province.
   if (s.crime?.lowerRateThanShare != null) {
     const pct = Math.round(s.crime.lowerRateThanShare * 100);
     items.push({
@@ -142,11 +142,11 @@ function safety(s: SafetyData | null) {
   }
 
   if (s.flood.status === "inside") {
-    items.push({ label: "Flood", value: "In a regulated area", tone: "bad" });
+    items.push({ label: "Flood", value: "In a mapped hazard area", tone: "bad" });
   } else if (s.flood.status === "nearby") {
-    items.push({ label: "Flood", value: "Near a regulated area", tone: "warn" });
+    items.push({ label: "Flood", value: "Near a hazard area", tone: "warn" });
   } else if (s.flood.status === "clear") {
-    items.push({ label: "Flood", value: "Outside regulated areas", tone: "good" });
+    items.push({ label: "Flood", value: "Outside mapped hazard areas", tone: "good" });
   }
 
   const { highway, railway, airport } = s.noise;

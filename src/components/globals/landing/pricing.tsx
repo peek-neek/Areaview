@@ -91,7 +91,7 @@ const FEATURES: { group: string; rows: [string, Cell, Cell, Cell][] }[] = [
       ],
       ["Commute to downtowns and airports at rush hour", true, true, true],
       [
-        "Nearest schools (every board and EQAO results in Ontario)",
+        "Nearest schools (every board, with EQAO results in Ontario and FSA results in BC)",
         true,
         true,
         true,
@@ -205,7 +205,7 @@ export function Pricing() {
             accent={SECTION_ACCENT.overview}
             eyebrow="Pricing"
             title="Analyse every home on your list."
-            lede={`Start free with two full analyses, enough to compare two homes, no card needed. Starter is for buyers: unlimited analyses and AI chat across every tab, with ${PLANS[1].newAreasPer30Days} new neighbourhoods every 30 days (homes near any recent analysis are free). Pro is for selling: ${PLANS[2].newAreasPer30Days} new neighbourhoods, plus the marketing kit, playbook, map video, share links and verified leads. Your first payment is 20% off, applied automatically at checkout. Prices in Canadian dollars, plus applicable sales tax. Cancel anytime.`}
+            lede={`Start free with two full analyses, enough to compare two homes, no card needed. Starter is for buyers: unlimited analyses and AI chat across every tab, with ${PLANS[1].newAreasPer30Days} new neighbourhoods every 30 days. Pro is for selling: ${PLANS[2].newAreasPer30Days} new neighbourhoods, plus the marketing kit, playbook, map video, share links and verified leads. Your first payment is 20% off, applied automatically at checkout. Prices in Canadian dollars, plus applicable sales tax. Cancel anytime.`}
           />
           <ToggleGroup
             aria-label="Billing period"

@@ -15,10 +15,12 @@ import { useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
-  type EqaoFieldId,
+  type ResultFieldId,
   SCHOOL_SYSTEMS,
   type SchoolSystemId,
   type SchoolsData,
+  type SchoolTest,
+  schoolTest,
 } from "@/lib/report-sections";
 import { MapsLink, Thumb } from "./amenities-tab";
 import { CatchmentCard } from "./catchment-card";
@@ -32,7 +34,11 @@ import { useGooglePhotos } from "./report-access";
 
 type Filter = SchoolSystemId | "all";
 
-const SHORT: Record<EqaoFieldId, string> = {
+const SHORT: Record<ResultFieldId, string> = {
+  fsa4Literacy: "Literacy",
+  fsa4Numeracy: "Numeracy",
+  fsa7Literacy: "Literacy",
+  fsa7Numeracy: "Numeracy",
   g3Reading: "Reading",
   g3Writing: "Writing",
   g3Math: "Math",
@@ -43,28 +49,42 @@ const SHORT: Record<EqaoFieldId, string> = {
   osslt: "Literacy",
 };
 
-/** EQAO grouped by grade, each value with its gap to the Ontario average. */
-function Eqao({
+const GROUPS: Record<SchoolTest["id"], { label: string; ids: readonly ResultFieldId[] }[]> = {
+  EQAO: [
+    { label: "Grade 3", ids: ["g3Reading", "g3Writing", "g3Math"] },
+    { label: "Grade 6", ids: ["g6Reading", "g6Writing", "g6Math"] },
+    { label: "Secondary", ids: ["g9Math", "osslt"] },
+  ],
+  FSA: [
+    { label: "Grade 4", ids: ["fsa4Literacy", "fsa4Numeracy"] },
+    { label: "Grade 7", ids: ["fsa7Literacy", "fsa7Numeracy"] },
+  ],
+};
+
+/** Test results grouped by grade, each with its gap to the provincial average. */
+function TestResults({
   school,
   average,
+  test,
 }: {
   school: NearbySchool;
   average: SchoolsData["provincialAverage"];
+  test: SchoolTest;
 }) {
-  const groups = [
-    { label: "Grade 3", ids: ["g3Reading", "g3Writing", "g3Math"] as const },
-    { label: "Grade 6", ids: ["g6Reading", "g6Writing", "g6Math"] as const },
-    { label: "Secondary", ids: ["g9Math", "osslt"] as const },
-  ]
+  const groups = GROUPS[test.id]
     .map((g) => ({
       ...g,
       ids: g.ids.filter((id) => school.results[id] != null),
     }))
     .filter((g) => g.ids.length > 0);
+  // Gaps smaller than this aren't worth an arrow (EQAO: 3 points).
+  const notable = test.scoreSpan / 10;
 
   if (groups.length === 0) {
     return (
-      <p className="text-xs text-foreground/45">EQAO results not reported.</p>
+      <p className="text-xs text-foreground/45">
+        {test.name} results not reported.
+      </p>
     );
   }
   return (
@@ -83,11 +103,11 @@ function Eqao({
               <dd
                 key={id}
                 className="tabular-nums"
-                title={avg != null ? `Ontario average ${avg}%` : undefined}
+                title={avg != null ? `${test.place} average ${test.format(avg)}` : undefined}
               >
                 <span className="text-foreground/60">{SHORT[id]}</span>{" "}
-                <span className="font-semibold">{value}%</span>
-                {gap != null && Math.abs(gap) >= 3 && (
+                <span className="font-semibold">{test.format(value)}</span>
+                {gap != null && Math.abs(gap) >= notable && (
                   <span className="ml-0.5 text-[10px] text-foreground/50">
                     {gap > 0 ? "↑" : "↓"}
                     {Math.abs(gap)}
@@ -98,6 +118,11 @@ function Eqao({
           })}
         </div>
       ))}
+      {school.participation != null && (
+        <p className="text-[11px] text-foreground/50 tabular-nums">
+          {school.participation}% of students wrote it
+        </p>
+      )}
     </dl>
   );
 }
@@ -108,7 +133,7 @@ function SchoolCard({
   label,
   index,
   average,
-  showResults,
+  test,
   selected,
   onSelect,
 }: {
@@ -117,8 +142,8 @@ function SchoolCard({
   label?: string;
   index: number;
   average: SchoolsData["provincialAverage"];
-  /** EQAO results exist only for Ontario's school list. */
-  showResults: boolean;
+  /** EQAO (Ontario) or FSA (BC); none elsewhere. */
+  test: SchoolTest | null;
   selected: boolean;
   onSelect: () => void;
 }) {
@@ -181,7 +206,7 @@ function SchoolCard({
             </span>
           </p>
         </div>
-        {showResults && <Eqao school={school} average={average} />}
+        {test && <TestResults school={school} average={average} test={test} />}
         <div
           className="flex flex-wrap items-center gap-x-4 gap-y-1"
           onClick={(e) => e.stopPropagation()}
@@ -276,15 +301,16 @@ export function SchoolsTab({
   ];
   const average = schools.provincialAverage;
   const nearby = schools.coverage === "nearby";
-  // Each school's EQAO average, best first, for the chart.
+  // Each school's average test result, best first, for the chart.
   const scoreRows = shown
     .map((sc) => ({ name: sc.name, score: eqaoAverage(sc.results), color: sc.color }))
     .filter((r): r is { name: string; score: number; color: string } => r.score != null)
     .sort((a, b) => b.score - a.score)
     .slice(0, 8);
-  const ontarioAverage = eqaoAverage(average as NearbySchool["results"]);
-  // Statistics Canada's list: boards and languages, but no test results.
+  const provincialAverage = eqaoAverage(average as NearbySchool["results"]);
+  // Statistics Canada's list: boards and languages (FSA results in BC).
   const canada = schools.coverage === "canada";
+  const test = schoolTest(schools);
   // Only the systems this report has (Ontario's four, or "Nearby schools").
   const systems = SCHOOL_SYSTEMS.filter((system) =>
     schools.systems.some((x) => x.id === system.id),
@@ -347,8 +373,14 @@ export function SchoolsTab({
 
       <CatchmentCard home={home} boards={boards} city={city} province={province} />
 
-      {!nearby && !canada && scoreRows.length >= 2 && (
-        <SchoolScoresChart rows={scoreRows} average={ontarioAverage} />
+      {test && scoreRows.length >= 2 && (
+        <SchoolScoresChart
+          rows={scoreRows}
+          average={provincialAverage}
+          place={test.place}
+          format={test.format}
+          minSpan={test.scoreSpan / 3}
+        />
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -392,7 +424,7 @@ export function SchoolsTab({
                         label={labels.get(school.id)}
                         index={order.get(school.id) ?? 0}
                         average={average}
-                        showResults={!nearby && !canada}
+                        test={test}
                         selected={selectedId === school.id}
                         onSelect={() => {
                           setSelectedId(school.id);
@@ -412,14 +444,23 @@ export function SchoolsTab({
               <>
                 Nearest schools from Google Maps: public, Catholic,
                 French-language and private schools alike. Test results are
-                shown for Ontario schools only for now.
+                shown for Ontario and BC schools only for now.
+              </>
+            ) : canada && test?.id === "FSA" ? (
+              <>
+                Public and Catholic schools in each school system, from
+                Statistics Canada&apos;s school list ({schools.dataYear});
+                private schools aren&apos;t listed. FSA: {test.measure},{" "}
+                {test.year}. ↑/↓ shows points above or below the BC public
+                average (hover a value to see it). Not every student writes
+                it, so each school shows the share who did.
               </>
             ) : canada ? (
               <>
                 Public and Catholic schools in each school system, from
                 Statistics Canada&apos;s school list ({schools.dataYear}).
                 Private schools aren&apos;t listed, and test results are shown
-                for Ontario schools only for now.
+                for Ontario and BC schools only for now.
               </>
             ) : (
               <>

@@ -95,7 +95,7 @@ function faqsFor(data: BocData | null) {
     {
       q: "What is the prime rate in Canada today?",
       a: p
-        ? `The prime rate at Canada's big banks is ${formatRate(p.prime.value)}, as reported by the Bank of Canada for the week of ${formatRateDate(p.prime.date)}. Prime usually sits 2.20 points above the Bank of Canada's rate and moves with it.`
+        ? `The prime rate at Canada's big banks is ${formatRate(p.prime.value)}, ${p.prime.followsPolicy ? `after the banks matched the Bank of Canada's change on ${formatRateDate(p.prime.date)}` : `as reported by the Bank of Canada for the week of ${formatRateDate(p.prime.date)}`}. Prime usually sits 2.20 points above the Bank of Canada's rate and moves with it.`
         : "Prime usually sits 2.20 points above the Bank of Canada's rate and moves with it.",
     },
     {

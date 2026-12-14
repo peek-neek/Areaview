@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { PROPERTY_TAX_RATES } from "@/lib/finance/property-tax-rates";
 import {
   AFFORDABILITY_CITIES,
   affordabilityCopy,
   affordabilityFaqs,
   affordabilityNotes,
   cityIncomeNeeded,
+  cityTaxRate,
   cityMaxPrice,
 } from "./affordability-cities";
 import {
@@ -43,7 +43,7 @@ describe("commission place pages", () => {
 
 describe("affordability city pages", () => {
   it("only lists cities with a property tax rate on file, with unique slugs", () => {
-    for (const c of AFFORDABILITY_CITIES) expect(PROPERTY_TAX_RATES[c.municipality], c.name).toBeGreaterThan(0);
+    for (const c of AFFORDABILITY_CITIES) expect(cityTaxRate(c), c.name).toBeGreaterThan(0);
     const slugs = AFFORDABILITY_CITIES.map((c) => c.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
     expect(slugs).toContain("st-catharines");

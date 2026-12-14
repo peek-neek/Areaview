@@ -7,12 +7,13 @@ import {
   isAmenityLoaded,
   amenitiesSchema,
   CENSUS_FIELDS,
-  CRIME_TYPES,
+  crimeCity,
+  crimeTypeLabel,
   commuteSchema,
   copySectionKey,
   copySettingsSchema,
   demographicsSchema,
-  EQAO_FIELDS,
+  schoolTest,
   insightsSchema,
   listingSchema,
   marketingSchema,
@@ -45,7 +46,7 @@ Rules:
 - Name real places from the fact sheet where it helps (for example "a 6-minute walk to Loblaws").
 - Times to nearby places are for the travel mode in "travelTimesBy" (walking or driving). Describe them that way ("a 6-minute walk", "a 4-minute drive"); never call a driving time a walk. Commute destinations list their own drive and transit times.
 - Travel times marked "estimated" are approximate: write "about" or "roughly".
-- Schools: you may name nearby schools from the fact sheet and their travel time or distance. Never say or imply the property is in a school's catchment or boundary ("steps to", "in the district of" a specific school is fine only as distance). Suggest buyers confirm catchment with the school board or district. Test results (EQAO, for Ontario schools) are context for the agent, not marketing claims; don't rank or call schools "top" or "best".
+- Schools: you may name nearby schools from the fact sheet and their travel time or distance. Never say or imply the property is in a school's catchment or boundary ("steps to", "in the district of" a specific school is fine only as distance). Suggest buyers confirm catchment with the school board or district. Test results (EQAO % for Ontario schools; FSA average scores on BC's own scale, not percentages, for BC schools) are context for the agent, not marketing claims; don't rank or call schools "top" or "best".
 - Census figures describe current residents of the area. Use them to understand the housing stock and lifestyle (for example many renters, mostly detached houses). Never use them to say who should or shouldn't buy, and never describe residents by age, family status or ethnicity in marketing copy.
 - Places of worship, child care and similar amenities may be listed as conveniences ("a library, child care and places of worship within a short walk"). Never single out a faith or suggest the area suits a particular religion, family type or age group.
 - Future projects: you may mention nearby transit, schools or hospitals that are under construction or planned, with their status (for example "a new LRT station, under construction about 200 m away"). Never promise opening dates beyond the fact sheet, never claim the home will rise in value, and treat nearby development applications as facts for the playbook, not marketing claims.
@@ -159,6 +160,7 @@ function buildFactSheet(
 
   const schools = section(SECTION_KEYS.schools, schoolsSchema);
   if (schools) {
+    const test = schoolTest(schools);
     const describe = (s: School) => ({
       name: s.name,
       grades: s.gradeRange,
@@ -167,12 +169,22 @@ function buildFactSheet(
         mode !== "walk" || s.distanceMeters <= 2500
           ? time(s)
           : `${(s.distanceMeters / 1000).toFixed(1)} km`,
-      eqao: Object.fromEntries(
-        EQAO_FIELDS.filter((f) => s.results[f.id] != null).map((f) => [
-          f.label,
-          `${s.results[f.id]}% (Ontario avg ${schools.provincialAverage[f.id] ?? "n/a"}%)`,
-        ]),
-      ),
+      ...(test
+        ? {
+            [test.id === "FSA" ? "fsaAverageScore" : "eqao"]: Object.fromEntries(
+              test.fields
+                .filter((f) => s.results[f.id] != null)
+                .map((f) => {
+                  const avg = schools.provincialAverage[f.id];
+                  return [
+                    f.label,
+                    `${test.format(s.results[f.id]!)} (${test.place} avg ${avg != null ? test.format(avg) : "n/a"})`,
+                  ];
+                }),
+            ),
+            ...(s.participation != null ? { shareWhoWroteFsa: `${s.participation}%` } : {}),
+          }
+        : {}),
     });
     facts.nearestSchools = Object.fromEntries(
       schools.systems.map((sys) => [
@@ -211,10 +223,10 @@ function buildFactSheet(
       crime: safety.crime
         ? {
             source: `${safety.crime.source}, ${safety.crime.year}`,
-            neighbourhood: safety.crime.neighbourhood,
+            neighbourhood: `${safety.crime.neighbourhood}, ${crimeCity(safety.crime)}`,
             ratesPer100k: Object.fromEntries(
               safety.crime.types.map((t) => [
-                CRIME_TYPES.find((c) => c.id === t.id)!.label,
+                crimeTypeLabel(t),
                 { neighbourhood: t.rate, city: t.cityRate },
               ]),
             ),
@@ -245,6 +257,7 @@ function buildFactSheet(
         status: safety.flood.status,
         detail: safety.flood.note,
         criteria: safety.flood.criteria,
+        source: safety.flood.authority,
       },
       noise: {
         highway: safety.noise.highway

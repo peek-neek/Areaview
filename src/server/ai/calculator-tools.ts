@@ -25,16 +25,8 @@ import {
   minDownPayment,
   mortgageInsurance,
 } from "../../lib/finance/mortgage";
-import {
-  COMMISSION_TAX,
-  PROVINCE_NAMES,
-  TYPICAL_PROPERTY_TAX,
-} from "../../lib/finance/provinces";
-import {
-  ONTARIO_MEDIAN_TAX_RATE,
-  PROPERTY_TAX_RATES_YEAR,
-  propertyTaxRateFor,
-} from "../../lib/finance/property-tax-rates";
+import { COMMISSION_TAX, PROVINCE_NAMES } from "../../lib/finance/provinces";
+import { fallbackTaxRate, taxRateFor } from "../../lib/finance/property-tax-rates";
 import {
   defaultInputs,
   mergeInputs,
@@ -421,22 +413,24 @@ export function calculatorTools(ctx: FinanceContext) {
       execute: async (a) => {
         const place = a.municipality ?? ctx.city;
         const ontario = province === "ON";
-        const found = ontario ? propertyTaxRateFor(place) : null;
-        const rate =
-          found?.rate ?? (ontario ? ONTARIO_MEDIAN_TAX_RATE : TYPICAL_PROPERTY_TAX[province]);
+        const found = taxRateFor(province, place);
+        const rate = found?.rate ?? fallbackTaxRate(province);
         const assessed = a.assessedValue ?? inputs.tax.assessedValue;
         return {
           municipality:
             found?.name ??
-            `${place ?? "Unknown"} (${ontario ? "not in the table: Ontario median used" : `typical ${PROVINCE_NAMES[province]} rate used; municipal rates are on file for Ontario only`})`,
+            `${place ?? "Unknown"} (${ontario ? "not in the table: Ontario median used" : `not on file: typical ${PROVINCE_NAMES[province]} rate used`})`,
           rate: `${Math.round(rate * 1_000_000) / 10_000}%`,
-          ...(found ? { rateYear: PROPERTY_TAX_RATES_YEAR } : {}),
+          ...(found ? { rateYear: found.year } : {}),
+          ...(found?.note ? { rateNote: found.note } : {}),
           assessedValue: $(assessed),
           annualTax: $(assessed * rate),
           monthlyTax: $((assessed * rate) / 12),
           note: ontario
             ? "Ontario tax is the MPAC assessed value (still based on 2016 values) times the municipal rate; the tax bill is final."
-            : "Property tax is the assessed value times the municipality's residential rate; this uses a typical provincial rate, so check the municipality's rate. The tax bill is final.",
+            : found
+              ? "Property tax is the assessed value times the municipality's total residential rate. The tax bill is final."
+              : "Property tax is the assessed value times the municipality's residential rate; this uses a typical provincial rate, so check the municipality's rate. The tax bill is final.",
         };
       },
     }),

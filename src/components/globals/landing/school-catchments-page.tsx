@@ -152,7 +152,7 @@ export function SchoolCatchmentsPage() {
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-foreground/70 text-pretty">
               The nearest school isn&apos;t always the assigned one. Check any
-              address: nearby schools with test results in Ontario, the assigned
+              address: nearby schools with test results in Ontario and BC, the assigned
               schools where boards publish their boundaries, and each board&apos;s
               own school finder.
             </p>
@@ -160,7 +160,7 @@ export function SchoolCatchmentsPage() {
               <AddressSearch />
             </div>
             <p className="mt-4 text-sm text-foreground/50">
-              Schools, neighbourhood, commute and every calculator in one report. First one free.
+              Schools, neighbourhood, commute and every calculator in one report. Your first two are free.
             </p>
           </div>
 

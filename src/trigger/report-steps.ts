@@ -77,7 +77,7 @@ export const commuteTask = schemaTask({
 
 export const schoolsTask = schemaTask({
   id: JOB_KINDS.schools,
-  description: "Nearest schools in each system, with EQAO results",
+  description: "Nearest schools in each system, with EQAO (Ontario) or FSA (BC) results",
   schema: locationPayload,
   maxDuration: 120,
   retry: { maxAttempts: 3 },

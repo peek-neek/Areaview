@@ -37,11 +37,7 @@ import {
   payment,
 } from "@/lib/finance/mortgage";
 import { ownershipCost } from "@/lib/finance/ownership";
-import {
-  ONTARIO_MEDIAN_TAX_RATE,
-  PROPERTY_TAX_RATES,
-  PROPERTY_TAX_RATES_YEAR,
-} from "@/lib/finance/property-tax-rates";
+import { municipalTaxRate } from "@/lib/finance/property-tax-rates";
 import {
   CUSTOM_MUNICIPALITY,
   defaultInputs,
@@ -558,10 +554,10 @@ export function FinancePage({ d, n }: { d: PdfData; n: number }) {
 
   // Property tax: on the MPAC assessed value, usually well below today's
   // price (still 2016-based), so show it lower too.
-  const customTax = !ontario || tx.municipality === CUSTOM_MUNICIPALITY;
-  const taxRateFor = customTax
-    ? tx.customRate
-    : (PROPERTY_TAX_RATES[tx.municipality] ?? ONTARIO_MEDIAN_TAX_RATE);
+  const cityTax =
+    tx.municipality === CUSTOM_MUNICIPALITY ? null : municipalTaxRate(province, tx.municipality);
+  const customTax = cityTax == null;
+  const taxRateFor = cityTax?.rate ?? tx.customRate;
   const taxName = customTax
     ? ontario
       ? "your entered"
@@ -1145,7 +1141,7 @@ export function FinancePage({ d, n }: { d: PdfData; n: number }) {
         <ScenarioTable
           title="Property tax by assessed value"
           icon={BuildingIcon}
-          assumptions={`${taxName} ${customTax ? "" : `${PROPERTY_TAX_RATES_YEAR} `}rate of ${pct(taxRateFor, 4)}. ${ontario ? "Tax is on the MPAC assessed value, still based on 2016 values and often well below today's price" : "Tax is on the assessed value, which can differ from today's price"}: check the owner's assessment notice.`}
+          assumptions={`${taxName} ${cityTax ? `${cityTax.year} ` : ""}rate of ${pct(taxRateFor, 4)}.${cityTax?.note ? ` ${cityTax.note}` : ""} ${ontario ? "Tax is on the MPAC assessed value, still based on 2016 values and often well below today's price" : "Tax is on the assessed value, which can differ from today's price"}: check the owner's assessment notice.`}
           columns={cols(assessed, "Assessed at", (v) => $(v), assessedSaved)}
           highlight={assessed.hi}
           rows={[

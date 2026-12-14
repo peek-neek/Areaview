@@ -18,7 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { CRIME_TYPES, type SafetyData } from "@/lib/report-sections";
+import { crimeCity, crimeTypeLabel, type SafetyData } from "@/lib/report-sections";
 import { formatDistance, formatShortDate } from "./report-format";
 import { FieldRow, ReportSubsection } from "./report-layout";
 import { aqiColor } from "./section-theme";
@@ -87,7 +87,7 @@ function CrimeTable({ crime }: { crime: Crime }) {
             <span className="font-medium text-foreground">
               {Math.round(crime.lowerRateThanShare * 100)}%
             </span>{" "}
-            of Toronto neighbourhoods
+            of {crimeCity(crime)} neighbourhoods
           </>
         )}
       </p>
@@ -97,7 +97,7 @@ function CrimeTable({ crime }: { crime: Crime }) {
             <TableRow className="bg-muted/50">
               <TableHead className="pl-4">Reported in {crime.year}</TableHead>
               <TableHead className="text-right">Per 100k</TableHead>
-              <TableHead className="text-right">Toronto</TableHead>
+              <TableHead className="text-right">{crimeCity(crime)}</TableHead>
               <TableHead>vs city</TableHead>
               <TableHead className="pr-4">
                 {crime.firstYear}–{String(crime.year).slice(2)}
@@ -106,7 +106,7 @@ function CrimeTable({ crime }: { crime: Crime }) {
           </TableHeader>
           <TableBody>
             {crime.types.map((t) => {
-              const label = CRIME_TYPES.find((c) => c.id === t.id)!.label;
+              const label = crimeTypeLabel(t);
               const vs = compare(t.count, t.rate, t.cityRate);
               return (
                 <TableRow key={t.id}>
@@ -169,17 +169,17 @@ export const FLOOD_BADGES: Record<
   { label: string; className: string }
 > = {
   inside: {
-    label: "Regulated area",
+    label: "Mapped hazard area",
     className:
       "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300",
   },
   nearby: {
-    label: "Near regulated area",
+    label: "Near a hazard area",
     className:
       "border-amber-500/30 bg-amber-500/5 text-amber-800 dark:text-amber-300",
   },
-  clear: { label: "Not regulated", className: "text-foreground/70" },
-  unknown: { label: "Not checked", className: "text-foreground/60" },
+  clear: { label: "Not in a hazard area", className: "text-foreground/70" },
+  unknown: { label: "Not mapped", className: "text-foreground/60" },
 };
 
 function NoiseRow({
@@ -341,7 +341,7 @@ export function SafetySection({ safety }: { safety: SafetyData }) {
 
       <ReportSubsection title="Flood & erosion" icon={WavesIcon}>
         <dl>
-          <FieldRow label="Conservation authority" empty="—">
+          <FieldRow label="Mapped by" empty="—">
             {flood.authority}
           </FieldRow>
           <FieldRow label="Status">

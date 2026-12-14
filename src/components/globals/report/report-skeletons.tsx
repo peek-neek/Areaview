@@ -491,7 +491,7 @@ export function SchoolsSkeleton() {
   return (
     <Busy label="Finding nearby schools">
       <ChipRowSkeleton count={5} />
-      <CardShell title="Schools vs Ontario average" icon={BarChart3Icon} accent={SECTION_ACCENT.schools}>
+      <CardShell title="Schools vs provincial average" icon={BarChart3Icon} accent={SECTION_ACCENT.schools}>
         <ChartRowsSkeleton rows={6} diverging />
       </CardShell>
       <div className="grid gap-4 lg:grid-cols-12">

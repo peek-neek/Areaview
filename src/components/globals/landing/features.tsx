@@ -28,14 +28,14 @@ const CHAPTERS = [
     id: "commute",
     name: "Commute & transit",
     title: "The commute, answered up front.",
-    body: "GO, subway and bus stops, plus rush-hour trips to work.",
+    body: "Train, subway and bus stops, plus rush-hour trips to work.",
     visual: <CommuteVisual />,
   },
   {
     id: "schools",
     name: "Schools",
     title: "The nearest schools, on one page.",
-    body: "Every school system, with walk times, and EQAO in Ontario.",
+    body: "Every school system in Canada, with walk times.",
     visual: <SchoolsVisual />,
   },
   {

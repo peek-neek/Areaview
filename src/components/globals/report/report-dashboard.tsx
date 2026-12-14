@@ -1005,7 +1005,7 @@ export function ReportDashboard({
         Ontario Builds, Alberta Major Projects, the BC Major Projects Inventory,
         Infrastructure Canada, the Ontario Road and Railway Networks, Transport
         Canada, the North American Rail Network, municipal open data, Toronto
-        Police Service and TRCA. AI copy may contain errors: review before
+        Police Service, conservation authorities and provincial flood maps. AI copy may contain errors: review before
         sharing. Full sources are listed in the PDF.
       </p>
     </div>

@@ -10,6 +10,9 @@ import {
   SCHOOL_SYSTEMS,
   type School,
   type SchoolSystemId,
+  type SchoolTest,
+  schoolTest,
+  sharedSchoolTest,
 } from "@/lib/report-sections";
 import { FilterChips } from "@/components/globals/report/commute-tab";
 import { allSchools } from "@/components/globals/report/report-insights";
@@ -35,16 +38,17 @@ const REACH = 15;
 /** "All" on the map: each home's nearest few schools. */
 const ALL_NEAREST = 6;
 
-/** "~6 min walk" with the school and its EQAO average underneath. */
+/** "~6 min walk" with the school and its test average underneath. */
 function schoolCell(
   school: School | undefined,
   travel: Travel,
+  test: SchoolTest | null,
 ): CompareCell | null {
   if (!school) return null;
-  const eqao = eqaoMean(school.results);
+  const own = eqaoMean(school.results);
   return {
     value: `${travel.minutes(school)} ${travel.verb}`,
-    sub: [school.name, eqao != null ? `EQAO ${Math.round(eqao)}%` : null]
+    sub: [school.name, own != null && test ? `${test.name} ${test.format(own)}` : null]
       .filter(Boolean)
       .join(" · "),
   };
@@ -77,27 +81,38 @@ export function CompareSchools({
           (s) => travel.time(s).minutes <= REACH,
         ).length
       : null;
-  const ontario = props.find((p) => p.data.schools)?.data.schools ?? null;
-  const provincial = ontario
-    ? eqaoMean(ontario.provincialAverage as School["results"])
+  const testOf = (p: CompareProperty) =>
+    p.data.schools ? schoolTest(p.data.schools) : null;
+  // Results are compared only when every home has the same test (EQAO and
+  // FSA aren't on one scale).
+  const shared = sharedSchoolTest(props.map((p) => p.data.schools));
+  const reference = shared
+    ? props.find((p) => testOf(p)?.id === shared.id)?.data.schools ?? null
+    : null;
+  const provincial = reference
+    ? eqaoMean(reference.provincialAverage as School["results"])
     : null;
 
   const glance: CompareRow[] = [
     {
       id: "eqao",
       label: "School results",
-      hint: `EQAO average, 4 nearest${provincial != null ? ` · Ontario ${Math.round(provincial)}%` : ""}`,
+      hint: `${shared?.name ?? "Test"} average, 4 nearest${shared && provincial != null ? ` · ${shared.place} ${shared.format(provincial)}` : ""}`,
       icon: GraduationCapIcon,
-      cells: props.map((p) =>
-        average(p) != null ? { value: `${average(p)}%` } : null,
-      ),
-      winner: best(props, average, { tolerance: 1 }),
+      cells: props.map((p) => {
+        const test = testOf(p);
+        const value = average(p);
+        return value != null && test
+          ? { value: test.format(value), sub: shared ? undefined : test.name }
+          : null;
+      }),
+      winner: shared ? best(props, average, { tolerance: shared.scoreSpan / 30 }) : null,
     },
     ...(["Elementary", "Secondary"] as const).map((level) => ({
       id: level,
       label: `Nearest ${level.toLowerCase()}`,
       icon: SchoolIcon,
-      cells: props.map((p) => schoolCell(nearest(p, level), travel)),
+      cells: props.map((p) => schoolCell(nearest(p, level), travel, testOf(p))),
       winner: best(props, (p) => minutesTo(nearest(p, level), travel), {
         higher: false,
         tolerance: 1,
@@ -139,10 +154,12 @@ export function CompareSchools({
           hint: level === "elementary" ? "Elementary" : "Secondary",
           icon: GraduationCapIcon,
           iconColor: sys.color,
-          cells: props.map((p) => schoolCell(first(p), travel)),
-          // Results first; nearer only breaks a tie.
+          cells: props.map((p) => schoolCell(first(p), travel, testOf(p))),
+          // Results first (on one test); nearer only breaks a tie.
           winner:
-            best(props, (p) => eqao(first(p)), { tolerance: 2 }) ??
+            (shared
+              ? best(props, (p) => eqao(first(p)), { tolerance: shared.scoreSpan / 15 })
+              : null) ??
             best(props, (p) => minutesTo(first(p), travel), {
               higher: false,
               tolerance: 2,
@@ -191,9 +208,11 @@ export function CompareSchools({
             rows={systemRows}
             states={states}
             footer={
-              ontario?.dataYear
-                ? `EQAO: share of students meeting the provincial standard, ${ontario.dataYear}. Better results win; distance breaks a tie.`
-                : undefined
+              shared
+                ? `${shared.name}: ${shared.measure}, ${shared.year}. Better results win; distance breaks a tie.`
+                : props.some((p) => testOf(p))
+                  ? "Ontario's EQAO and BC's FSA aren't on one scale, so the nearer school wins."
+                  : undefined
             }
           />
         )}

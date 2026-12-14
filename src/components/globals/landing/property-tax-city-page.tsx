@@ -8,8 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ONTARIO_MEDIAN_TAX_RATE, PROPERTY_TAX_RATES_YEAR } from "@/lib/finance/property-tax-rates";
-import { affordabilityCityPath, cityTaxRate } from "./affordability-cities";
+import { affordabilityCityPath, cityTax, cityTaxRate, taxReference } from "./affordability-cities";
 import { money, rate } from "./ltt-places";
 import { PlaceLinkGrid, PlacePageShell, WorkedTable, placeMetadata } from "./place-page-shell";
 import {
@@ -36,7 +35,7 @@ export function PropertyTaxCityLinks({ current }: { current?: string }) {
   return (
     <PlaceLinkGrid
       id="tax-cities-title"
-      title="Property tax in Ontario's cities."
+      title="Property tax in Canada's cities."
       parent={parent}
       showAll={!!current}
       items={PROPERTY_TAX_CITIES.filter((c) => c.slug !== current).map((c) => ({
@@ -52,7 +51,9 @@ export function PropertyTaxCityPage({ city: c }: { city: PropertyTaxCity }) {
   const copy = propertyTaxCopy(c);
   const r = cityTaxRate(c);
   const toronto = c.municipality === "Toronto";
+  const montreal = c.municipality === "Montréal";
   const peers = regionPeers(c);
+  const ref = taxReference(c);
 
   return (
     <PlacePageShell
@@ -63,7 +64,11 @@ export function PropertyTaxCityPage({ city: c }: { city: PropertyTaxCity }) {
       h1={copy.h1}
       intro={copy.intro}
       description={copy.metaDescription}
-      calculator={{ province: "ON", city: toronto ? "toronto" : undefined, municipality: c.municipality }}
+      calculator={{
+        province: c.province,
+        city: toronto ? "toronto" : montreal ? "montreal" : undefined,
+        municipality: c.municipality,
+      }}
       notesIcon={Building2Icon}
       notesEyebrow="How the bill is worked out"
       notesTitle={`Property tax in ${c.name}.`}
@@ -81,8 +86,8 @@ export function PropertyTaxCityPage({ city: c }: { city: PropertyTaxCity }) {
             title={`Property tax in ${c.name} by assessed value`}
             note={
               <>
-                {c.name}&apos;s {PROPERTY_TAX_RATES_YEAR} total residential rate of{" "}
-                {rate(r)}, against the Ontario median of {rate(ONTARIO_MEDIAN_TAX_RATE)}.
+                {c.name}&apos;s {cityTax(c).year} total residential rate of{" "}
+                {rate(r)}, against {ref.label} ({rate(ref.rate)}).
               </>
             }
           >
@@ -104,7 +109,7 @@ export function PropertyTaxCityPage({ city: c }: { city: PropertyTaxCity }) {
                     </TableCell>
                     <TableCell className="text-right tabular-nums">{money((value * r) / 12)}</TableCell>
                     <TableCell className="text-right tabular-nums text-foreground/55">
-                      {money(value * ONTARIO_MEDIAN_TAX_RATE)}
+                      {money(value * ref.rate)}
                     </TableCell>
                   </TableRow>
                 ))}

@@ -11,10 +11,12 @@ import {
 } from "lucide-react";
 import {
   CORE_AMENITY_CATEGORIES,
+  crimeCity,
   JOB_KINDS,
   type JobKind,
   type SafetyData,
   type School,
+  schoolTest,
 } from "@/lib/report-sections";
 import {
   amenitiesScore,
@@ -46,7 +48,8 @@ export function compareIndex(value: number | null, reference: number | null) {
 }
 
 /**
- * Headline crime tile: Toronto's neighbourhood ranking where we have it,
+ * Headline crime tile: the neighbourhood ranking within its city where we
+ * have one (Toronto, Ottawa, Vancouver, Edmonton, Winnipeg),
  * else the local police service's Crime Severity Index against its province.
  */
 export function crimeTile(safety: SafetyData) {
@@ -56,7 +59,7 @@ export function crimeTile(safety: SafetyData) {
     return {
       label: "Lower crime than",
       value: `${Math.round(share * 100)}%`,
-      caption: "of Toronto areas",
+      caption: `of ${crimeCity(crime)} areas`,
       color: share >= 0.5 ? "#16a34a" : "#d97706",
       gauge: share,
     };
@@ -128,7 +131,8 @@ export function sectionTiles(
   const schoolEqaos = nearbySchools
     .map((s) => eqaoMean(s.results))
     .filter((v): v is number => v != null);
-  const ontarioEqao = schools
+  const test = schools ? schoolTest(schools) : null;
+  const provincialEqao = schools
     ? eqaoMean(schools.provincialAverage as School["results"])
     : null;
   const average = (values: number[]) =>
@@ -170,8 +174,8 @@ export function sectionTiles(
       tab: "schools",
       job: JOB_KINDS.schools,
       score: schoolsScore(schools, mode),
-      caption: schoolEqaos.length
-        ? `EQAO avg ${average(schoolEqaos)}%${ontarioEqao != null ? ` · Ontario ${Math.round(ontarioEqao)}%` : ""}`
+      caption: schoolEqaos.length && test
+        ? `${test.name} avg ${test.format(average(schoolEqaos))}${provincialEqao != null ? ` · ${test.place} ${test.format(provincialEqao)}` : ""}`
         : `${nearbySchools.length} schools nearby`,
       empty: "No school data",
     },

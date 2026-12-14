@@ -78,11 +78,8 @@ const sections: LegalSection[] = [
             <strong>Allowances:</strong> Basic includes two analyses in total, and its AI
             chat is capped per 4-hour window that starts with your first message and resets
             when it ends. Starter and Pro include unlimited analyses and AI chat for your own
-            normal use. An analysis of a home in a new neighbourhood (more than 400 m from
-            any analysis made in the last 30 days, by anyone) uses one of your plan’s new
-            neighbourhoods: 5 every 30 days on Starter, 12 on Pro. A home within 400 m of a
-            recent analysis uses that analysis’s amenities, transit, commute and schools,
-            measured again from its own location, and doesn’t count. Fair-use ceilings apply
+            normal use. Analyses of homes in new neighbourhoods are limited to 5 every 30
+            days on Starter and 12 on Pro. Fair-use ceilings apply
             to stop automated or shared use: 20 new analyses a day and 150 every 30 days;
             50 AI chat messages a day and 300 every 30 days; and a monthly number of live map
             searches in the chat, map videos, video exports and rewrites. Deleting an

@@ -17,7 +17,7 @@ import { Progress, ProgressLabel } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BILLING_ERRORS, isBillingError } from "@/lib/billing";
 import { BILLING_REFUSALS } from "./billing-refusals";
-import { FAIR_USE, NEIGHBOURHOOD_METERS } from "@/lib/plan-limits";
+import { FAIR_USE } from "@/lib/plan-limits";
 import { SeePlansButton } from "./see-plans-prompt";
 import { getEntitlement, reportsLeft } from "@/server/billing";
 import { newAreaAllowance } from "@/server/entitlements";
@@ -170,11 +170,11 @@ function NewAreaUsage({
           {shown} of {limit}
         </span>
       </Progress>
-      <p className="text-xs text-foreground/55">
-        Homes within {NEIGHBOURHOOD_METERS} m of a recent analysis share its
-        map data and don&apos;t count.
-        {freesAt && ` The next one opens up ${dateFormat.format(freesAt)}.`}
-      </p>
+      {freesAt && (
+        <p className="text-xs text-foreground/55">
+          The next one opens up {dateFormat.format(freesAt)}.
+        </p>
+      )}
     </div>
   );
 }
@@ -242,10 +242,9 @@ function BasicPanel({
           <AlertCircleIcon />
           <AlertTitle>Not enough free analyses left for this comparison</AlertTitle>
           <AlertDescription>
-            Comparing two new addresses uses two analyses, and you have{" "}
-            {freeLeft} left. Nothing was used. Compare with a property you
-            already have an analysis for (from the last 30 days), which is
-            free, or choose a plan for unlimited analyses.
+            Each new address in a comparison uses one of your free analyses,
+            and you have {freeLeft} left. Nothing was used. Pick from your
+            existing analyses instead, or choose a plan for unlimited analyses.
           </AlertDescription>
         </Alert>
       )}

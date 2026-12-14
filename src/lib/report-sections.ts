@@ -345,10 +345,11 @@ export const AMENITY_CATEGORIES = [
     match: "any",
   },
   // No place type picks these out, so they're found by name: see
-  // AMENITY_TEXT_QUERIES. ServiceOntario only for Ontario addresses.
+  // AMENITY_TEXT_QUERIES. The provincial office (ServiceOntario, Service
+  // BC…) only in its own province.
   {
     id: "governmentServices",
-    label: "ServiceOntario & Service Canada",
+    label: "Government services",
     featured: false,
     types: [],
     radius: 15000,
@@ -489,6 +490,13 @@ export const AMENITY_TEXT_QUERIES: Partial<
   ],
   governmentServices: [
     { query: "ServiceOntario", name: /service\s?ontario/i, provinces: ["ON"] },
+    { query: "Service BC", name: /service\s?bc/i, provinces: ["BC"] },
+    { query: "Alberta registry agent", name: /registr/i, provinces: ["AB"] },
+    { query: "SGI motor licence issuer", name: /\bSGI\b|licen[cs]e issuer/i, provinces: ["SK"] },
+    { query: "Services Québec", name: /services\s?qu[ée]bec/i, provinces: ["QC"] },
+    { query: "Service New Brunswick", name: /service\s?new\s?brunswick|services?\s?nouveau-brunswick/i, provinces: ["NB"] },
+    { query: "Access Nova Scotia", name: /access\s?nova\s?scotia/i, provinces: ["NS"] },
+    { query: "Access PEI", name: /access\s?p\.?e\.?i/i, provinces: ["PE"] },
     { query: "Service Canada Centre", name: /service\s?canada/i },
   ],
 };
@@ -678,8 +686,25 @@ export const EQAO_FIELDS = [
 ] as const;
 export type EqaoFieldId = (typeof EQAO_FIELDS)[number]["id"];
 
+/**
+ * BC's Foundation Skills Assessment: the school's average score (BC's
+ * scale; BC public schools average about 440–460). Grade 7 is often in a
+ * middle school, so both grades go with any school that wrote them.
+ */
+export const FSA_FIELDS = [
+  { id: "fsa4Literacy", label: "Grade 4 literacy", level: "Elementary" },
+  { id: "fsa4Numeracy", label: "Grade 4 numeracy", level: "Elementary" },
+  { id: "fsa7Literacy", label: "Grade 7 literacy", level: "Elementary" },
+  { id: "fsa7Numeracy", label: "Grade 7 numeracy", level: "Elementary" },
+] as const;
+export type FsaFieldId = (typeof FSA_FIELDS)[number]["id"];
+
+/** Every provincial test result a school can carry. */
+export const RESULT_FIELDS = [...EQAO_FIELDS, ...FSA_FIELDS] as const;
+export type ResultFieldId = (typeof RESULT_FIELDS)[number]["id"];
+
 const eqaoSchema = z.partialRecord(
-  z.enum(EQAO_FIELDS.map((f) => f.id) as [EqaoFieldId, ...EqaoFieldId[]]),
+  z.enum(RESULT_FIELDS.map((f) => f.id) as [ResultFieldId, ...ResultFieldId[]]),
   z.number().nullable(),
 );
 
@@ -702,6 +727,8 @@ export const schoolSchema = z.object({
   driveMinutes: z.number().nullable().optional(),
   driveEstimated: z.boolean().nullable().optional(),
   results: eqaoSchema,
+  /** FSA: % of the students expected to write it who did (BC only). */
+  participation: z.number().nullable().optional(),
 });
 export type School = z.infer<typeof schoolSchema>;
 
@@ -726,13 +753,99 @@ export const schoolsSchema = z.object({
    * where neither list has schools nearby. Older reports lack it (Ontario).
    */
   coverage: z.enum(["ontario", "canada", "nearby"]).optional(),
-  /** Unweighted average across Ontario schools, for context. */
+  /**
+   * The test in `results` when coverage is "canada": "FSA" for BC schools.
+   * Ontario's is always EQAO; elsewhere there are no results.
+   */
+  test: z.enum(["FSA"]).optional(),
+  /** The test's school year, e.g. "2025/26" (dataYear is the school list's). */
+  testYear: z.string().optional(),
+  /**
+   * For context. EQAO: unweighted average across Ontario schools. FSA:
+   * BC public schools overall.
+   */
   provincialAverage: eqaoSchema,
   dataYear: z.string(),
   fetchedAt: z.string(),
   sharedFrom: sharedFromSchema.optional(),
 });
 export type SchoolsData = z.infer<typeof schoolsSchema>;
+
+export type SchoolTest = {
+  id: "EQAO" | "FSA";
+  /** "EQAO", "FSA" */
+  name: string;
+  /** What each value is. */
+  measure: string;
+  /** A value as shown: "72%" (EQAO) or "471" (FSA score). */
+  format: (value: number) => string;
+  /** A difference as shown: "+4" or "−4". */
+  formatGap: (gap: number) => string;
+  /**
+   * How far from the provincial average spans the whole scoring range
+   * (half each way): about two standard deviations between schools.
+   */
+  scoreSpan: number;
+  /** "Ontario", "BC": whose average the schools are compared with. */
+  place: string;
+  /** How that average is worked out. */
+  averageNote: string;
+  year: string;
+  fields: readonly { id: ResultFieldId; label: string; level: string }[];
+};
+
+const formatGap = (g: number) => `${g >= 0 ? "+" : "−"}${Math.abs(Math.round(g))}`;
+
+/**
+ * The one test the homes' schools report, for comparing them: null when
+ * two differ (EQAO and FSA aren't on one scale) or none has a test. Homes
+ * without one (no results to compare) don't count.
+ */
+export function sharedSchoolTest(
+  list: readonly (SchoolsData | null | undefined)[],
+): SchoolTest | null {
+  const tests = list.flatMap((s) => {
+    const t = s ? schoolTest(s) : null;
+    return t ? [t] : [];
+  });
+  const first = tests[0];
+  return first && tests.every((t) => t.id === first.id) ? first : null;
+}
+
+/** The provincial test a schools section shows, or null when it has none. */
+export function schoolTest(
+  schools: Pick<SchoolsData, "coverage" | "test" | "testYear" | "dataYear">,
+): SchoolTest | null {
+  if (!schools.coverage || schools.coverage === "ontario") {
+    return {
+      id: "EQAO",
+      name: "EQAO",
+      measure: "share of students meeting the provincial standard",
+      format: (v) => `${Math.round(v)}%`,
+      formatGap,
+      scoreSpan: 30,
+      place: "Ontario",
+      averageNote: "Unweighted average across Ontario schools.",
+      year: schools.dataYear,
+      fields: EQAO_FIELDS,
+    };
+  }
+  if (schools.coverage === "canada" && schools.test === "FSA") {
+    return {
+      id: "FSA",
+      name: "FSA",
+      measure: "average score on BC's Foundation Skills Assessment, among the students who wrote it",
+      format: (v) => String(Math.round(v)),
+      formatGap,
+      scoreSpan: 110,
+      place: "BC",
+      averageNote: "All BC public school students who wrote it.",
+      year: schools.testYear ?? "",
+      fields: FSA_FIELDS,
+    };
+  }
+  return null;
+}
 
 /** Schools within this distance are numbered and shown on the map. */
 export const SCHOOL_MAP_RADIUS_M = 4000;
@@ -963,19 +1076,28 @@ export const CRIME_TYPES = [
 ] as const;
 export type CrimeTypeId = (typeof CRIME_TYPES)[number]["id"];
 
+type CrimeType = { id: string; label?: string };
+/** A crime type's label: saved with it (other cities), or Toronto's list. */
+export const crimeTypeLabel = (t: CrimeType) =>
+  t.label ?? CRIME_TYPES.find((c) => c.id === t.id)?.label ?? t.id;
+/** The city whose neighbourhoods the figures compare (older reports: Toronto). */
+export const crimeCity = (crime: { city?: string }) => crime.city ?? "Toronto";
+
 export const safetySchema = z.object({
   crime: z
     .object({
       source: z.string(),
+      /** City the neighbourhood ranks within. Older (Toronto-only) reports lack it. */
+      city: z.string().optional(),
       neighbourhood: z.string(),
       population: z.number().nullable(),
       year: z.number(),
       firstYear: z.number(),
       types: z.array(
         z.object({
-          id: z.enum(
-            CRIME_TYPES.map((c) => c.id) as [CrimeTypeId, ...CrimeTypeId[]],
-          ),
+          /** Toronto: a CRIME_TYPES id. Other cities: their own, with a label. */
+          id: z.string(),
+          label: z.string().optional(),
           count: z.number(),
           /** Per 100,000 residents. */
           rate: z.number().nullable(),

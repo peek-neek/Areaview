@@ -20,7 +20,11 @@ import { useRetained } from "@/hooks/use-presence-open";
 export type { BillingStatus };
 
 /** Why the address box is asking before making a report: none are left. */
-export type Gate = "limit";
+/**
+ * limit: no free analyses left. compareLimit: some left, but fewer than the
+ * new addresses in the comparison being started.
+ */
+export type Gate = "limit" | "compareLimit";
 
 const PENDING_KEY = "pending-report-address";
 
@@ -53,11 +57,14 @@ export function ReportGateDialog({
   gate,
   status,
   address,
+  newAddresses = 0,
   onClose,
 }: {
   gate: Gate | null;
   status: BillingStatus | undefined;
   address: string;
+  /** compareLimit: how many of the comparison's addresses are new. */
+  newAddresses?: number;
   onClose: () => void;
 }) {
   const keepAddress = () => savePendingAddress(address);
@@ -81,20 +88,40 @@ export function ReportGateDialog({
             <AlertDialogMedia className="text-amber-600">
               <GaugeIcon />
             </AlertDialogMedia>
-            <AlertDialogTitle>You&apos;ve used your free analyses</AlertDialogTitle>
-            <AlertDialogDescription>
-              Basic includes {status.reportsLimit ?? 0} free analyses to try
-              things out. For unlimited analyses and AI chat, choose a plan:
-              from {formatCad(cheapest)} a month, plus sales tax.
-            </AlertDialogDescription>
+            {shown === "compareLimit" ? (
+              <>
+                <AlertDialogTitle>
+                  Not enough free analyses for this comparison
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  {newAddresses} of these addresses are new, and you have{" "}
+                  {status.reportsLeft ?? 0} free{" "}
+                  {status.reportsLeft === 1 ? "analysis" : "analyses"} left.
+                  Pick from your existing analyses for the others, or choose a
+                  plan for unlimited analyses: from {formatCad(cheapest)} a
+                  month, plus sales tax.
+                </AlertDialogDescription>
+              </>
+            ) : (
+              <>
+                <AlertDialogTitle>You&apos;ve used your free analyses</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Basic includes {status.reportsLimit ?? 0} free analyses to try
+                  things out. For unlimited analyses and AI chat, choose a plan:
+                  from {formatCad(cheapest)} a month, plus sales tax.
+                </AlertDialogDescription>
+              </>
+            )}
           </AlertDialogHeader>
           <p className="text-sm text-foreground/65">
             {starter
-              ? `${starter.name} is made for house hunting: ${reportsFeature(starter.reports).toLowerCase()} (${starter.newAreas} new neighbourhoods every 30 days; homes near a recent analysis are free), ${chatFeature(starter.chat).toLowerCase()} and every analysis tab. `
+              ? `${starter.name} is made for house hunting: ${reportsFeature(starter.reports).toLowerCase()} (${starter.newAreas} new neighbourhoods every 30 days), ${chatFeature(starter.chat).toLowerCase()} and every analysis tab. `
               : ""}
             Pro adds the marketing kit, playbook, map video, share links and
-            leads for selling. Cancel anytime. Your address is kept, so you
-            can create the analysis as soon as you&apos;re back.
+            leads for selling. Cancel anytime.{" "}
+            {shown === "compareLimit"
+              ? "Your addresses stay in the form."
+              : "Your address is kept, so you can create the analysis as soon as you're back."}
           </p>
           <AlertDialogFooter>
             <AlertDialogCancel>Not now</AlertDialogCancel>

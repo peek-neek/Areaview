@@ -797,7 +797,7 @@ export function DetailsPage({ d, n }: { d: PdfData; n: number }) {
       label: "Schools",
       source:
         d.schools.coverage === "canada"
-          ? `Statistics Canada, Open Database of Educational Facilities (${d.schools.dataYear}); Google Street View`
+          ? `Statistics Canada, Open Database of Educational Facilities (${d.schools.dataYear})${d.schools.test === "FSA" ? `; BC Ministry of Education and Child Care, FSA ${d.schools.testYear}` : ""}; Google Street View`
           : d.schools.coverage === "nearby"
             ? "Google Maps (Places); Google Street View"
             : `Ontario Ministry of Education, EQAO ${d.schools.dataYear}; Google Street View`,

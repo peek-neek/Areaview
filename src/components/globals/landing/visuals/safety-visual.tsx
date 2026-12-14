@@ -45,7 +45,7 @@ export function SafetyVisual() {
                 </span>
               </div>
               <div className="flex items-center gap-3">
-                <span className="w-28 text-foreground/60">Ontario</span>
+                <span className="w-28 text-foreground/60">Province</span>
                 {bar(57, "var(--color-foreground)", 0.35)}
                 <span className="w-8 text-right font-semibold">
                   <CountUp to={57} />
@@ -67,7 +67,7 @@ export function SafetyVisual() {
               icon: TrainTrackIcon,
               label: "Noise sources",
               value: "Highway 1.4 km · Rail 900 m",
-              note: "Ontario road and rail networks",
+              note: "National highway and rail networks",
             },
             {
               icon: WindIcon,

@@ -1,11 +1,11 @@
 // Safety and environment: the headline numbers, the Crime Severity Index as
 // a trend line with the province and Canada beside it and the three indexes
-// as paired bars, Toronto's neighbourhood crime (rate against the city, with
+// as paired bars, neighbourhood crime where published (rate against the city, with
 // counts and trends), flood regulation, and noise sources and air quality
 // drawn as distances and a scale. Every figure the old page had is kept.
 import { Text, View } from "@react-pdf/renderer";
 import { DropletsIcon, ShieldIcon, Volume2Icon, WindIcon } from "lucide-react";
-import { CRIME_TYPES } from "@/lib/report-sections";
+import { crimeCity, crimeTypeLabel } from "@/lib/report-sections";
 import { CHART, ChartLegend, TrendChart } from "./charts";
 import type { PdfData } from "./data";
 import {
@@ -34,10 +34,10 @@ const compare = (local: number | null, reference: number | null, region: string)
       : { text: `${Math.round((local / reference - 1) * 100)}% above ${region}`, good: false };
 
 const FLOOD = themed((c) => ({
-  inside: { label: "Inside a regulated area", short: "Check", color: c.warn },
-  nearby: { label: "Near a regulated area", short: "Check", color: c.warn },
-  clear: { label: "Not in a regulated area", short: "Clear", color: c.good },
-  unknown: { label: "Not checked", short: "—", color: c.muted },
+  inside: { label: "Inside a mapped hazard area", short: "Check", color: c.warn },
+  nearby: { label: "Near a mapped hazard area", short: "Check", color: c.warn },
+  clear: { label: "Not in a mapped hazard area", short: "Clear", color: c.good },
+  unknown: { label: "Not mapped", short: "—", color: c.muted },
 }) as const);
 
 const panel = themed((c) => ({ borderWidth: 1, borderColor: c.line, borderRadius: 6, padding: 10 }) as const);
@@ -153,7 +153,7 @@ export function SafetyPage({ d, n }: { d: PdfData; n: number }) {
             color={overall ? (overall.good ? C.good : C.warn) : C.ink}
           />
         ) : null}
-        <Tile label="Flood regulation" value={flood.short} sub={flood.label} color={flood.color} />
+        <Tile label="Flood hazard" value={flood.short} sub={flood.label} color={flood.color} />
         <Tile label="Nearest rail line" value={sf.noise.railway ? km(sf.noise.railway.meters) : "None near"} />
         {sf.airQuality ? (
           <Tile label="Air quality" value={String(sf.airQuality.aqi)} sub={sf.airQuality.category} />
@@ -260,7 +260,7 @@ export function SafetyPage({ d, n }: { d: PdfData; n: number }) {
             {crime.year} counts and rates per 100,000 residents
             {crime.population != null ? ` · ${crime.population.toLocaleString("en-CA")} residents` : ""}
             {crime.lowerRateThanShare != null
-              ? ` · Lower overall rate than ${Math.round(crime.lowerRateThanShare * 100)}% of the city's neighbourhoods`
+              ? ` · Lower overall rate than ${Math.round(crime.lowerRateThanShare * 100)}% of ${crimeCity(crime)} neighbourhoods`
               : ""}
           </Text>
           <View style={panel}>
@@ -274,7 +274,7 @@ export function SafetyPage({ d, n }: { d: PdfData; n: number }) {
               const max = Math.max(1, ...crime.types.flatMap((t) => [t.rate ?? 0, t.cityRate ?? 0]));
               return crime.types.map((t) => (
                 <View key={t.id} wrap={false} style={[s.row, { gap: 8, alignItems: "center", paddingVertical: 2.5, borderBottomWidth: 0.5, borderBottomColor: C.line }]}>
-                  <Text style={{ width: 110, fontSize: 7.4, color: C.ink, lineHeight: 1.2 }}>{CRIME_TYPES.find((c) => c.id === t.id)?.label ?? t.id}</Text>
+                  <Text style={{ width: 110, fontSize: 7.4, color: C.ink, lineHeight: 1.2 }}>{crimeTypeLabel(t)}</Text>
                   <Text style={{ width: 36, textAlign: "right", fontSize: 7.4, fontWeight: 600, color: C.ink, lineHeight: 1.2 }}>{n0(t.count)}</Text>
                   <View style={{ flex: 1, gap: 1 }}>
                     {[
@@ -314,7 +314,7 @@ export function SafetyPage({ d, n }: { d: PdfData; n: number }) {
 
       <View wrap={false}>
         <H2 nav={{ section: "safety", record: d.recordSub }} icon={DropletsIcon} color="#0891b2">
-          Flood regulation
+          Flood hazard
         </H2>
         <View style={[panel, s.row, { gap: 12, borderLeftWidth: 3, borderLeftColor: flood.color }]}>
           <View style={{ width: 150 }}>
@@ -322,11 +322,11 @@ export function SafetyPage({ d, n }: { d: PdfData; n: number }) {
             <Text style={{ fontSize: 11, fontWeight: 700, color: flood.color, lineHeight: 1.25 }}>{flood.label}</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={tiny}>Conservation authority</Text>
+            <Text style={tiny}>Mapped by</Text>
             <Text style={{ fontSize: 8.4, fontWeight: 600, color: C.ink }}>{sf.flood.authority ?? "—"}</Text>
             {sf.flood.criteria.length ? (
               <>
-                <Text style={[tiny, { marginTop: 4 }]}>Regulated for</Text>
+                <Text style={[tiny, { marginTop: 4 }]}>Hazards</Text>
                 <Text style={{ fontSize: 8.4, fontWeight: 600, color: C.ink }}>{sf.flood.criteria.join(", ")}</Text>
               </>
             ) : null}
